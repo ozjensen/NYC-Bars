@@ -617,9 +617,11 @@ def roster_ids() -> list:
 
 # ================================================================== identity
 NAME_ONLY_HORIZON = 2021
-"""The transaction file gives a bare name only for a man who had not played in the majors when
-the file was compiled (it runs to February 2022). So a name-only player cannot be a register
-row whose first big-league season is this year or earlier. Identity work only."""
+"""The transaction file normally gives a bare name only for a man who had not played in the
+majors when the file was compiled (it runs to February 2022). So a register row whose first
+big-league season is this year or earlier is accepted for a bare name only when organisation
+evidence ties him to the move. Identity work only."""
+CHAIN_DAYS = 400             # how far the transaction file is searched for the move before / after this one
 
 
 @dataclass(frozen=True)
@@ -628,12 +630,12 @@ class Identity:
 
       pid                  the file gave his id: Lahman id -> Baseball-Reference id -> register -> MLB id (exact)
       register+affiliate   a man of that name in the register, and he played for an affiliate of the club
-                           he left (that season or the one before) or of the club he joined (that season or the next)
+                           he left or of the club he joined in the seasons around the move
       register+draft       a man of that name in the register, drafted by the club he left in the last eight drafts
-      affiliate            the register could not settle it; exactly one man of that name played for those affiliates
-      draft                the register could not settle it; exactly one man of that name was drafted by the club he left
-      register             exactly one professional of that name that year, and nothing on record to check him against
-                           (confirmed = False)
+      affiliate            the register could not settle it; one man of that name played for those affiliates
+      draft                the register could not settle it; one man of that name was drafted by the club he left
+      register             exactly one professional of that name that year, and nothing on record to check him
+                           against (confirmed = False)
       unresolved           none of the above; `note` says why. He stays unknown: never guessed."""
     name: str
     mlbam: int | None
@@ -648,9 +650,31 @@ class Identity:
         return self.how != "unresolved"
 
 
+def _pid(pid):
+    """A Lahman id, or None (a table cell holding no id may arrive as NaN)."""
+    return pid if isinstance(pid, str) and pid else None
+
+
+def clean_name(name: str) -> str:
+    """Undo the one encoding fault found in the transaction file: a few recent names are UTF-8
+    read as Latin-1 ("RodrÃ­guez" for "Rodríguez")."""
+    try:
+        fixed = name.encode("latin-1").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return name
+    return fixed
+
+
+def name_key(name: str) -> str:
+    """A name for matching: no accents, case, punctuation, Jr./III or spaces, so that
+    "B.J. LaMura" = "B. J. Lamura" and "Chih Hsien Chiang" = "Chih-Hsien Chiang"."""
+    return norm_name(clean_name(name or "")).replace(" ", "")
+
+
 @functools.lru_cache(maxsize=None)
 def _register_index() -> tuple:
-    """(by Baseball-Reference id, by (first name, last name), by MLB id) -> row numbers of register()."""
+    """(by Baseball-Reference id, by name key, by MLB id) -> row numbers of register().
+    A man is listed under his first name, his nickname and the first of his given names."""
     r = register()
     by_bbref, by_name, by_mlbam = {}, {}, {}
     cols = zip(r.index, r.bbref, r.mlbam, r.name_first, r.name_last, r.name_given, r.name_nick, r.pro_first)
@@ -661,32 +685,26 @@ def _register_index() -> tuple:
             by_mlbam[int(mid)] = i
         if pd.isna(pro):
             continue
-        nl = norm_name(last)
-        ng = norm_name(given).split(" ")[0] if given else ""
-        for nf in {norm_name(first), norm_name(nick), ng}:
-            if nf:
-                by_name.setdefault((nf, nl), []).append(i)
+        firsts = {first, nick, (given.split(" ")[0] if isinstance(given, str) and given else "")}
+        for key in {name_key(f"{f} {last}") for f in firsts if isinstance(f, str) and f}:
+            by_name.setdefault(key, []).append(i)
     return by_bbref, by_name, by_mlbam
 
 
-def _splits(name: str) -> list:
-    """(first, last) readings of a name: "Juan De Paula" -> ("juan", "de paula")."""
-    parts = norm_name(name).split(" ")
-    return [(parts[0], " ".join(parts[1:]))] if len(parts) >= 2 else []
-
-
-def register_candidates(name: str, year: int) -> list:
-    """Row numbers of register() that could be a name-only minor leaguer in `year`: that name,
-    a professional around that year (first season no later than the next, last season no
-    earlier than the one before), and no big-league season through NAME_ONLY_HORIZON."""
+def register_candidates(name: str, year: int, later_big_leaguers: bool = False) -> list:
+    """Row numbers of register() that could be a name-only minor leaguer in `year`: that name, a
+    professional around that year (first season no later than the next, last season no earlier
+    than the one before) and no big-league season before that year. Unless
+    `later_big_leaguers`, men who reached the majors by NAME_ONLY_HORIZON are left out too."""
     r = register()
-    _, by_name, _ = _register_index()
     out = []
-    for key in _splits(name):
-        for i in by_name.get(key, []):
-            first, last, mlb = r.pro_first.iat[i], r.pro_last.iat[i], r.mlb_first.iat[i]
-            if first - 1 <= year <= last + 1 and not (mlb <= NAME_ONLY_HORIZON) and i not in out:
-                out.append(i)
+    for i in _register_index()[1].get(name_key(name), []):
+        first, last, mlb = r.pro_first.iat[i], r.pro_last.iat[i], r.mlb_first.iat[i]
+        if not (first - 1 <= year <= last + 1) or mlb < year:
+            continue
+        if mlb <= NAME_ONLY_HORIZON and not later_big_leaguers:
+            continue
+        out.append(i)
     return out
 
 
@@ -706,30 +724,30 @@ def _played_index() -> dict:
 
 @functools.lru_cache(maxsize=None)
 def _roster_names() -> dict:
-    """normalised name -> {mlbam} for everyone with a minor-league line, under each spelling the
+    """name key -> {mlbam} for everyone with a minor-league line, under each spelling the
     service has for him (full name; first + last; the name he goes by + last)."""
     out: dict = {}
     d = league_lines()[["mlbam", "name"]].drop_duplicates()
     for m, n in zip(d.mlbam, d.name):
-        out.setdefault(norm_name(n), set()).add(int(m))
+        out.setdefault(name_key(n), set()).add(int(m))
     have = set(d.mlbam)
     p = persons()
     p = p[p.mlbam.isin(have)]
     for m, first, last, use in zip(p.mlbam, p.name_first, p.name_last, p.name_use):
         for f in {first, use}:
             if f and last:
-                out.setdefault(norm_name(f"{f} {last}"), set()).add(int(m))
+                out.setdefault(name_key(f"{f} {last}"), set()).add(int(m))
     return out
 
 
 @functools.lru_cache(maxsize=None)
 def _draft_index() -> tuple:
-    """(mlbam -> row numbers of draft_picks(), normalised name -> row numbers)."""
+    """(mlbam -> row numbers of draft_picks(), name key -> row numbers)."""
     d = draft_picks()
     by_id, by_name = {}, {}
-    for i, m, n in zip(d.index, d.mlbam, d.nname):
+    for i, m, n in zip(d.index, d.mlbam, d.name):
         by_id.setdefault(int(m), []).append(i)
-        by_name.setdefault(n, []).append(i)
+        by_name.setdefault(name_key(n), []).append(i)
     return by_id, by_name
 
 
@@ -739,82 +757,105 @@ def _draft_on_record(year: int, date: pd.Timestamp) -> bool:
 
 
 def _windows(date: pd.Timestamp) -> tuple:
-    """(seasons in which he would have played for the club he left, ... for the club he joined)."""
+    """Seasons around a move: (with the club he left, with the club he joined, the season in
+    which he was certainly with one of the two, the same for the other side or None).
+
+    In season Y: he was with the club he left in Y or Y-1 and with the new one in Y or Y+1.
+    Between seasons L and L+1: with the old club in L or L-1, with the new one in L+1."""
     at = calendar.locate(date)
     if at.in_season:
-        return (at.season, at.season - 1), (at.season, at.season + 1)
-    return (at.last_season, at.last_season - 1), (at.last_season + 1,)
+        return (at.season, at.season - 1), (at.season, at.season + 1), at.season, None
+    return (at.last_season, at.last_season - 1), (at.last_season + 1,), at.last_season, at.last_season + 1
 
 
-def _drafted_by(mlbam: int, org, date: pd.Timestamp) -> bool:
-    """Drafted by `org` in the last DRAFT_LOOKBACK drafts before the date, and not drafted again
-    afterwards by anyone else (which would mean he did not sign the first time)."""
+@functools.lru_cache(maxsize=None)
+def _moves_by_name() -> dict:
+    """player field of the transaction file -> [(yyyymmdd, from club, to club)] for bare names."""
+    t = sources.transactions()
+    t = t[t.name_only & (t.from_team != "") & (t.to_team != "")]
+    out: dict = {}
+    for name, date, a, b in zip(t.player, t.date, t.from_team, t.to_team):
+        out.setdefault(name, []).append((date, a, b))
+    return out
+
+
+def _chain(name: str, date: pd.Timestamp, from_team: str, to_team) -> tuple:
+    """Clubs the transaction file itself links to this move: ({the club he left, plus the club
+    it had got him from within CHAIN_DAYS}, {the club he joined, plus the club it passed him
+    on to within CHAIN_DAYS}), as organisation ids."""
+    day = date.strftime("%Y%m%d")
+    lo = (date - pd.Timedelta(days=CHAIN_DAYS)).strftime("%Y%m%d")
+    hi = (date + pd.Timedelta(days=CHAIN_DAYS)).strftime("%Y%m%d")
+    before, after = {from_team}, ({to_team} if to_team else set())
+    for d, a, b in _moves_by_name().get(name, []):
+        if (d, a, b) == (day, from_team, to_team):
+            continue
+        if b == from_team and lo <= d <= day:
+            before.add(a)
+        if to_team and a == to_team and day <= d <= hi:
+            after.add(b)
+    return ({org_id(c) for c in before} - {None}), ({org_id(c) for c in after} - {None})
+
+
+def _drafted_by(mlbam: int, orgs: set, date: pd.Timestamp) -> bool:
+    """His most recent draft before the date was by one of `orgs`, within DRAFT_LOOKBACK drafts.
+    (A later draft by someone else means he did not sign the first time.)"""
     d = draft_picks()
     rows = [i for i in _draft_index()[0].get(mlbam, []) if _draft_on_record(int(d.year.iat[i]), date)]
     if not rows:
         return False
     last = max(rows, key=lambda i: d.year.iat[i])
-    return d.team_mlbam.iat[last] == org and d.year.iat[last] >= date.year - DRAFT_LOOKBACK
+    return d.team_mlbam.iat[last] in orgs and d.year.iat[last] >= date.year - DRAFT_LOOKBACK
 
 
-def _evidence(mlbam, date: pd.Timestamp, from_org, to_org) -> tuple:
-    """("yes" | "no" | "unknown", what was found) for one man against the two clubs of a move."""
+def _evidence(mlbam, date: pd.Timestamp, from_orgs: set, to_orgs: set) -> tuple:
+    """(verdict, strength, what was found) for one man against the clubs of a move.
+
+    verdict "yes": he played for an affiliate of the club he left (strength +1) and/or of the
+    club he joined (+1) in the seasons around the move; or, failing both, for the club he left
+    in the season after an offseason move (0.5: the right man, though the move did not stick
+    or the file has its direction wrong); or he was drafted by the club he left (0.25).
+    verdict "no": in the seasons when he must have been with one of the two clubs he has lines,
+    and all of them are with other organisations. Otherwise "unknown"."""
     if mlbam is None:
-        return "unknown", ""
+        return "unknown", 0.0, ""
     played = _played_index().get(int(mlbam), set())
-    from_seasons, to_seasons = _windows(date)
-    if from_org is not None and any((s, from_org) in played for s in from_seasons):
-        return "yes", "played for an affiliate of the club he left"
-    if to_org is not None and any((s, to_org) in played for s in to_seasons):
-        return "yes", "played for an affiliate of the club he joined"
-    window = set(from_seasons) | set(to_seasons)
-    if any(s in window and org is not None for s, org in played):
-        return "no", "played those seasons for another organisation"
-    if from_org is not None and _drafted_by(int(mlbam), from_org, date):
-        return "yes", "drafted by the club he left"
-    return "unknown", ""
+    from_seasons, to_seasons, pin_a, pin_b = _windows(date)
+    hit_from = any((s, o) in played for s in from_seasons for o in from_orgs)
+    hit_to = any((s, o) in played for s in to_seasons for o in to_orgs)
+    if hit_from or hit_to:
+        what = " and ".join(w for w, ok in (("the club he left", hit_from), ("the club he joined", hit_to)) if ok)
+        return "yes", float(hit_from) + float(hit_to), f"played for an affiliate of {what}"
+    if pin_b is not None and any((pin_b, o) in played for o in from_orgs):
+        return "yes", 0.5, "played for an affiliate of the club he left, but only in the season after the move"
+    both = from_orgs | to_orgs
+
+    def elsewhere(season) -> bool:
+        orgs = {o for s, o in played if s == season and o is not None}
+        return bool(orgs) and not (orgs & both)
+
+    if elsewhere(pin_a) and (pin_b is None or elsewhere(pin_b)):
+        return "no", 0.0, "played those seasons for another organisation"
+    if _drafted_by(int(mlbam), from_orgs, date):
+        return "yes", 0.25, "drafted by the club he left"
+    return "unknown", 0.0, ""
 
 
-def _on_affiliates(name: str, date: pd.Timestamp, from_org, to_org) -> set:
-    """MLB ids of men of that name who played for the right affiliates in the right seasons."""
-    played = _played_index()
-    from_seasons, to_seasons = _windows(date)
-    r = register()
-    by_mlbam = _register_index()[2]
-    out = set()
-    for m in _roster_names().get(norm_name(name), ()):
-        i = by_mlbam.get(m)
-        if i is not None and r.mlb_first.iat[i] <= NAME_ONLY_HORIZON:
-            continue                                   # a big leaguer would have been given by id, not by name
-        seen = played.get(m, set())
-        if (from_org is not None and any((s, from_org) in seen for s in from_seasons)) or \
-                (to_org is not None and any((s, to_org) in seen for s in to_seasons)):
-            out.add(m)
-    return out
-
-
-def _in_draft_lists(name: str, date: pd.Timestamp, from_org) -> set:
-    """MLB ids of men of that name whose most recent draft, in the last DRAFT_LOOKBACK, was by `from_org`."""
-    if from_org is None:
-        return set()
-    d = draft_picks()
-    ids = {int(d.mlbam.iat[i]) for i in _draft_index()[1].get(norm_name(name), [])}
-    r = register()
-    by_mlbam = _register_index()[2]
-    out = set()
-    for m in ids:
-        i = by_mlbam.get(m)
-        if i is not None and r.mlb_first.iat[i] <= NAME_ONLY_HORIZON:
-            continue
-        if _drafted_by(m, from_org, date):
-            out.add(m)
-    return out
+def _best(scored: dict):
+    """The one key with the highest strength, or None when the top is shared."""
+    if not scored:
+        return None
+    top = max(scored.values())
+    best = [k for k, v in scored.items() if v == top]
+    return best[0] if len(best) == 1 else None
 
 
 def resolve(name: str, pid, date: pd.Timestamp, from_team: str, to_team: str | None = None) -> Identity:
     """Who was this minor leaguer? See Identity for the kinds of evidence. Never guesses: when
-    the evidence does not single out one man, the answer is "unresolved" with the reason."""
+    the evidence does not single out one man, the answer is "unresolved" with the reason.
+    (`to_team`, when given, adds the club he joined to the organisation test.)"""
     date = pd.Timestamp(date)
+    pid = _pid(pid)
     r = register()
     by_bbref, _, by_mlbam = _register_index()
     if pid:
@@ -826,32 +867,50 @@ def resolve(name: str, pid, date: pd.Timestamp, from_team: str, to_team: str | N
                             "the register has no MLB id for this Baseball-Reference id", 0 if i is None else 1)
         return Identity(name, int(r.mlbam.iat[i]), "pid", True, r.key.iat[i], "id given by the transaction file", 1)
 
-    from_org, to_org = org_id(from_team), (org_id(to_team) if to_team else None)
-    cands = register_candidates(name, date.year)
-    verdicts = {}
-    for i in cands:
-        m = None if pd.isna(r.mlbam.iat[i]) else int(r.mlbam.iat[i])
-        verdicts[i] = _evidence(m, date, from_org, to_org)
-    yes = [i for i in cands if verdicts[i][0] == "yes"]
-    if len(yes) == 1:
-        i = yes[0]
-        how = "register+draft" if verdicts[i][1].startswith("drafted") else "register+affiliate"
-        return Identity(name, int(r.mlbam.iat[i]), how, True, r.key.iat[i], verdicts[i][1], len(cands))
-    if len(yes) > 1:
-        return Identity(name, None, "unresolved", False, None,
-                        f"{len(yes)} men of that name are tied to the club", len(cands))
+    from_orgs, to_orgs = _chain(name, date, from_team, to_team)
+    mid = lambda i: None if pd.isna(r.mlbam.iat[i]) else int(r.mlbam.iat[i])
 
-    found = _on_affiliates(name, date, from_org, to_org)
-    if len(found) > 1:
-        return Identity(name, None, "unresolved", False, None,
-                        f"{len(found)} men of that name played for the clubs' affiliates", len(cands))
-    if len(found) == 1:
-        m = found.pop()
+    # 1. men of that name in the register, tested against the two clubs
+    cands = register_candidates(name, date.year)
+    wider = register_candidates(name, date.year, later_big_leaguers=True)
+    verdicts = {i: _evidence(mid(i), date, from_orgs, to_orgs) for i in wider}
+    yes = {i: verdicts[i][1] for i in wider if verdicts[i][0] == "yes"}
+    if yes:
+        i = _best(yes)
+        if i is None:
+            return Identity(name, None, "unresolved", False, None,
+                            f"{len(yes)} men of that name are tied to the clubs equally", len(cands))
+        how = "register+draft" if verdicts[i][2].startswith("drafted") else "register+affiliate"
+        return Identity(name, mid(i), how, True, r.key.iat[i], verdicts[i][2], len(cands))
+
+    # 2. the register cannot settle it: look for the name on the clubs' affiliates
+    in_register = {mid(i) for i in wider}
+    found = {}
+    for m in _roster_names().get(name_key(name), ()):
+        i = by_mlbam.get(m)
+        if m in in_register or (i is not None and r.mlb_first.iat[i] < date.year):
+            continue
+        verdict, strength, what = _evidence(m, date, from_orgs, to_orgs)
+        if verdict == "yes" and not what.startswith("drafted"):
+            found[m] = strength
+    if found:
+        m = _best(found)
+        if m is None:
+            return Identity(name, None, "unresolved", False, None,
+                            f"{len(found)} men of that name played for the clubs' affiliates", len(cands))
         i = by_mlbam.get(m)
         return Identity(name, m, "affiliate", True, None if i is None else r.key.iat[i],
-                        "the only man of that name on the clubs' affiliates", len(cands))
+                        "the one man of that name on the clubs' affiliates", len(cands))
 
-    picks = _in_draft_lists(name, date, from_org)
+    # 3. ... then in the draft lists of the club he left
+    d = draft_picks()
+    picks = set()
+    for m in {int(d.mlbam.iat[k]) for k in _draft_index()[1].get(name_key(name), [])} - in_register:
+        i = by_mlbam.get(m)
+        if i is not None and r.mlb_first.iat[i] < date.year:
+            continue
+        if _evidence(m, date, from_orgs, to_orgs)[0] != "no" and _drafted_by(m, from_orgs, date):
+            picks.add(m)
     if len(picks) > 1:
         return Identity(name, None, "unresolved", False, None,
                         f"{len(picks)} men of that name were drafted by the club", len(cands))
@@ -859,24 +918,27 @@ def resolve(name: str, pid, date: pd.Timestamp, from_team: str, to_team: str | N
         m = picks.pop()
         i = by_mlbam.get(m)
         key = None if i is None else r.key.iat[i]
-        if key is None and len(cands) == 1 and pd.isna(r.mlbam.iat[cands[0]]):
+        if key is None and len(cands) == 1 and mid(cands[0]) is None:
             key = r.key.iat[cands[0]]            # the register's one man of that name, who has no MLB id there
-        return Identity(name, m, "draft", True, key, "the only man of that name drafted by the club he left",
+        return Identity(name, m, "draft", True, key, "the one man of that name drafted by the club he left",
                         len(cands))
 
+    # 4. nothing ties anyone to the clubs
     if len(cands) == 1:
         i = cands[0]
         if verdicts[i][0] == "no":
             return Identity(name, None, "unresolved", False, None,
                             "the one man of that name in the register played those seasons for another organisation", 1)
-        m = None if pd.isna(r.mlbam.iat[i]) else int(r.mlbam.iat[i])
-        return Identity(name, m, "register", False, r.key.iat[i],
+        return Identity(name, mid(i), "register", False, r.key.iat[i],
                         "the only professional of that name that year; nothing on record to check him against", 1)
     if not cands:
-        return Identity(name, None, "unresolved", False, None,
-                        "no professional of that name in the register, on the clubs' affiliates or in the club's draft lists", 0)
+        why = "no professional of that name in the register, on the clubs' affiliates or in the club's draft lists"
+        if wider:
+            why = "the register's only man of that name later reached the majors, and nothing ties him to the clubs"
+        return Identity(name, None, "unresolved", False, None, why, 0)
     return Identity(name, None, "unresolved", False, None,
-                    f"{len(cands)} men of that name in the register and nothing ties one of them to the club", len(cands))
+                    f"{len(cands)} men of that name in the register and nothing ties one of them to the clubs",
+                    len(cands))
 
 
 @functools.lru_cache(maxsize=None)
@@ -898,3 +960,701 @@ def found_ids() -> list:
     fetch the one-player files of men found on an affiliate or in a draft list)."""
     u = universe()
     return sorted(int(m) for m in u.mlbam.dropna().unique())
+
+
+# ================================================================== the record: what a line is
+@dataclass(frozen=True)
+class Line:
+    """One level in one season (or, with level None, a whole season with its levels combined).
+
+    Counting stats: hitting g pa ab h d2 d3 hr bb so hbp sf sb; pitching pg gs outs ph r er pbb
+    pso phr bf (p = pitching: hits, walks, strikeouts, homers ALLOWED).
+
+    Indexes compare him with HIS OWN LEAGUE that season (100 = the league's average; higher is
+    better for the player on ops_index, ra_index, era_index). NOT park-adjusted.
+      ops_index  = 100 x (OBP / league OBP + SLG / league SLG - 1), league = its non-pitchers
+      ra_index   = 100 x league runs per nine / his runs per nine     (era_index: earned runs)
+      k_index, bb_index     his strikeouts / walks per plate appearance against the league's (100 = same)
+      pk_index, pbb_index   a pitcher's strikeouts / walks per batter faced against the league's
+    On a combined line each index is the playing-time-weighted mean of its parts (each part
+    against its own league). An index is None when he has no playing time of that kind or the
+    league has no baseline (`baseline` is False when some of his playing time had none)."""
+    season: int
+    level: int | None
+    clubs: int
+    leagues: tuple
+    g: int
+    pa: int
+    ab: int
+    h: int
+    d2: int
+    d3: int
+    hr: int
+    bb: int
+    so: int
+    hbp: int
+    sf: int
+    sb: int
+    pg: int
+    gs: int
+    outs: int
+    ph: int
+    r: int
+    er: int
+    pbb: int
+    pso: int
+    phr: int
+    bf: int
+    obp: float | None
+    slg: float | None
+    ops_index: float | None
+    k_pct: float | None
+    bb_pct: float | None
+    k_index: float | None
+    bb_index: float | None
+    ra9: float | None
+    era: float | None
+    ra_index: float | None
+    era_index: float | None
+    pk_pct: float | None
+    pbb_pct: float | None
+    pk_index: float | None
+    pbb_index: float | None
+    baseline: bool
+
+    @property
+    def level_name(self) -> str:
+        return "all levels" if self.level is None else LEVEL_NAME.get(self.level, str(self.level))
+
+    @property
+    def innings(self) -> float:
+        return self.outs / 3.0
+
+
+# columns of the row tables the builder works on (one row = one club's line, or one level's)
+_KEY = ["mlbam", "season", "level", "league", "club"]
+_H = ["h_" + c for c in HIT]
+_P = ["p_" + c for c in PIT]
+_ADJ = ["ob_adj", "obden_b", "tb_adj", "ab_b", "so_adj", "bb_adj", "pa_b",
+        "r_adj", "er_adj", "outs_b", "pso_adj", "pbb_adj", "bf_b", "pa_nob", "bf_nob"]
+_COLS = ["season", "level", "league", "club", "org", "n_clubs", "age"] + _H + _P + _ADJ
+_C = {c: i for i, c in enumerate(_COLS)}
+_SUM = slice(_C[_H[0]], len(_COLS))                    # everything that is simply added up
+
+
+def _row_table(lines: pd.DataFrame) -> pd.DataFrame:
+    """hitting and pitching rows of a lines table side by side, one row per (player, season,
+    level, league, club), with the league-adjusted sums that the indexes are built from."""
+    hit = lines[lines.group == "hitting"]
+    pit = lines[lines.group == "pitching"]
+    extra = [c for c in ("n_clubs",) if c in lines.columns]
+    h = hit[_KEY + ["age"] + extra + HIT].rename(columns={c: "h_" + c for c in HIT})
+    p = pit[_KEY + ["age"] + extra + PIT].rename(columns={c: "p_" + c for c in PIT})
+    w = h.merge(p, on=_KEY, how="outer", suffixes=("", "_p"))
+    w["age"] = w.age.fillna(w.age_p)
+    if extra:
+        w["n_clubs"] = w[["n_clubs", "n_clubs_p"]].max(axis=1)
+    else:
+        w["n_clubs"] = 1
+    w[_H + _P] = w[_H + _P].fillna(0)
+    b = league_baselines()[["season", "league", "level", "obp", "slg", "k", "bb", "ra9", "era", "pk", "pbb"]]
+    b = b.rename(columns={"obp": "l_obp", "slg": "l_slg", "k": "l_k", "bb": "l_bb", "ra9": "l_ra9", "era": "l_era",
+                          "pk": "l_pk", "pbb": "l_pbb"})
+    w = w.merge(b, on=["season", "league", "level"], how="left")
+    hb = (w.l_obp > 0) & (w.l_slg > 0)                  # this league-season has a hitting baseline
+    pb = (w.l_ra9 > 0) & (w.l_era > 0)
+    obden = w.h_ab + w.h_bb + w.h_hbp + w.h_sf
+    tb = w.h_h + w.h_d2 + 2 * w.h_d3 + 3 * w.h_hr
+    w["ob_adj"] = ((w.h_h + w.h_bb + w.h_hbp) / w.l_obp).where(hb, 0.0)
+    w["obden_b"] = obden.where(hb, 0.0)
+    w["tb_adj"] = (tb / w.l_slg).where(hb, 0.0)
+    w["ab_b"] = w.h_ab.where(hb, 0.0)
+    w["so_adj"] = (w.h_so / w.l_k).where(hb, 0.0)
+    w["bb_adj"] = (w.h_bb / w.l_bb).where(hb, 0.0)
+    w["pa_b"] = w.h_pa.where(hb, 0.0)
+    w["r_adj"] = (w.p_r / w.l_ra9).where(pb, 0.0)
+    w["er_adj"] = (w.p_er / w.l_era).where(pb, 0.0)
+    w["outs_b"] = w.p_outs.where(pb, 0.0)
+    w["pso_adj"] = (w.p_so / w.l_pk).where(pb, 0.0)
+    w["pbb_adj"] = (w.p_bb / w.l_pbb).where(pb, 0.0)
+    w["bf_b"] = w.p_bf.where(pb, 0.0)
+    w["pa_nob"] = w.h_pa.where(~hb, 0.0)                # playing time for which there is no baseline
+    w["bf_nob"] = w.p_bf.where(~pb, 0.0)
+    club_org = _club_org()
+    w["org"] = [np.nan if pd.isna(c) or club_org.get((int(s), int(c))) is None else club_org[(int(s), int(c))]
+                for s, c in zip(w.season, w.club)]
+    w["club_listed"] = [(not pd.isna(c)) and (int(s), int(c)) in club_org for s, c in zip(w.season, w.club)]
+    return w.sort_values(["mlbam", "season", "level", "league", "club"]).reset_index(drop=True)
+
+
+class _Rows:
+    """A row table as one array, with each player's rows found by his id."""
+
+    def __init__(self, table: pd.DataFrame):
+        self.data = table[_COLS].to_numpy(dtype=float)
+        self.listed = table.club_listed.to_numpy(dtype=bool)
+        ids = table.mlbam.to_numpy()
+        cuts = np.flatnonzero(np.diff(ids)) + 1
+        starts = np.concatenate([[0], cuts])
+        ends = np.concatenate([cuts, [len(ids)]])
+        self.where = {int(ids[a]): (int(a), int(b)) for a, b in zip(starts, ends)} if len(ids) else {}
+
+    def of(self, mlbam) -> tuple:
+        a, b = self.where.get(int(mlbam), (0, 0)) if mlbam is not None else (0, 0)
+        return self.data[a:b], self.listed[a:b]
+
+
+@functools.lru_cache(maxsize=None)
+def _club_rows_by_player() -> _Rows:
+    """Traded / Rule 5 players, one row per club and season (the one-player files)."""
+    return _Rows(_row_table(player_lines()))
+
+
+@functools.lru_cache(maxsize=None)
+def _level_rows_by_player() -> _Rows:
+    """Every minor leaguer, one row per level and season (the whole-season files)."""
+    return _Rows(_row_table(league_lines()))
+
+
+def _ratio(num: float, den: float):
+    return None if den <= 0 else num / den
+
+
+def _r(x, digits: int):
+    return None if x is None else round(float(x), digits)
+
+
+def _line(season: int, level, rows: np.ndarray) -> Line:
+    """Add rows up into one Line."""
+    t = rows[:, _SUM].sum(axis=0)
+    v = dict(zip(_COLS[_SUM], t))
+    h = {c: int(round(v["h_" + c])) for c in HIT}
+    p = {c: int(round(v["p_" + c])) for c in PIT}
+    tb = h["h"] + h["d2"] + 2 * h["d3"] + 3 * h["hr"]
+    obp_rel, slg_rel = _ratio(v["ob_adj"], v["obden_b"]), _ratio(v["tb_adj"], v["ab_b"])
+    ops_index = None if obp_rel is None or slg_rel is None else 100 * (obp_rel + slg_rel - 1)
+    ra_rel = _ratio(27 * v["r_adj"], v["outs_b"])            # his runs per nine / the league's
+    era_rel = _ratio(27 * v["er_adj"], v["outs_b"])
+    inv = lambda rel: None if rel is None else (INDEX_CAP if rel <= 0 else min(100 / rel, INDEX_CAP))
+    clubs = int(rows[:, _C["n_clubs"]].sum()) if level is not None else 0
+    return Line(
+        season=season, level=level, clubs=clubs,
+        leagues=tuple(sorted({int(x) for x in rows[:, _C["league"]]})),
+        g=h["g"], pa=h["pa"], ab=h["ab"], h=h["h"], d2=h["d2"], d3=h["d3"], hr=h["hr"], bb=h["bb"], so=h["so"],
+        hbp=h["hbp"], sf=h["sf"], sb=h["sb"],
+        pg=p["g"], gs=p["gs"], outs=p["outs"], ph=p["h"], r=p["r"], er=p["er"], pbb=p["bb"], pso=p["so"],
+        phr=p["hr"], bf=p["bf"],
+        obp=_r(_ratio(h["h"] + h["bb"] + h["hbp"], h["ab"] + h["bb"] + h["hbp"] + h["sf"]), 3),
+        slg=_r(_ratio(tb, h["ab"]), 3), ops_index=_r(ops_index, 1),
+        k_pct=_r(_ratio(h["so"], h["pa"]), 3), bb_pct=_r(_ratio(h["bb"], h["pa"]), 3),
+        k_index=_r(None if v["pa_b"] <= 0 else 100 * v["so_adj"] / v["pa_b"], 1),
+        bb_index=_r(None if v["pa_b"] <= 0 else 100 * v["bb_adj"] / v["pa_b"], 1),
+        ra9=_r(_ratio(27 * p["r"], p["outs"]), 2), era=_r(_ratio(27 * p["er"], p["outs"]), 2),
+        ra_index=_r(inv(ra_rel), 1), era_index=_r(inv(era_rel), 1),
+        pk_pct=_r(_ratio(p["so"], p["bf"]), 3), pbb_pct=_r(_ratio(p["bb"], p["bf"]), 3),
+        pk_index=_r(None if v["bf_b"] <= 0 else 100 * v["pso_adj"] / v["bf_b"], 1),
+        pbb_index=_r(None if v["bf_b"] <= 0 else 100 * v["pbb_adj"] / v["bf_b"], 1),
+        baseline=bool(v["pa_nob"] <= 0 and v["bf_nob"] <= 0),
+    )
+
+
+@dataclass(frozen=True)
+class SeasonLine:
+    """One season on a record: the combined line, and its parts by level (highest level first)."""
+    season: int
+    seasons_ago: int            # 0 = this season to date; 1 = the last completed season; ...
+    to_date: bool
+    age: int | None             # his age on 30 June that season
+    total: Line
+    parts: tuple
+    top_level: int | None       # highest rung of the ladder with real playing time (REAL_PA / REAL_OUTS) ...
+    main_level: int | None      # ... and the level with the most playing time
+
+    @property
+    def is_pitcher(self) -> bool:
+        return self.total.outs > PITCHER_SHARE * self.total.pa
+
+
+def _playing_time(line: Line) -> float:
+    """Plate appearances and outs on one scale (REAL_PA plate appearances = REAL_OUTS outs)."""
+    return line.pa + line.outs * REAL_PA / REAL_OUTS
+
+
+def _season_line(season: int, rows: np.ndarray, seasons_ago: int, to_date: bool, age) -> SeasonLine:
+    levels = sorted({int(x) for x in rows[:, _C["level"]]}, key=lambda lv: -LEVEL_RANK.get(lv, -1))
+    parts = tuple(_line(season, lv, rows[rows[:, _C["level"]] == lv]) for lv in levels)
+    ladder = [p for p in parts if p.level in LEVEL_RANK]
+    real = [p for p in ladder if p.pa >= REAL_PA or p.outs >= REAL_OUTS]
+    main = max(ladder, key=_playing_time) if ladder else None
+    top = real[0] if real else main
+    return SeasonLine(season, seasons_ago, to_date, age, _line(season, None, rows), parts,
+                      None if top is None else top.level, None if main is None else main.level)
+
+
+# ================================================================== the record: the man and his state
+@dataclass(frozen=True)
+class Draft:
+    year: int
+    round: str                  # the list's own label ("1", "C-A", "23")
+    round_num: float
+    pick: int                   # overall
+    phase: str                  # always "JR": the regular June phase is the only one in the lists
+    school_kind: str            # "high school" | "four-year college" | "junior college" | "unknown"
+    age: float | None           # his age at the draft
+    team: str | None            # the drafting club (reveal only)
+
+
+@dataclass(frozen=True)
+class Facts:
+    """What the sources say about the man himself. Nothing here depends on how his career went
+    after the decision, except `primary_pos` (the documented exception) and any draft later
+    than the decision, which build_state() drops by date."""
+    mlbam: int | None
+    birth: pd.Timestamp | None
+    birth_year: int | None
+    birth_source: str           # "register" | "mlb file" | "register (year only)" | ""
+    bats: str | None
+    throws: str | None
+    primary_pos: str | None
+    first_pro: int | None       # first professional season, from the register
+    drafts: tuple               # every time he was drafted: (year, round, round_num, pick, phase, school_kind, team)
+
+
+@dataclass(frozen=True)
+class ProspectState:
+    """What was on record about a minor leaguer on the morning of `date`."""
+    name: str                   # real name: for the reveal only
+    date: pd.Timestamp
+    identity: Identity
+    era: str                    # "stats" | "pedigree": depends on the date and nothing else
+    season: int                 # the season the decision is about
+    in_season: bool
+    # the man
+    age: float | None           # years old on the date
+    season_age: int | None      # age on 30 June of `season`
+    age_source: str             # "register" | "mlb file" | "register (year only)" | "season line" | ""
+    role: str | None            # "hitter" | "pitcher"
+    role_source: str            # "lines" (from his playing time before the date) | "primary position" | ""
+    position: str | None
+    position_source: str        # "fielding" (games by position before the date) | "primary position" | ""
+    bats: str | None
+    throws: str | None
+    # pedigree
+    draft: Draft | None         # his most recent draft on record before the date
+    draft_status: str           # "drafted" | "not drafted" | "not in the June lists" | "unknown"
+    times_drafted: int
+    first_pro_season: int | None
+    pro_seasons: int | None     # seasons as a professional up to the date (first season = 1)
+    # the playing record (stats era only)
+    lines: tuple                # completed seasons before the date, most recent first, at most SEASONS_SHOWN
+    current: SeasonLine | None  # this season to date (in-season decisions)
+    current_due: bool           # an in-season decision in the stats era: a to-date line is expected
+    todate_ok: bool | None      # None when no to-date line is due; False = could not be split cleanly (see note)
+    todate_note: str
+    seasons_played: int         # completed seasons with a line before the date (the source starts in 1988)
+    career_top_level: int | None    # highest rung with real playing time in any completed season before the date
+    gaps: tuple                 # holes in the source that touch the seasons shown (by date only)
+    note: str                   # what kind of record this is, in plain words
+
+    @property
+    def resolved(self) -> bool:
+        return self.identity.resolved
+
+    @property
+    def has_lines(self) -> bool:
+        return bool(self.lines) or (self.current is not None and self.current.total.g + self.current.total.pg > 0)
+
+
+_POS_UNKNOWN = {None, "", "X", "PH", "PR", "UT", "TWP"}
+_POS_ORDER = ["C", "SS", "2B", "3B", "CF", "RF", "LF", "1B", "OF", "IF", "DH"]
+DRAFT_PHASES_LAST = 1986
+"""The transaction file records January and secondary-phase draft picks through this year;
+MLB's lists hold none of them. A man who turned professional by the next season and is not in
+the June lists may have been one of those picks, so "not drafted" cannot be said of him."""
+
+
+def facts(mlbam, register_key=None) -> Facts:
+    """Look a man up in the register, the MLB person records and the draft lists."""
+    r = register()
+    i = None
+    if mlbam is not None:
+        i = _register_index()[2].get(int(mlbam))
+    if i is None and register_key is not None:
+        i = _register_key_index().get(register_key)
+    birth, birth_year, source, first_pro = None, None, "", None
+    if i is not None:
+        y, m, d = r.birth_year.iat[i], r.birth_month.iat[i], r.birth_day.iat[i]
+        if not pd.isna(y) and not pd.isna(m) and not pd.isna(d):
+            try:
+                birth, birth_year, source = pd.Timestamp(int(y), int(m), int(d)), int(y), "register"
+            except ValueError:
+                pass
+        if birth is None and not pd.isna(y):
+            birth_year, source = int(y), "register (year only)"
+        if not pd.isna(r.pro_first.iat[i]):
+            first_pro = int(r.pro_first.iat[i])
+    bats = throws = pos = None
+    if mlbam is not None:
+        j = _person_index().get(int(mlbam))
+        if j is not None:
+            p = persons()
+            bats, throws, pos = p.bats.iat[j], p.throws.iat[j], p.pos.iat[j]
+            bats, throws, pos = [x if isinstance(x, str) and x else None for x in (bats, throws, pos)]
+            if birth is None and not pd.isna(p.birth_date.iat[j]):
+                birth, birth_year, source = p.birth_date.iat[j], int(p.birth_date.iat[j].year), "mlb file"
+    drafts = ()
+    if mlbam is not None:
+        d = draft_picks()
+        rows = sorted(_draft_index()[0].get(int(mlbam), []), key=lambda k: d.year.iat[k])
+        drafts = tuple((int(d.year.iat[k]), d["round"].iat[k], float(d.round_num.iat[k]), int(d.pick.iat[k]),
+                        d.phase.iat[k], d.school_kind.iat[k], d.team.iat[k]) for k in rows)
+    return Facts(None if mlbam is None else int(mlbam), birth, birth_year, source, bats, throws, pos, first_pro, drafts)
+
+
+@functools.lru_cache(maxsize=None)
+def _register_key_index() -> dict:
+    r = register()
+    return {k: i for i, k in zip(r.index, r.key)}
+
+
+@functools.lru_cache(maxsize=None)
+def _person_index() -> dict:
+    p = persons()
+    return {int(m): i for i, m in zip(p.index, p.mlbam)}
+
+
+def era_of(date: pd.Timestamp) -> str:
+    """"stats" or "pedigree". The date decides, and nothing else."""
+    return "stats" if pd.Timestamp(date) >= STATS_ERA_START else "pedigree"
+
+
+def known_gaps(seasons_wanted) -> tuple:
+    """The holes in the source that touch these seasons (a fact about the source and the dates,
+    never about the player)."""
+    out = []
+    for test, text in SOURCE_GAPS:
+        if any(test(s) for s in seasons_wanted) and text not in out:
+            out.append(text)
+    return tuple(out)
+
+
+def _season_age(birth, birth_year, season: int):
+    if birth is not None:
+        return int(season - birth.year - (1 if birth.month > 6 else 0))
+    return None
+
+
+def build_state(name: str, identity: Identity, who: Facts, date: pd.Timestamp,
+                done_rows: np.ndarray, current_rows, fielding: list,
+                todate_ok=None, todate_note: str = "", era: str | None = None) -> ProspectState:
+    """The one place a record is put together. PURE: it reads no file and no loader.
+
+    It is handed only rows dated before the decision:
+      done_rows      his lines of completed seasons (any later season is dropped here again, by date)
+      current_rows   his lines of this season to date, or None when none is due or it could not be split
+      fielding       [(season, position, games)] before the date
+    `era` overrides the date's era (for the rating model's fitting only; a card must not)."""
+    date = pd.Timestamp(date)
+    at = calendar.locate(date)
+    era = era or era_of(date)
+    stats = era == "stats"
+    resolved = identity.resolved
+    empty = np.zeros((0, len(_COLS)))
+    done = done_rows if done_rows is not None else empty
+    done = done[done[:, _C["season"]] <= at.last_season]             # belt and braces: nothing after the date
+    if not at.in_season:
+        current_rows = None
+    elif current_rows is not None:
+        current_rows = current_rows[current_rows[:, _C["season"]] == at.season]
+
+    # ---- age
+    age = season_age = None
+    source = who.birth_source
+    if who.birth is not None:
+        age = round((date - who.birth).days / 365.25, 1)
+        season_age = _season_age(who.birth, who.birth_year, at.season)
+    elif who.birth_year is not None:
+        season_age = at.season - who.birth_year
+        age = float(date.year - who.birth_year)
+    elif stats and len(done) and not np.isnan(done[:, _C["age"]]).all():
+        k = int(np.nanargmax(np.where(np.isnan(done[:, _C["age"]]), -1, done[:, _C["season"]])))
+        season_age = int(done[k, _C["age"]] + (at.season - done[k, _C["season"]]))
+        source = "season line"
+
+    def line_age(season: int, rows: np.ndarray):
+        if who.birth is not None:
+            return _season_age(who.birth, who.birth_year, season)
+        ages = rows[:, _C["age"]]
+        return None if np.isnan(ages).all() else int(np.nanmax(ages))
+
+    # ---- lines
+    lines, current, seasons_played, career_top = (), None, 0, None
+    current_due = bool(stats and at.in_season and resolved)
+    if stats and resolved:
+        played = sorted({int(s) for s in done[:, _C["season"]]}, reverse=True)
+        seasons_played = len(played)
+        built = []
+        for s in played:
+            rows = done[done[:, _C["season"]] == s]
+            if len(built) < SEASONS_SHOWN:
+                built.append(_season_line(s, rows, at.last_season - s + 1, False, line_age(s, rows)))
+            top = built[-1].top_level if built[-1].season == s else _season_line(s, rows, 0, False, None).top_level
+            if top is not None and (career_top is None or LEVEL_RANK[top] > LEVEL_RANK[career_top]):
+                career_top = top
+        lines = tuple(built)
+        if current_due and todate_ok and current_rows is not None:
+            current = _season_line(at.season, current_rows, 0, True, line_age(at.season, current_rows)) \
+                if len(current_rows) else _season_line(at.season, empty, 0, True, season_age)
+    if not current_due:
+        todate_ok, todate_note = None, ""
+    elif not todate_ok:
+        todate_ok = False
+
+    # ---- hitter or pitcher, and position
+    role = role_source = position = position_source = None
+    recent = [x for x in ([current] if current is not None else []) + list(lines) if x.total.pa + x.total.outs > 0]
+    if recent:
+        role, role_source = ("pitcher" if recent[0].is_pitcher else "hitter"), "lines"
+    elif who.primary_pos not in _POS_UNKNOWN:
+        role, role_source = ("pitcher" if who.primary_pos == "P" else "hitter"), "primary position"
+    if role == "pitcher":
+        position, position_source = "P", role_source
+    elif role == "hitter":
+        shown = {x.season for x in recent}
+        games: dict = {}
+        for s, pos, g in fielding:
+            if stats and s in shown and s <= at.season and pos not in ("P",) and pos not in _POS_UNKNOWN:
+                games.setdefault(s, {})
+                games[s][pos] = games[s].get(pos, 0) + g
+        if games:
+            latest = games[max(games)]
+            field = {k: v for k, v in latest.items() if k != "DH"} or latest
+            position = max(field, key=lambda k: (field[k], -_POS_ORDER.index(k) if k in _POS_ORDER else -99))
+            position_source = "fielding"
+        elif who.primary_pos not in _POS_UNKNOWN and who.primary_pos != "P":
+            position, position_source = who.primary_pos, "primary position"
+    if not resolved:
+        role = position = None
+        role_source = position_source = ""
+
+    # ---- pedigree
+    on_record = [d for d in who.drafts if _draft_on_record(d[0], date)]
+    draft, status = None, "unknown"
+    first_pro = who.first_pro if (who.first_pro is not None and who.first_pro <= at.season) else None
+    if resolved and who.mlbam is not None:
+        if on_record:
+            y, rnd, num, pick, phase, kind, team = on_record[-1]
+            at_draft = None if who.birth is None else round((pd.Timestamp(y, *DRAFT_KNOWN_FROM) - who.birth).days / 365.25, 1)
+            draft, status = Draft(y, rnd, num, pick, phase, kind, at_draft, team), "drafted"
+        else:
+            entered = first_pro if first_pro is not None else at.season - DRAFT_LOOKBACK
+            status = "not in the June lists" if entered <= DRAFT_PHASES_LAST + 1 else "not drafted"
+    pro_seasons = None if first_pro is None else max(at.season - first_pro + (1 if at.in_season else 0), 0)
+
+    # ---- what kind of record is this
+    wanted = [at.last_season - k for k in range(SEASONS_SHOWN)] + ([at.season] if at.in_season else [])
+    gaps = known_gaps(wanted) if stats and resolved else ()
+    if not resolved:
+        note = f"not identified: {identity.note}"
+    elif not stats:
+        note = "pedigree era: age and pedigree only (decisions before the stats era show no season lines)"
+    elif who.mlbam is None:
+        note = "identified in the register only: no MLB id, so no season lines or draft record can be looked up"
+    elif not lines and (current is None or current.total.g + current.total.pg == 0):
+        note = "no minor-league games on record before this date"
+    else:
+        note = "season lines on record"
+    return ProspectState(
+        name=name, date=date, identity=identity, era=era, season=at.season, in_season=at.in_season,
+        age=age if resolved else None, season_age=season_age if resolved else None,
+        age_source=source if resolved and (age is not None or season_age is not None) else "",
+        role=role, role_source=role_source or "", position=position, position_source=position_source or "",
+        bats=who.bats if resolved else None, throws=who.throws if resolved else None,
+        draft=draft, draft_status=status, times_drafted=len(on_record) if resolved else 0,
+        first_pro_season=first_pro if resolved else None, pro_seasons=pro_seasons if resolved else None,
+        lines=lines, current=current, current_due=current_due, todate_ok=todate_ok, todate_note=todate_note,
+        seasons_played=seasons_played, career_top_level=career_top, gaps=gaps, note=note)
+
+
+# ================================================================== line providers
+@functools.lru_cache(maxsize=None)
+def _moves_by_player() -> dict:
+    """Lahman id, or bare name, -> [(yyyymmdd, from club, to club)]: every row of the transaction
+    file that sends a player to a club."""
+    t = sources.transactions()
+    t = t[(t.to_team != "") & (t.player != "")]
+    out: dict = {}
+    for player, pid, date, a, b in zip(t.player, t.pid, t.date, t.from_team, t.to_team):
+        out.setdefault(pid if isinstance(pid, str) and pid else player, []).append((date, a, b))
+    return out
+
+
+def returned_later(name: str, pid, date: pd.Timestamp, from_team: str) -> bool:
+    """Does the transaction file send him BACK to the club he left, later the same season?
+
+    If so, his lines that season with that club were not all compiled before the move, and no
+    clean to-date line exists. This is the one later fact the record-builder's providers
+    consult, and it can only take a line away (todate_ok = False), never add one."""
+    day = pd.Timestamp(date).strftime("%Y%m%d")
+    end = f"{pd.Timestamp(date).year}1231"
+    return any(day < d <= end and b == from_team for d, a, b in _moves_by_player().get(_pid(pid) or name, []))
+
+
+def _fielding_before(mlbam, date: pd.Timestamp, from_org, table: pd.DataFrame, by_club: bool) -> list:
+    if mlbam is None:
+        return []
+    idx = _fielding_index(by_club)
+    at = calendar.locate(date)
+    out = []
+    club_org = _club_org()
+    for season, club, pos, g in idx.get(int(mlbam), ()):
+        if season <= at.last_season:
+            out.append((season, pos, g))
+        elif at.in_season and season == at.season and by_club and from_org is not None \
+                and club_org.get((season, club)) == from_org:
+            out.append((season, pos, g))
+    return out
+
+
+@functools.lru_cache(maxsize=None)
+def _fielding_index(by_club: bool) -> dict:
+    """mlbam -> [(season, club or 0, position, games)]."""
+    d = player_fielding() if by_club else league_fielding()
+    clubs = d.club if by_club else [0] * len(d)
+    out: dict = {}
+    for m, s, c, pos, g in zip(d.mlbam, d.season, clubs, d.pos, d.g):
+        out.setdefault(int(m), []).append((int(s), int(c), pos, int(g)))
+    return out
+
+
+def dated_rows(mlbam, name: str, pid, date: pd.Timestamp, from_team: str) -> tuple:
+    """A traded player's lines that were on record on `date`:
+    (completed seasons, this season to date or None, todate_ok, why not).
+
+    This season to date = his lines, in the season of an in-season move, with affiliates of the
+    organisation he is leaving. It is NOT given (todate_ok False) when: the club he left is not
+    a known organisation; a club he has a line with that season has no known parent, or is
+    missing from that season's club list (it might be the old organisation's or the new one's);
+    or the transaction file sends him back to the club he left later that season."""
+    date = pd.Timestamp(date)
+    at = calendar.locate(date)
+    rows, listed = _club_rows_by_player().of(mlbam)
+    season = rows[:, _C["season"]]
+    done = rows[season <= at.last_season]
+    if not at.in_season:
+        return done, None, None, ""
+    from_org = org_id(from_team)
+    this = season == at.season
+    if from_org is None:
+        return done, None, False, "the club he left is not one of the major-league organisations in the club lists"
+    if returned_later(name, pid, date, from_team):
+        return done, None, False, "the transaction file returns him to the club he left later that season"
+    org = rows[this][:, _C["org"]]
+    if np.isnan(org).any():
+        missing = (~listed[this]).any()
+        return done, None, False, ("a club he played for that season is missing from that season's club list" if missing
+                                   else "a club he played for that season has no known parent organisation")
+    return done, rows[this][org == from_org], True, ""
+
+
+def state(name: str, pid, date: pd.Timestamp, from_team: str, to_team: str | None = None,
+          era: str | None = None) -> ProspectState:
+    """The record of a traded or Rule 5 minor leaguer on the morning of `date`.
+
+    name, pid (Lahman id or None), from_team: as in moves.Asset. to_team only helps to identify
+    him. Everything in the result was on record that morning; see the module notes."""
+    date = pd.Timestamp(date)
+    pid = _pid(pid)
+    ident = resolve(name, pid, date, from_team, to_team)
+    who = facts(ident.mlbam, ident.register_key) if ident.resolved else facts(None)
+    if ident.mlbam is None:
+        return build_state(clean_name(name), ident, who, date, None, None, [], era=era)
+    done, current, ok, why = dated_rows(ident.mlbam, name, pid, date, from_team)
+    fielding = [(s, pos, g) for s, pos, g in _fielding_before(ident.mlbam, date, org_id(from_team), None, True)] \
+        if ok is not False else [x for x in _fielding_before(ident.mlbam, date, None, None, True)]
+    return build_state(clean_name(name), ident, who, date, done, current, fielding, ok, why, era)
+
+
+def league_state(mlbam: int, season: int, era: str | None = None) -> ProspectState:
+    """The record of ANY minor leaguer as it stood when `season` was over (on 1 November),
+    built by the same build_state() from the whole-season files. For fitting the rating."""
+    date = pd.Timestamp(int(season), 11, 1)
+    rows, _ = _level_rows_by_player().of(mlbam)
+    rows = rows[rows[:, _C["season"]] <= season]
+    j = _person_index().get(int(mlbam))
+    name = persons().name.iat[j] if j is not None else str(mlbam)
+    ident = Identity(name, int(mlbam), "mlbam", True, None, "asked for by MLB id", 1)
+    fielding = [(s, pos, g) for s, _c, pos, g in _fielding_index(False).get(int(mlbam), ()) if s <= season]
+    return build_state(name, ident, facts(int(mlbam)), date, rows, None, fielding, era=era)
+
+
+def league_players(season: int) -> list:
+    """MLB ids of everyone with a minor-league line in `season` (the whole-season files)."""
+    d = league_lines()
+    return sorted(int(m) for m in d.mlbam[d.season == season].unique())
+
+
+# ================================================================== numbers for the rating model
+_POS_FLAGS = {"C": "pos_c", "SS": "pos_ss", "2B": "pos_2b", "3B": "pos_3b", "1B": "pos_1b", "CF": "pos_cf",
+              "LF": "pos_of", "RF": "pos_of", "OF": "pos_of", "IF": "pos_if", "DH": "pos_dh"}
+_NAN = float("nan")
+
+
+def _num(x) -> float:
+    return _NAN if x is None else float(x)
+
+
+def _season_features(prefix: str, x: SeasonLine | None) -> dict:
+    keys = ["played", "top_rank", "main_rank", "levels", "g", "pa", "hr", "sb", "ops_index", "k_index", "bb_index",
+            "k_pct", "bb_pct", "top_pa", "top_ops_index", "pg", "gs", "outs", "ra_index", "era_index", "pk_index",
+            "pbb_index", "pk_pct", "pbb_pct", "top_outs", "top_ra_index", "age"]
+    if x is None:
+        return {f"{prefix}_{k}": (0.0 if k == "played" else _NAN) for k in keys}
+    t = x.total
+    top = next((p for p in x.parts if p.level == x.top_level), None)
+    v = dict(played=1.0, top_rank=_num(LEVEL_RANK.get(x.top_level)), main_rank=_num(LEVEL_RANK.get(x.main_level)),
+             levels=float(len(x.parts)), g=t.g, pa=t.pa, hr=t.hr, sb=t.sb, ops_index=_num(t.ops_index),
+             k_index=_num(t.k_index), bb_index=_num(t.bb_index), k_pct=_num(t.k_pct), bb_pct=_num(t.bb_pct),
+             top_pa=_num(top.pa if top else None), top_ops_index=_num(top.ops_index if top else None),
+             pg=t.pg, gs=t.gs, outs=t.outs, ra_index=_num(t.ra_index), era_index=_num(t.era_index),
+             pk_index=_num(t.pk_index), pbb_index=_num(t.pbb_index), pk_pct=_num(t.pk_pct), pbb_pct=_num(t.pbb_pct),
+             top_outs=_num(top.outs if top else None), top_ra_index=_num(top.ra_index if top else None),
+             age=_num(x.age))
+    return {f"{prefix}_{k}": float(v[k]) for k in keys}
+
+
+def features(s: ProspectState) -> dict:
+    """A flat dict of numbers describing a state (NaN = not known / does not apply).
+
+    s0_* is this season to date; s1_*, s2_*, s3_* are the last, second-last and third-last
+    COMPLETED seasons by the calendar (played = 0 when he has no line that season, which is not
+    the same as the line being unknown: see `gaps`). *_rank is the level on the ladder:
+    6 Triple-A, 5 Double-A, 4 High-A, 3 Single-A, 2 short-season, 1 Rookie, 0 foreign rookie."""
+    f = {
+        "resolved": float(s.resolved), "stats_era": float(s.era == "stats"), "in_season": float(s.in_season),
+        "age": _num(s.age), "season_age": _num(s.season_age),
+        "is_pitcher": _NAN if s.role is None else float(s.role == "pitcher"),
+        "bats_left": _NAN if s.bats is None else float(s.bats == "L"),
+        "bats_switch": _NAN if s.bats is None else float(s.bats == "S"),
+        "throws_left": _NAN if s.throws is None else float(s.throws == "L"),
+        "drafted": {"drafted": 1.0, "not drafted": 0.0}.get(s.draft_status, _NAN),
+        "draft_pick": _num(s.draft.pick if s.draft else None),
+        "draft_round": _num(s.draft.round_num if s.draft else None),
+        "draft_years_ago": _num(s.season - s.draft.year if s.draft else None),
+        "draft_age": _num(s.draft.age if s.draft else None),
+        "school_hs": _NAN if s.draft is None else float(s.draft.school_kind == "high school"),
+        "school_jc": _NAN if s.draft is None else float(s.draft.school_kind == "junior college"),
+        "school_4yr": _NAN if s.draft is None else float(s.draft.school_kind == "four-year college"),
+        "times_drafted": float(s.times_drafted),
+        "pro_seasons": _num(s.pro_seasons), "seasons_played": float(s.seasons_played),
+        "career_top_rank": _num(LEVEL_RANK.get(s.career_top_level)),
+        "current_due": float(s.current_due), "todate_ok": _NAN if s.todate_ok is None else float(s.todate_ok),
+        "n_lines": float(len(s.lines)),
+    }
+    for flag in sorted(set(_POS_FLAGS.values())):
+        f[flag] = _NAN if s.position is None else float(_POS_FLAGS.get(s.position) == flag)
+    by_ago = {x.seasons_ago: x for x in s.lines}
+    f.update(_season_features("s0", s.current))
+    for k in range(1, SEASONS_SHOWN + 1):
+        f.update(_season_features(f"s{k}", by_ago.get(k)))
+    return f

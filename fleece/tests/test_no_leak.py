@@ -159,10 +159,16 @@ class World:
 
         g = r["games"].copy()
         later = g.date >= cutoff
+        if "known" in g.columns:
+            # a suspended game is filed under the day it began; its result was not known until it
+            # was finished, so a game finished on or after the cutoff is the future too
+            later = later | (g.known >= cutoff)
         m = int(later.sum())
         vis = rng.integers(0, 12, m)
         g.loc[later, "vis_r"] = vis
         g.loc[later, "home_r"] = (vis + rng.integers(1, 9, m)) % 13     # never a tie, winner is random
+        if "forfeit" in g.columns:
+            g.loc[later, "forfeit"] = rng.choice(["", "V", "H"], m)     # later forfeits are nonsense too
         self._patch(self.sources, "games", g)
 
         t = r["teams"].copy()

@@ -150,7 +150,7 @@ def games() -> pd.DataFrame:
     Field layout checked against https://www.retrosheet.org/gamelogs/glfields.txt
 
     Two of those fields change who won or when, and anything that builds standings must
-    use the columns made from them rather than the raw score and date:
+    use them rather than the raw score and date alone:
 
       field 14, completion of a suspended game. The log files such a game under the day
       it BEGAN, but nobody knew the result until it was finished (usually the next day,
@@ -158,10 +158,14 @@ def games() -> pd.DataFrame:
       for these games, the game date for every other game. Standings for a morning must
       count only games with `known` before that morning.
 
-      field 15, forfeit. "V" or "H" names the club the game was awarded to, whatever the
-      score says (three of the five forfeits have a score that points the other way or is
-      level). `vis_w` / `home_w` are 1 for the club credited with the win; both are 0 for
-      a game called level, which was replayed and counts for nobody.
+      field 15, forfeit. `forfeit` is "V" or "H" for the club the game was awarded to,
+      whatever the score says (three of the five forfeits have a score that points the
+      other way or is level), and empty for every other game.
+
+    Who is credited with each game is worked out by credited_wins() below, from the score
+    and the forfeit column at the moment it is asked. It is deliberately NOT stored as a
+    column: the no-leak test replaces later scores with nonsense, and a stored answer
+    would sail through that test untouched.
 
     `date` stays the day the game began, so the season calendar (first and last game of a
     season, games per club) is unchanged.
@@ -182,13 +186,19 @@ def games() -> pd.DataFrame:
     done = pd.to_datetime(g.completion.str[:8], format="%Y%m%d", errors="coerce")
     later = done.notna() & (done.dt.year == g.year)
     g["known"] = g.date.where(~later, done)
-    # a forfeit goes to the club it was awarded to
     g["forfeit"] = g.forfeit.str.strip().str.upper()
-    g["vis_w"] = (g.vis_r > g.home_r).astype(int)
-    g["home_w"] = (g.home_r > g.vis_r).astype(int)
-    g.loc[g.forfeit == "V", ["vis_w", "home_w"]] = [1, 0]
-    g.loc[g.forfeit == "H", ["vis_w", "home_w"]] = [0, 1]
     return g.sort_values(["date", "dh"]).reset_index(drop=True)
+
+
+def credited_wins(g: pd.DataFrame) -> tuple:
+    """(visitor wins, home wins) for each row of a games() table: 1 for the club credited
+    with the game, 0 for the other. A forfeit goes to the club it was awarded to. A game
+    called level was replayed and counts for nobody (0 and 0)."""
+    vis_w = (g.vis_r > g.home_r).astype(int)
+    home_w = (g.home_r > g.vis_r).astype(int)
+    vis_w = vis_w.where(g.forfeit != "H", 0).where(g.forfeit != "V", 1)
+    home_w = home_w.where(g.forfeit != "V", 0).where(g.forfeit != "H", 1)
+    return vis_w, home_w
 
 
 # ------------------------------------------------------------------ Lahman extras

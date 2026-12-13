@@ -231,9 +231,10 @@ def planning_format(season: int) -> Format:
 def club_games() -> pd.DataFrame:
     """One row per club per game: year, team, date (the day the result was KNOWN), w, l, t."""
     g = sources.games()
-    tie = ((g.vis_w == 0) & (g.home_w == 0)).astype(int)
-    vis = pd.DataFrame({"year": g.year, "team": g.vis, "date": g.known, "w": g.vis_w, "l": g.home_w, "t": tie})
-    home = pd.DataFrame({"year": g.year, "team": g.home, "date": g.known, "w": g.home_w, "l": g.vis_w, "t": tie})
+    vis_w, home_w = sources.credited_wins(g)
+    tie = ((vis_w == 0) & (home_w == 0)).astype(int)
+    vis = pd.DataFrame({"year": g.year, "team": g.vis, "date": g.known, "w": vis_w, "l": home_w, "t": tie})
+    home = pd.DataFrame({"year": g.year, "team": g.home, "date": g.known, "w": home_w, "l": vis_w, "t": tie})
     return pd.concat([vis, home], ignore_index=True).sort_values(["year", "team", "date"], kind="stable") \
         .reset_index(drop=True)
 
@@ -253,6 +254,16 @@ def season_schedule(year: int, cg: pd.DataFrame) -> dict:
     if year in OWN_TOTAL_SCHEDULE:
         return dec.to_dict()
     return {team: float(dec.mode().iloc[0]) for team in dec.index}
+
+
+@functools.lru_cache(maxsize=None)
+def schedule_lengths() -> dict:
+    """season -> {team: scheduled games}, for every season in the game logs.
+
+    Like formats(), this is a RULE that was public before the season, kept in one place
+    and worked out once. The no-leak test holds this table and the format table fixed and
+    replaces every later score with nonsense; the standings for the day must not move."""
+    return {int(year): season_schedule(int(year), grp) for year, grp in club_games().groupby("year", sort=True)}
 
 
 class _Season:
@@ -345,7 +356,8 @@ class Standings:
     def season(self, year: int) -> _Season | None:
         """That season's daily table (built the first time it is asked for, then kept)."""
         if year not in self._seasons:
-            self._seasons[year] = (_Season(year, self._games[year], self._teams, self._formats[year])
+            self._seasons[year] = (_Season(year, self._games[year], self._teams, self._formats[year],
+                                           schedule=schedule_lengths()[year])
                                    if year in self._games else None)
         return self._seasons[year]
 

@@ -168,9 +168,23 @@ Decisions:
   level 1988-2019).
 - Why they were needed: the Retrosheet transaction file gives only a NAME for a player who
   never reached the majors (2,309 such names in trades), so nothing could be shown about him.
-- Holes in the minor-league record, confirmed against the service: nothing before 1988; no
-  short-season or Rookie rows for 1989; no fielding (position) rows before 2005; no 2020 season.
-  So prospects in decisions before about 1990 can show age and pedigree but not stat lines.
+- Holes in the minor-league record, confirmed against the service: nothing before 1988; 1989
+  has no short-season, Rookie or South Atlantic League rows; 1992 has no Carolina or Florida
+  State League rows; no fielding (position) rows before 2005 (a hitter's position is then shown
+  only as C / IF / OF); Dominican Summer League only from 2006, Venezuelan 2005-2015; no 2020
+  season. Season totals are fetched league by league (asked for a whole level, the service
+  merges a player's clubs across leagues and bends the league averages).
+- **The minor-league record begins on 1 November 1990** (`prospects.STATS_ERA_START`: the first
+  winter after a season that is complete at every level). **A trade dated before it that
+  includes a minor leaguer is kept out of the question pool**: back then a full record exists
+  for 97.7% of the minor leaguers who later reached the majors and 27.6% of those who never
+  did, so any card would give the outcome away. Earlier trades with no minor leaguer are
+  unaffected (1,083 of 1,732). From the cut-off on, 98.6% of traded minor leaguers have a full
+  record and the gap between those who made it and those who did not is 1.3 points.
+- Of 4,094 minor leaguers in trades and Rule 5 picks, 4,075 are identified (99.5%); the method
+  never guesses (tested on the 2,345 whose id is known: right 1,959 of 1,961 times when a club
+  or draft confirms the name). Identity is settled once, when the pool is built, and may look
+  at later seasons; the record itself is built only from what was known that morning.
 - Amateur-draft and Rule 5 rows exist only for players who reached the majors. So: no fair
   amateur-draft questions from these sources; Rule 5 averages are slightly rosy.
 - Salaries: Lahman 1985-2016 is the only full list. Baseball-Reference fills 15-35% elsewhere.

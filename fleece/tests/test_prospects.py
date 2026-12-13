@@ -49,7 +49,7 @@ Five groups of checks.
      * the season calendar.
 
 The whole file runs in under a minute. Set FLEECED_LEAK_FULL=1 to put every identified
-minor leaguer of the stats era through the time machine (about an hour).
+minor leaguer of the stats era through the time machine (about half an hour).
 """
 import dataclasses
 import gzip

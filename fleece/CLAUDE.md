@@ -95,6 +95,13 @@ Rebuild everything: `python -m pipeline.fetch && python -m pipeline.fit && pytho
   age, level, performance and draft slot (rule 3).
 - **Free agents**: projected WAR over the deal against wins paid for at that winter's going
   rate (total dollars / total projected WAR of that winter's clean signings, smoothed).
+- **Pay is always shown the same way** (owner found the first version confusing and asked whether
+  inflation was handled). Every salary is turned into wins at that winter's going rate, which is
+  what makes 1978 and 2018 comparable; next to it the card shows "today's money" = those wins x
+  the going rate of the latest full winter in the data (`constants.json: market.today`, 2021,
+  about $7.9 million a win). One "Pay:" line on every card. Real dollars appear only after the
+  answer, with today's money beside them. No extra inflation is applied inside a multi-year deal
+  (`market.growth = 0`): the going rate is already measured per win over whole deals.
 - **Rule 5**: chance he sticks x (this year + later value) - roster spot - fee. Fitted on age,
   first-round pedigree, prior big-league time, pitcher or not. The roster spot measures at
   0.1 wins, so **no pick grades as a "no"**; verdicts are only "Do it" / "Lean yes".
@@ -107,6 +114,47 @@ Rebuild everything: `python -m pipeline.fetch && python -m pipeline.fit && pytho
 - **Scoring** (`site/config.json`, mirrored in `site/js/core.js`): 7 / 4 / 1 / 0 for the call by
   steps off, +3 for the key factor, 100 max. Titles: Fired, Intern, Scout, Assistant GM, GM,
   Executive of the Year.
+
+## Grade v2: what the owner asked for and what was decided (December 2026)
+
+Owner, after playing the first build: *"We need to improve everything. I don't love the logic and
+descriptions. It doesn't account for team strengths/weaknesses when that is a component of trade.
+I also don't love the reasons for trades can we improve that? ... I want you to look at OOTP
+forums for inspiration."* The audit agreed: the five reasons were abstract labels (price, control,
+risk, age, record), the write-ups were model-speak, the club's situation was the hinge in only
+11 of about 960 trade questions, and a club's roster played no part at all.
+
+Research: `research/ootp_forum_brief.md` (the forum sits behind a robot wall, so it rests on
+search summaries of about fifty threads plus the official manual, which could be read; the file
+says which is which). Its first lesson, in the manual's words: "Most trades in the real world
+are a matter of relative need."
+
+Decisions:
+
+- **Team needs are part of the grade.** `pipeline/roster.py` rebuilds every club's depth chart
+  on any date (who was on the club, who starts where, league rank at every position) and says
+  what a change is worth to that club: who the new man displaces, who steps in for the man
+  leaving. **Need adjusts value; it never replaces it**: the grade blends the depth-chart value
+  with the generic one, most weight this season, fading out over the next two, with the weights
+  measured on history. A player who does not fit still has value (he can be moved again).
+- **Minor leaguers are rated, not averaged** (rule 3): `pipeline/prospects.py` (the dated
+  record) and `pipeline/prospect_value.py` (the rating, fitted on every minor leaguer).
+- **The inputs a decision turns on** (each can be switched off to see how far the answer moves;
+  the biggest mover is the key reason, as the owner's first spec defines it): the talent changing
+  hands, the club's needs, its place in the race, years of control, the money, age, risk.
+- **Reasons are facts about this deal, not labels.** Each of the three or four choices is one
+  true statement built from what is on the screen ("Shortstop is your weakest spot", "2 games
+  back with 58 to play", "He is a free agent this autumn"), one per input. The validator checks
+  every such statement against the data, and checks that the mix of statements does not give the
+  answer away.
+- **The write-up reads like a front-office memo**: the verdict, the case for, the case against,
+  and the hinge stated as a what-if ("take away the hole at short and this is a Walk away").
+  Every sentence quotes a number that is on the screen.
+- **The club panel shows strengths and weaknesses**: a strip of positions marked strong / fine /
+  weak (bands, not exact ranks, so the club stays anonymous before the answer), and each card
+  says where the player would fit ("would start at short ahead of a 0.4-WAR regular").
+- The club's stance (buyer, seller, on the fence) is NOT shown before the answer: reading the
+  standings is part of the test. The reveal says it.
 
 ## Data facts worth knowing
 

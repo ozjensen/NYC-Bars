@@ -13,9 +13,13 @@ was verified, and never present a number that did not come from the data.
    (`site/config.json: result_weight = 0`, one weight the owner can raise later).
 2. **Everything shown must come from the data. Never write facts from memory.** A list of
    "famous moves" may name players and a year; every other fact is looked up.
-3. **Minor leaguers all look the same.** Players who never reached the majors appear in the
-   source by name only, so every minor leaguer's card is the same generic card and every
-   one is valued by the same fitted number. Missing data must never hint at a career.
+3. **Minor leaguers are never unknowns** (owner, overruling the first design: "Minor leaguers
+   cannot be unknowns we have to fix this"). Every minor leaguer gets a real scouting record:
+   age, position, draft pedigree, level, recent minor-league seasons. What still stands from
+   the first design: **missing data must never hint at how a career turned out.** Whether a
+   prospect gets a full record may depend only on facts of the decision day (above all the
+   date), never on whether he later made it. A player to be named later stays unknown: that
+   is what he was on the day.
 4. **No shot clock** (owner removed it). **No question ever repeats.** The daily mix varies.
 5. No MLB logos, team marks or player photos. No accounts or backend in v1.
 6. If a download is blocked: stop and say exactly which file to fetch and where to put it.
@@ -85,8 +89,10 @@ Rebuild everything: `python -m pipeline.fetch && python -m pipeline.fit && pytho
   - Six years or more: contract end = his next free agency in the record, capped at three more
     seasons. **When that says two or more seasons, it is wrong 20-40% of the time (a later
     extension is invisible), so those trades are kept out of the question pool.**
-- **Minor leaguers / players to be named**: one fitted value each (the average traded minor
-  leaguer produced 0.95 WAR over his first six seasons; half never arrived).
+- **Players to be named**: one fitted value (the average such player). **Minor leaguers**:
+  were one flat value (the average traded minor leaguer produced 0.95 WAR over his first six
+  seasons; half never arrived); being replaced by a rating fitted on every minor leaguer's
+  age, level, performance and draft slot (rule 3).
 - **Free agents**: projected WAR over the deal against wins paid for at that winter's going
   rate (total dollars / total projected WAR of that winter's clean signings, smoothed).
 - **Rule 5**: chance he sticks x (this year + later value) - roster spot - fee. Fitted on age,
@@ -106,6 +112,17 @@ Rebuild everything: `python -m pipeline.fetch && python -m pipeline.fit && pytho
 
 - Sources and scope: Retrosheet transactions 1969-2020 (file runs to Feb 2022) and game logs;
   Baseball-Reference WAR files (season x stint, not by date); SABR Lahman **2025** (pinned).
+- **Prospect sources** (added for rule 3; read only by `pipeline/prospects.py`, downloaded by
+  `pipeline/fetch_prospects.py`): the Chadwick Bureau register (every professional player:
+  birth date, first/last pro season, ids in other systems) and MLB's public stats service
+  (complete draft lists 1965-2020; minor-league clubs and their parent club 1969-2021; each
+  traded or Rule 5 minor leaguer's seasons by club; every minor leaguer's season totals by
+  level 1988-2019).
+- Why they were needed: the Retrosheet transaction file gives only a NAME for a player who
+  never reached the majors (2,309 such names in trades), so nothing could be shown about him.
+- Holes in the minor-league record, confirmed against the service: nothing before 1988; no
+  short-season or Rookie rows for 1989; no fielding (position) rows before 2005; no 2020 season.
+  So prospects in decisions before about 1990 can show age and pedigree but not stat lines.
 - Amateur-draft and Rule 5 rows exist only for players who reached the majors. So: no fair
   amateur-draft questions from these sources; Rule 5 averages are slightly rosy.
 - Salaries: Lahman 1985-2016 is the only full list. Baseball-Reference fills 15-35% elsewhere.
@@ -124,6 +141,12 @@ Rebuild everything: `python -m pipeline.fetch && python -m pipeline.fit && pytho
   Interested parties may contact Retrosheet at "www.retrosheet.org".*
 - **Lahman (SABR)**: Creative Commons Attribution-ShareAlike 3.0. Credit required; share-alike
   applies to redistributed data.
+- **Chadwick Bureau register**: Open Data Commons Attribution License. Credit required.
+- **MLB stats service (statsapi.mlb.com)**: every response carries MLB Advanced Media's
+  copyright line and points to terms of use that could not be opened from the build machine.
+  **Second launch risk**, same kind as the WAR files: fine for building and private testing,
+  needs the owner's decision (permission, or a licensed source) before a public launch. All
+  access sits in `pipeline/prospects.py`.
 - **Baseball-Reference WAR**: the files are public downloads but the site footer says "All
   rights reserved" and gives no licence. **This is the main launch risk.** All WAR access sits
   in `metric.py` so another metric can be swapped in. Ask Sports Reference or switch before a
@@ -131,13 +154,22 @@ Rebuild everything: `python -m pipeline.fetch && python -m pipeline.fit && pytho
 
 ## Where things stand
 
-- Checkpoint 1 delivered: pipeline, `reports/famous_moves.md`, `reports/backtest.md`,
-  `reports/checkpoint1.md`. Question pool: 1,273 trades, 748 signings, 642 Rule 5 picks
-  (about 210 days at ten a day with no repeats).
-- Next: checkpoint 2 (scoring module + tests, no-leak test, cards, day builder, validator).
-- GitHub: the Claude GitHub App could not create a `fleece` repo or push. Work is committed
-  locally on branch `claude/confident-thompson-2li7jf` of NYC-Bars, in this `fleece/` folder.
-  The owner wants it in a private repo called `fleece`.
+- Checkpoint 1 delivered (pipeline, `reports/famous_moves.md`, `reports/backtest.md`,
+  `reports/checkpoint1.md`).
+- Checkpoint 2 built: scoring + tests, no-future-data test, cards, day builder, validator,
+  a working game in a plain placeholder look, README, Netlify config. Standings and playoff
+  odds were then rebuilt from a validated study (`research/standings.md`, `pipeline/odds.py`).
+- In progress: (a) real scouting records for minor leaguers (rule 3), which changes the pool,
+  the cards and the grade, so day files must be rebuilt after it lands; (b) two visual
+  directions as theme stylesheets (`site/css/theme-cardboard.css`, `theme-nightgame.css`,
+  chosen with `#cardboard` / `#nightgame` or `?theme=`), awaiting the owner's pick.
+- **Repositories.** The game's home is the private repo `ozjensen/fleece` (branch `main`).
+  Sessions work in the `fleece/` folder of NYC-Bars on branch `claude/confident-thompson-2li7jf`
+  and mirror that folder to `fleece` `main` with `git subtree split --prefix=fleece`.
+  Netlify should be connected to `ozjensen/fleece`.
+- Owner decisions still open (none block building): WAR licence; MLB stats-service terms;
+  which visual direction; whether to keep the "deep-run" term in the win multiplier
+  (`context.DEEP_RUN`); a paid contract-length source.
 
 ## Later (design so these fit, do not build yet)
 

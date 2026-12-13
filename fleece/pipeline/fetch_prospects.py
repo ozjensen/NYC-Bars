@@ -20,6 +20,13 @@ sources cover every professional player, whether or not he later made it:
   data/raw/mlbam/people/<id>_person.json     one player's record (position, bats/throws)
   data/raw/mlbam/people/<id>_hitting.json    his minor-league seasons, by club and level
   data/raw/mlbam/people/<id>_pitching.json
+  data/raw/mlbam/people/<id>_fielding.json   the positions he played, by club and season
+  data/raw/mlbam/seasons/<group>_<level>_<season>.json.gz
+      every player's season totals at one minor-league level (group: hitting, pitching or
+      fielding; level: 11 Triple-A, 12 Double-A, 13 High-A, 14 Single-A, 15 short-season,
+      16 Rookie), 1988 to 2019. The service has nothing before 1988, and there was no
+      minor-league season in 2020. These are what the prospect ratings are fitted on:
+      every minor leaguer, not only the ones who were traded.
       MLB's public stats service (statsapi.mlb.com). Every response carries MLB Advanced
       Media's copyright notice and a pointer to its terms of use. This is a LAUNCH RISK
       of the same kind as the WAR files: see README.md. Everything read from these files
@@ -33,6 +40,7 @@ from __future__ import annotations
 import argparse
 import csv
 import functools
+import gzip
 import json
 import re
 import sys
@@ -51,6 +59,10 @@ REGISTER_REF = "master"          # the copy fetched is fingerprinted in data/raw
 API = "https://statsapi.mlb.com/api/v1"
 FIRST_DRAFT, LAST_DRAFT = 1965, 2020
 FIRST_TEAMS, LAST_TEAMS = 1969, 2021
+FIRST_STATS, LAST_STATS = 1988, 2019     # the service holds minor-league seasons from 1988; none was played in 2020
+LEVELS = (11, 12, 13, 14, 15, 16)        # Triple-A, Double-A, High-A, Single-A, short-season, Rookie
+GROUPS = ("hitting", "pitching", "fielding")
+PAGE = 5000                              # rows per request; bigger answers are fetched in pages and joined
 UA = {"User-Agent": "Mozilla/5.0 (compatible; baseball-research-fetch/1.0)"}
 WORKERS = 4                      # a few requests a second: this is somebody else's server
 PAUSE = 0.2
@@ -206,6 +218,7 @@ def _player_files(pid: int) -> dict:
         base / f"{pid}_person.json": f"{API}/people/{pid}",
         base / f"{pid}_hitting.json": f"{API}/people/{pid}/stats?stats=yearByYear&leagueListId=milb_all&group=hitting",
         base / f"{pid}_pitching.json": f"{API}/people/{pid}/stats?stats=yearByYear&leagueListId=milb_all&group=pitching",
+        base / f"{pid}_fielding.json": f"{API}/people/{pid}/stats?stats=yearByYear&leagueListId=milb_all&group=fielding",
     }
 
 
@@ -243,16 +256,61 @@ def fetch_people(ids: list, force: bool, limit: int | None) -> None:
             print("  ", f)
 
 
+# ------------------------------------------------------------------ whole seasons, every player
+def season_file(group: str, level: int, season: int) -> Path:
+    return MLBAM / "seasons" / f"{group}_{level}_{season}.json.gz"
+
+
+def fetch_seasons(force: bool) -> None:
+    """One file per group, level and season: every player's totals at that level that year."""
+    todo = [(g, lv, yr) for yr in range(FIRST_STATS, LAST_STATS + 1) for lv in LEVELS for g in GROUPS
+            if force or not season_file(g, lv, yr).exists()]
+    print(f"season files: {len(todo)} to fetch")
+    for n, (g, lv, yr) in enumerate(todo, 1):
+        url = f"{API}/stats?stats=season&group={g}&sportId={lv}&season={yr}&playerPool=ALL&limit={PAGE}"
+        first, splits, total = None, [], 0
+        while True:                       # the service sends at most PAGE rows at a time
+            page = json.loads(_get(f"{url}&offset={len(splits)}"))
+            blocks = page.get("stats") or []
+            if first is None:
+                first = page
+            if not blocks:
+                break
+            total = blocks[0].get("totalSplits", 0)
+            got = blocks[0].get("splits", [])
+            splits.extend(got)
+            if len(splits) >= total or not got:
+                break
+            time.sleep(PAUSE)
+        if len(splits) != total:
+            raise RuntimeError(f"INCOMPLETE ANSWER: {url}\n  the service says {total} rows but sent {len(splits)}")
+        if first.get("stats"):
+            first["stats"][0]["splits"] = splits      # every page, joined into one file
+        _save(season_file(g, lv, yr), gzip.compress(json.dumps(first).encode("utf-8"), mtime=0))
+        if n % 50 == 0:
+            print(f"  {n} of {len(todo)}", flush=True)
+        time.sleep(PAUSE)
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--force", action="store_true", help="re-download files that already exist")
     ap.add_argument("--limit", type=int, default=None, help="fetch at most this many players, then stop")
+    ap.add_argument("--only", choices=("register", "drafts", "teams", "people", "seasons"), default=None,
+                    help="fetch just one part")
     args = ap.parse_args(argv)
+    want = lambda part: args.only in (None, part)
     try:
-        fetch_register(args.force)
-        fetch_drafts(args.force)
-        fetch_teams(args.force)
-        fetch_people(wanted_ids(), args.force, args.limit)
+        if want("register"):
+            fetch_register(args.force)
+        if want("drafts"):
+            fetch_drafts(args.force)
+        if want("teams"):
+            fetch_teams(args.force)
+        if want("seasons"):
+            fetch_seasons(args.force)
+        if want("people"):
+            fetch_people(wanted_ids(), args.force, args.limit)
     except RuntimeError as exc:
         raise SystemExit(
             f"\n{exc}\nFetch this file by hand and place it as described in README.md "

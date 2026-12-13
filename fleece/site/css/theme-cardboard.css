@@ -64,7 +64,7 @@
   --green: #45a06a;
   --yellow: #e9bd38;
   --orange: #e58a35;
-  --red: #dc5a44;
+  --red: #e2634a;            /* the lightest red that still reads as red: navy figures on it reach 4.5:1 */
 
   /* Type */
   --display: "League Gothic", "Oswald", "Arial Narrow", "Helvetica Neue Condensed", "Roboto Condensed", Impact, sans-serif;
@@ -333,11 +333,8 @@ body {
 /* Lines under the stat table. */
 .card-note, .pedigree, .control, .money, .fine, .career { font-size: var(--t-body); line-height: 1.4; }
 .fine { font-style: italic; color: var(--navy-soft); }
-.career { font-weight: 700; }
-.stats + .career {                        /* straight under the table it reads as the totals row */
-  margin-top: -.5rem; padding: .4rem .45rem .38rem 0;
-  border-bottom: 2px solid var(--navy);
-}
+.career { padding-bottom: .38rem; border-bottom: 2px solid var(--navy); font-weight: 700; }   /* the totals row: closed with a rule */
+.stats + .career { margin-top: -.5rem; padding-top: .4rem; }                                   /* straight under the table it joins it */
 .honours { font: 400 1.125rem/1.2 var(--display); letter-spacing: .06em; text-transform: uppercase; text-wrap: balance; }
 .honours::before {       /* a small printed star */
   content: ""; display: inline-block; width: .8em; height: .8em; margin-inline-end: .35em; vertical-align: -.05em;
@@ -349,13 +346,15 @@ body {
 .control::before, .money::before, .pedigree::before { content: ""; position: absolute; left: 0; top: .5em; width: .4rem; height: .4rem; background: var(--navy); }
 .money::before { background: none; box-shadow: inset 0 0 0 1.5px var(--navy); }
 
-/* Minor leaguers and players to be named: always the same card. The corner block is blank
-   (ruled out with hatching) or a question mark, because there is nothing on record. */
-.card-minor .card-title, .card-ptbnl .card-title {
+/* Minor leaguers and players to be named: a title and a note, no position and no stat block.
+   The corner block is ruled out with hatching (nothing on record) or holds a question mark.
+   This applies only while the title has no position in it: a minor-league card that is given
+   a .pos gets the ordinary corner block and title row above, with no change here. */
+.card-minor .card-title:not(:has(.pos)), .card-ptbnl .card-title {
   align-items: center; gap: .7rem;
   font: 400 1.6rem/1 var(--display); letter-spacing: .03em; text-transform: uppercase;
 }
-.card-minor .card-title::before, .card-ptbnl .card-title::before {
+.card-minor .card-title:not(:has(.pos))::before, .card-ptbnl .card-title::before {
   content: ""; flex: none; align-self: stretch; width: 3.5rem; min-height: 2.75rem;
   background: repeating-linear-gradient(135deg, var(--navy) 0 1.5px, transparent 0 6px);
   box-shadow: inset 0 0 0 2px var(--navy);
@@ -415,6 +414,14 @@ body {
 .stats .war[data-sign="zero"] { font-weight: 500; }
 .stats .war[data-sign="neg"] { background: var(--navy); color: var(--pink); }
 .stats .idle td { font-size: var(--t-body); font-style: italic; color: var(--navy-soft); background: var(--hatch); }
+/* Phones narrower than 390px: the figure columns are trimmed to what their widest entries need
+   (measured: "240.0" 62px, "OPS+" 49px, "11.8" 51px), so the longest season label
+   ("This season so far", 132px) still sits on one line and every row keeps its depth. */
+@media (max-width: 24.3rem) {
+  .stats thead th { width: 3.95rem; }
+  .stats thead th:nth-child(3) { width: 3.25rem; }
+  .stats thead th:nth-child(4) { width: 3.3rem; }
+}
 
 
 /* ============================================================================ 11 · CONTRACT / RULE SLIP */
@@ -593,16 +600,19 @@ body {
 
 /* ============================================================================ 15 · REVEAL: WHAT HAPPENED */
 
-.happened { gap: .7rem; margin-top: .4rem; padding-top: 1rem; border-top: 3px solid var(--navy); position: relative; }
+/* A double rule closes the grade; the section's tab hangs from it. */
+.happened { gap: .7rem; margin-top: .4rem; padding-top: 4px; border-top: 3px solid var(--navy); position: relative; }
 .happened::before { content: ""; position: absolute; inset: 3px 0 auto 0; border-top: 1px solid var(--navy); }
 .tag {                    /* the verdict on the outcome, as a rubber stamp */
   align-self: flex-start;
-  margin: .2rem 0 .1rem .2rem; padding: .42rem .7rem .3rem;
+  margin: .45rem 0 .1rem .2rem; padding: .42rem .7rem .3rem;
   border: 2.5px solid var(--navy); outline: 1px solid var(--navy); outline-offset: 2px;
   font: 400 1.6rem/1 var(--display); letter-spacing: .06em; text-transform: uppercase;
   transform: rotate(-2.5deg);
   -webkit-mask: var(--tx-wear) 30px 50px / 180px; mask: var(--tx-wear) 30px 50px / 180px;
 }
+/* A good call is stamped solid, a bad one in outline: the same code as the two piles of a trade. */
+.tag[class*="tag-good"] { background: var(--navy); color: var(--face); }
 .headline { font-size: 1.125rem; font-weight: 700; line-height: 1.32; }
 .result-text, .club-after { font-size: var(--t-body); line-height: 1.42; }
 .happened .deal { margin-top: .5rem; }
@@ -662,7 +672,8 @@ body {
 .stats-row dd { font: 400 2.1rem/1 var(--display); }
 
 .recap { margin-top: 1.6rem; }
-.recap-list { gap: 0; margin-top: .6rem; border-top: 2px solid var(--navy); }
+.recap > .eyebrow { width: fit-content; }                   /* a tab standing on the rule that opens the list */
+.recap-list { gap: 0; border-top: 2px solid var(--navy); }
 .recap-item { grid-template-columns: 2.3rem 1fr; gap: .7rem; padding: .6rem 0; border-bottom: 1px solid var(--rule); }
 .recap-points {
   display: grid; place-items: center; height: 2.3rem; padding-top: .15rem;
@@ -810,6 +821,8 @@ dialog li + li { margin-top: .35rem; }
    the placement: the rail's last row is flexible, so a tall right pane never stretches the rail. */
 @media (min-width: 72rem) {
   :root { --column: 72rem; --gutter: 2rem; --rail: 23rem; }
+  /* Nothing bleeds to the screen edge at this size, so the header and footer rules stop at the column. */
+  .top, .credits { max-width: calc(var(--column) - 2 * var(--gutter)); padding-inline: 0; }
 
   .screen-question, .screen-reveal {
     display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); column-gap: 2.75rem; align-items: start;
@@ -836,7 +849,7 @@ dialog li + li { margin-top: .35rem; }
     max-width: none;
     display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; column-gap: 3rem; align-items: start;
   }
-  .screen-intro > .eyebrow { grid-column: 1; grid-row: 1; }
+  .screen-intro > .eyebrow { grid-column: 1; grid-row: 1; justify-self: start; }
   .screen-intro > .intro-title { grid-column: 1; grid-row: 2 / span 2; font-size: 5.6rem; }
   .screen-intro > .how { grid-column: 2; grid-row: 1 / span 2; }
   .screen-intro > .btn { grid-column: 2; grid-row: 3; }

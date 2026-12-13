@@ -180,6 +180,21 @@ Decisions:
   and anything with club-control signs are flagged and kept out of the pool.
   This leaves out the deals that went worst (released early), which flatters "real results".
 - 1981, 1994 and 2020 in-season decisions are excluded (standings mean something different).
+- The standings and playoff-odds rebuild was checked by an independent reviewer (hand-built
+  standings from the raw game logs: 1,500 of 1,500 club-dates agree; odds calibrated against who
+  really made it: predicted 22.4%, actual 22.8%). Known soft spots it left, all small:
+  - 1972 (strike): a club's schedule is its own final total of games, so "games left" that year
+    knows about rain-outs never made up (11 qualifying decisions; moves odds by under 0.003).
+  - When the two leagues are different sizes (1977-92, 1998-2012) one playoff base rate is used
+    for both: a one-to-two point tilt in Opening-Day odds.
+  - A club that has all but clinched still gets a raised win value (the "deep-run" term: a
+    better roster does more in October). Owner's open decision; the write-up must explain it as
+    October value, not as playoff odds.
+  - Who won the pennant or World Series is not shown for a decision dated before 10 November
+    of that year (the data has no postseason dates): `Club.last["october_known"]`.
+  - A payroll rank for a season in progress uses only what Opening Day knew
+    (`standings.payroll_ranks_opening_day`); a signing measured against a club whose salary
+    list is too thin gets no payroll share and stays out of the pool.
 - Collusion shows in the data: the price of a win dips in 1985-87.
 
 ## Licences and launch risks

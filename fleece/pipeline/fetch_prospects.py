@@ -30,6 +30,13 @@ sources cover every professional player, whether or not he later made it:
       In 2019 only, the service files the Appalachian and Pioneer leagues under a seventh
       level code, 5442 ("Rookie Advanced"); those three files and that level's clubs
       (teams/rookie_advanced_2019.json, _2020.json) are fetched too.
+  data/raw/mlbam/league_seasons/<group>_<level>_<league>_<season>.json.gz   (+ INDEX.json)
+      the same totals asked for ONE LEAGUE at a time (hitting and pitching). Needed because
+      a whole-level answer adds a player's clubs at that level together even when they were
+      in different leagues (a man who played in both Triple-A leagues gets one row, filed
+      under one of them); asked league by league, each league's row is exact. One file per
+      league-season that the whole-level files hold a row for; INDEX.json lists them and is
+      written only when every one has arrived.
   data/raw/mlbam/people_bulk/<n>.json.gz
       the same one-player record as <id>_person.json, 500 players to a request, for EVERY
       minor leaguer in the season files and every draft pick (about 82,000 people). Needed
@@ -330,34 +337,97 @@ def fetch_roster(force: bool) -> None:
         time.sleep(PAUSE)
 
 
+def _all_pages(url: str) -> bytes:
+    """Every row of a season-totals answer, as one gzipped file (the service sends at most
+    PAGE rows at a time; the pages are joined)."""
+    first, splits, total = None, [], 0
+    while True:
+        page = json.loads(_get(f"{url}&offset={len(splits)}"))
+        blocks = page.get("stats") or []
+        if first is None:
+            first = page
+        if not blocks:
+            break
+        total = blocks[0].get("totalSplits", 0)
+        got = blocks[0].get("splits", [])
+        splits.extend(got)
+        if len(splits) >= total or not got:
+            break
+        time.sleep(PAUSE)
+    if len(splits) != total:
+        raise RuntimeError(f"INCOMPLETE ANSWER: {url}\n  the service says {total} rows but sent {len(splits)}")
+    if first.get("stats"):
+        first["stats"][0]["splits"] = splits      # every page, joined into one file
+    return gzip.compress(json.dumps(first).encode("utf-8"), mtime=0)
+
+
 def fetch_seasons(force: bool) -> None:
     """One file per group, level and season: every player's totals at that level that year."""
     todo = [(g, lv, yr) for g, lv, yr in season_keys() if force or not season_file(g, lv, yr).exists()]
     print(f"season files: {len(todo)} to fetch")
     for n, (g, lv, yr) in enumerate(todo, 1):
         url = f"{API}/stats?stats=season&group={g}&sportId={lv}&season={yr}&playerPool=ALL&limit={PAGE}"
-        first, splits, total = None, [], 0
-        while True:                       # the service sends at most PAGE rows at a time
-            page = json.loads(_get(f"{url}&offset={len(splits)}"))
-            blocks = page.get("stats") or []
-            if first is None:
-                first = page
-            if not blocks:
-                break
-            total = blocks[0].get("totalSplits", 0)
-            got = blocks[0].get("splits", [])
-            splits.extend(got)
-            if len(splits) >= total or not got:
-                break
-            time.sleep(PAUSE)
-        if len(splits) != total:
-            raise RuntimeError(f"INCOMPLETE ANSWER: {url}\n  the service says {total} rows but sent {len(splits)}")
-        if first.get("stats"):
-            first["stats"][0]["splits"] = splits      # every page, joined into one file
-        _save(season_file(g, lv, yr), gzip.compress(json.dumps(first).encode("utf-8"), mtime=0))
+        _save(season_file(g, lv, yr), _all_pages(url))
         if n % 50 == 0:
             print(f"  {n} of {len(todo)}", flush=True)
         time.sleep(PAUSE)
+
+
+# ------------------------------------------------------------------ whole seasons, one league at a time
+LEAGUE_GROUPS = ("hitting", "pitching")
+LEAGUE_INDEX = MLBAM / "league_seasons" / "INDEX.json"
+
+
+def league_season_file(group: str, level: int, league: int, season: int) -> Path:
+    return MLBAM / "league_seasons" / f"{group}_{level}_{league}_{season}.json.gz"
+
+
+def league_season_keys() -> list:
+    """(group, level, league, season) of every league-season the whole-level files hold a row
+    for. `level` is the service's own code, the one the whole-level file was asked for."""
+    keys = set()
+    for g, lv, yr in season_keys():
+        if g not in LEAGUE_GROUPS:
+            continue
+        path = season_file(g, lv, yr)
+        if not path.exists():
+            raise RuntimeError(f"MISSING: {path} (run python -m pipeline.fetch_prospects --only seasons)")
+        for block in json.loads(gzip.decompress(path.read_bytes())).get("stats", []):
+            for s in block.get("splits", []):
+                league = (s.get("league") or {}).get("id")
+                if league:
+                    keys.add((g, lv, int(league), yr))
+    return sorted(keys)
+
+
+def _fetch_league_season(key: tuple) -> str | None:
+    g, lv, league, yr = key
+    url = (f"{API}/stats?stats=season&group={g}&sportId={lv}&leagueIds={league}&season={yr}"
+           f"&playerPool=ALL&limit={PAGE}")
+    try:
+        _save(league_season_file(g, lv, league, yr), _all_pages(url))
+        time.sleep(PAUSE)
+        return None
+    except Exception as exc:
+        return str(exc)
+
+
+def fetch_league_seasons(force: bool) -> None:
+    """The season totals again, one league at a time (see the notes at the top)."""
+    keys = league_season_keys()
+    todo = [k for k in keys if force or not league_season_file(*k).exists()]
+    print(f"league-season files: {len(keys)} wanted, {len(todo)} to fetch")
+    failed, done = [], 0
+    with ThreadPoolExecutor(max_workers=2) as pool:      # big answers: two at a time is plenty
+        for err in pool.map(_fetch_league_season, todo):
+            done += 1
+            if err:
+                failed.append(err)
+            if done % 100 == 0:
+                print(f"  {done} of {len(todo)}", flush=True)
+    if failed:
+        raise RuntimeError(f"{len(failed)} league-season files failed; the first:\n{failed[0]}")
+    _save(LEAGUE_INDEX, json.dumps([list(k) for k in keys]).encode("utf-8"))
 
 
 def main(argv=None) -> None:
@@ -377,6 +447,7 @@ def main(argv=None) -> None:
             fetch_teams(args.force)
         if want("seasons"):
             fetch_seasons(args.force)
+            fetch_league_seasons(args.force)
         if want("roster"):
             fetch_roster(args.force)
         if want("people"):

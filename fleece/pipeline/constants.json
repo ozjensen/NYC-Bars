@@ -549,6 +549,666 @@
    }
   }
  },
+ "_roster_report": {
+  "club_seasons": 1408,
+  "delivery_by_place": {
+   "H": [
+    {
+     "delivered_per_man": 1.936,
+     "hi": 1.055,
+     "lo": 1.025,
+     "men": 11915,
+     "place": 1,
+     "projected_per_man": 1.863,
+     "rate": 1.039,
+     "se": 0.008
+    },
+    {
+     "delivered_per_man": 0.263,
+     "hi": 0.813,
+     "lo": 0.72,
+     "men": 11393,
+     "place": 2,
+     "projected_per_man": 0.344,
+     "rate": 0.765,
+     "se": 0.024
+    },
+    {
+     "delivered_per_man": 0.054,
+     "hi": 0.649,
+     "lo": 0.392,
+     "men": 6715,
+     "place": 3,
+     "projected_per_man": 0.102,
+     "rate": 0.532,
+     "se": 0.067
+    },
+    {
+     "delivered_per_man": 0.018,
+     "hi": 0.596,
+     "lo": -0.068,
+     "men": 1636,
+     "place": 4,
+     "projected_per_man": 0.072,
+     "rate": 0.25,
+     "se": 0.172
+    }
+   ],
+   "RP": [
+    {
+     "delivered_per_man": 1.112,
+     "hi": 1.191,
+     "lo": 1.052,
+     "men": 1408,
+     "place": 1,
+     "projected_per_man": 0.995,
+     "rate": 1.117,
+     "se": 0.035
+    },
+    {
+     "delivered_per_man": 0.795,
+     "hi": 1.21,
+     "lo": 1.002,
+     "men": 1408,
+     "place": 2,
+     "projected_per_man": 0.72,
+     "rate": 1.104,
+     "se": 0.053
+    },
+    {
+     "delivered_per_man": 0.582,
+     "hi": 1.152,
+     "lo": 0.917,
+     "men": 1408,
+     "place": 3,
+     "projected_per_man": 0.562,
+     "rate": 1.035,
+     "se": 0.061
+    },
+    {
+     "delivered_per_man": 0.4,
+     "hi": 1.008,
+     "lo": 0.766,
+     "men": 1405,
+     "place": 4,
+     "projected_per_man": 0.451,
+     "rate": 0.886,
+     "se": 0.059
+    },
+    {
+     "delivered_per_man": 0.317,
+     "hi": 1.032,
+     "lo": 0.716,
+     "men": 1399,
+     "place": 5,
+     "projected_per_man": 0.36,
+     "rate": 0.881,
+     "se": 0.082
+    },
+    {
+     "delivered_per_man": 0.279,
+     "hi": 1.134,
+     "lo": 0.825,
+     "men": 1388,
+     "place": 6,
+     "projected_per_man": 0.288,
+     "rate": 0.967,
+     "se": 0.08
+    },
+    {
+     "delivered_per_man": 0.223,
+     "hi": 1.138,
+     "lo": 0.805,
+     "men": 1342,
+     "place": 7,
+     "projected_per_man": 0.233,
+     "rate": 0.956,
+     "se": 0.089
+    },
+    {
+     "delivered_per_man": 0.124,
+     "hi": 0.774,
+     "lo": 0.481,
+     "men": 1255,
+     "place": 8,
+     "projected_per_man": 0.195,
+     "rate": 0.632,
+     "se": 0.078
+    },
+    {
+     "delivered_per_man": 0.113,
+     "hi": 0.908,
+     "lo": 0.455,
+     "men": 1156,
+     "place": 9,
+     "projected_per_man": 0.165,
+     "rate": 0.683,
+     "se": 0.114
+    },
+    {
+     "delivered_per_man": 0.096,
+     "hi": 0.902,
+     "lo": 0.452,
+     "men": 1028,
+     "place": 10,
+     "projected_per_man": 0.143,
+     "rate": 0.67,
+     "se": 0.126
+    },
+    {
+     "delivered_per_man": 0.067,
+     "hi": 0.768,
+     "lo": 0.535,
+     "men": 4140,
+     "place": 11,
+     "projected_per_man": 0.104,
+     "rate": 0.647,
+     "se": 0.058
+    }
+   ],
+   "SP": [
+    {
+     "delivered_per_man": 2.902,
+     "hi": 1.099,
+     "lo": 1.021,
+     "men": 1408,
+     "place": 1,
+     "projected_per_man": 2.738,
+     "rate": 1.06,
+     "se": 0.02
+    },
+    {
+     "delivered_per_man": 1.883,
+     "hi": 1.064,
+     "lo": 0.947,
+     "men": 1408,
+     "place": 2,
+     "projected_per_man": 1.875,
+     "rate": 1.004,
+     "se": 0.03
+    },
+    {
+     "delivered_per_man": 1.326,
+     "hi": 1.053,
+     "lo": 0.893,
+     "men": 1406,
+     "place": 3,
+     "projected_per_man": 1.357,
+     "rate": 0.977,
+     "se": 0.039
+    },
+    {
+     "delivered_per_man": 0.954,
+     "hi": 1.058,
+     "lo": 0.907,
+     "men": 1401,
+     "place": 4,
+     "projected_per_man": 0.968,
+     "rate": 0.985,
+     "se": 0.038
+    },
+    {
+     "delivered_per_man": 0.583,
+     "hi": 1.005,
+     "lo": 0.765,
+     "men": 1362,
+     "place": 5,
+     "projected_per_man": 0.658,
+     "rate": 0.886,
+     "se": 0.063
+    },
+    {
+     "delivered_per_man": 0.327,
+     "hi": 0.883,
+     "lo": 0.621,
+     "men": 1248,
+     "place": 6,
+     "projected_per_man": 0.431,
+     "rate": 0.758,
+     "se": 0.068
+    },
+    {
+     "delivered_per_man": 0.225,
+     "hi": 0.896,
+     "lo": 0.566,
+     "men": 1038,
+     "place": 7,
+     "projected_per_man": 0.311,
+     "rate": 0.723,
+     "se": 0.083
+    },
+    {
+     "delivered_per_man": 0.181,
+     "hi": 1.023,
+     "lo": 0.53,
+     "men": 792,
+     "place": 8,
+     "projected_per_man": 0.24,
+     "rate": 0.755,
+     "se": 0.125
+    },
+    {
+     "delivered_per_man": 0.129,
+     "hi": 0.958,
+     "lo": 0.352,
+     "men": 532,
+     "place": 9,
+     "projected_per_man": 0.206,
+     "rate": 0.627,
+     "se": 0.147
+    },
+    {
+     "delivered_per_man": 0.073,
+     "hi": 0.749,
+     "lo": 0.142,
+     "men": 330,
+     "place": 10,
+     "projected_per_man": 0.182,
+     "rate": 0.403,
+     "se": 0.155
+    },
+    {
+     "delivered_per_man": 0.012,
+     "hi": 0.375,
+     "lo": -0.169,
+     "men": 407,
+     "place": 11,
+     "projected_per_man": 0.158,
+     "rate": 0.076,
+     "se": 0.143
+    }
+   ]
+  },
+  "fade_slopes": {
+   "bullpen": [
+    1.018,
+    0.561,
+    0.447,
+    0.347,
+    0.194
+   ],
+   "lineup": [
+    0.826,
+    0.679,
+    0.536,
+    0.426,
+    0.335
+   ],
+   "rotation": [
+    1.13,
+    0.833,
+    0.703,
+    0.581,
+    0.519
+   ]
+  },
+  "fade_through_five_seasons": {
+   "bullpen": [
+    1.0,
+    0.55,
+    0.44,
+    0.34,
+    0.19
+   ],
+   "lineup": [
+    1.0,
+    0.82,
+    0.65,
+    0.52,
+    0.41
+   ],
+   "rotation": [
+    1.0,
+    0.74,
+    0.62,
+    0.51,
+    0.46
+   ]
+  },
+  "method": "weights = wins delivered for the club per win of projection, by place, relative to the regulars; see research/roster.md",
+  "off_position_profile": [
+   {
+    "at_dh": 163,
+    "delivered_relative": 0.872,
+    "dh_relative": 0.795,
+    "field_relative": 0.926,
+    "in_the_field": 237,
+    "men_off_position": 400,
+    "off": 0.6
+   },
+   {
+    "at_dh": 188,
+    "delivered_relative": 0.882,
+    "dh_relative": 0.772,
+    "field_relative": 0.953,
+    "in_the_field": 298,
+    "men_off_position": 486,
+    "off": 0.7
+   },
+   {
+    "at_dh": 202,
+    "delivered_relative": 0.878,
+    "dh_relative": 0.803,
+    "field_relative": 0.925,
+    "in_the_field": 332,
+    "men_off_position": 534,
+    "off": 0.75
+   },
+   {
+    "at_dh": 219,
+    "delivered_relative": 0.866,
+    "dh_relative": 0.79,
+    "field_relative": 0.912,
+    "in_the_field": 368,
+    "men_off_position": 587,
+    "off": 0.8
+   },
+   {
+    "at_dh": 234,
+    "delivered_relative": 0.851,
+    "dh_relative": 0.774,
+    "field_relative": 0.896,
+    "in_the_field": 401,
+    "men_off_position": 635,
+    "off": 0.85
+   },
+   {
+    "at_dh": 241,
+    "delivered_relative": 0.86,
+    "dh_relative": 0.765,
+    "field_relative": 0.914,
+    "in_the_field": 439,
+    "men_off_position": 680,
+    "off": 0.9
+   },
+   {
+    "at_dh": 253,
+    "delivered_relative": 0.893,
+    "dh_relative": 0.789,
+    "field_relative": 0.946,
+    "in_the_field": 488,
+    "men_off_position": 741,
+    "off": 0.95
+   },
+   {
+    "at_dh": 288,
+    "delivered_relative": 0.943,
+    "dh_relative": 0.945,
+    "field_relative": 0.942,
+    "in_the_field": 592,
+    "men_off_position": 880,
+    "off": 1.0
+   }
+  ],
+  "out_of_sample": [
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.359,
+    "r2_sum_of_projections": 0.35,
+    "rmse_depth_chart": 6.754,
+    "rmse_league_average": 8.434,
+    "rmse_sum_of_projections": 6.798,
+    "seasons_ahead": 0,
+    "target": "lineup"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.218,
+    "r2_sum_of_projections": 0.2,
+    "rmse_depth_chart": 4.749,
+    "rmse_league_average": 5.369,
+    "rmse_sum_of_projections": 4.803,
+    "seasons_ahead": 0,
+    "target": "rotation"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.029,
+    "r2_sum_of_projections": 0.028,
+    "rmse_depth_chart": 2.93,
+    "rmse_league_average": 2.973,
+    "rmse_sum_of_projections": 2.932,
+    "seasons_ahead": 0,
+    "target": "bullpen"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.196,
+    "r2_sum_of_projections": 0.178,
+    "rmse_depth_chart": 5.96,
+    "rmse_league_average": 6.647,
+    "rmse_sum_of_projections": 6.026,
+    "seasons_ahead": 0,
+    "target": "pitching"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.386,
+    "r2_sum_of_projections": 0.373,
+    "rmse_depth_chart": 8.387,
+    "rmse_league_average": 10.705,
+    "rmse_sum_of_projections": 8.48,
+    "seasons_ahead": 0,
+    "target": "club"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.217,
+    "r2_sum_of_projections": 0.209,
+    "rmse_depth_chart": 7.449,
+    "rmse_league_average": 8.418,
+    "rmse_sum_of_projections": 7.486,
+    "seasons_ahead": 1,
+    "target": "lineup"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.095,
+    "r2_sum_of_projections": 0.087,
+    "rmse_depth_chart": 5.101,
+    "rmse_league_average": 5.362,
+    "rmse_sum_of_projections": 5.124,
+    "seasons_ahead": 1,
+    "target": "rotation"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.005,
+    "r2_sum_of_projections": 0.005,
+    "rmse_depth_chart": 3.072,
+    "rmse_league_average": 3.08,
+    "rmse_sum_of_projections": 3.072,
+    "seasons_ahead": 1,
+    "target": "bullpen"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.078,
+    "r2_sum_of_projections": 0.07,
+    "rmse_depth_chart": 6.408,
+    "rmse_league_average": 6.674,
+    "rmse_sum_of_projections": 6.435,
+    "seasons_ahead": 1,
+    "target": "pitching"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.23,
+    "r2_sum_of_projections": 0.223,
+    "rmse_depth_chart": 9.432,
+    "rmse_league_average": 10.747,
+    "rmse_sum_of_projections": 9.472,
+    "seasons_ahead": 1,
+    "target": "club"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.117,
+    "r2_sum_of_projections": 0.11,
+    "rmse_depth_chart": 7.893,
+    "rmse_league_average": 8.402,
+    "rmse_sum_of_projections": 7.924,
+    "seasons_ahead": 2,
+    "target": "lineup"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.054,
+    "r2_sum_of_projections": 0.05,
+    "rmse_depth_chart": 5.245,
+    "rmse_league_average": 5.392,
+    "rmse_sum_of_projections": 5.256,
+    "seasons_ahead": 2,
+    "target": "rotation"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.005,
+    "r2_sum_of_projections": 0.007,
+    "rmse_depth_chart": 3.085,
+    "rmse_league_average": 3.093,
+    "rmse_sum_of_projections": 3.083,
+    "seasons_ahead": 2,
+    "target": "bullpen"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.044,
+    "r2_sum_of_projections": 0.041,
+    "rmse_depth_chart": 6.589,
+    "rmse_league_average": 6.739,
+    "rmse_sum_of_projections": 6.599,
+    "seasons_ahead": 2,
+    "target": "pitching"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.113,
+    "r2_sum_of_projections": 0.109,
+    "rmse_depth_chart": 10.147,
+    "rmse_league_average": 10.777,
+    "rmse_sum_of_projections": 10.171,
+    "seasons_ahead": 2,
+    "target": "club"
+   },
+   {
+    "n": 11915,
+    "r2_depth_chart": 0.23,
+    "r2_sum_of_projections": 0.176,
+    "rmse_depth_chart": 1.846,
+    "rmse_league_average": 2.104,
+    "rmse_sum_of_projections": 1.91,
+    "seasons_ahead": 0,
+    "target": "any position"
+   },
+   {
+    "n": 11915,
+    "r2_depth_chart": 0.131,
+    "r2_sum_of_projections": 0.097,
+    "rmse_depth_chart": 1.963,
+    "rmse_league_average": 2.106,
+    "rmse_sum_of_projections": 2.001,
+    "seasons_ahead": 1,
+    "target": "any position"
+   },
+   {
+    "n": 11915,
+    "r2_depth_chart": 0.069,
+    "r2_sum_of_projections": 0.051,
+    "rmse_depth_chart": 2.028,
+    "rmse_league_average": 2.101,
+    "rmse_sum_of_projections": 2.048,
+    "seasons_ahead": 2,
+    "target": "any position"
+   }
+  ],
+  "seasons": [
+   1969,
+   2019
+  ],
+  "weights_by_half": {
+   "fitted on even seasons, tested on odd": {
+    "bullpen": {
+     "b": [
+      1.0,
+      1.0,
+      0.98,
+      0.94,
+      0.94,
+      0.94,
+      0.93,
+      0.69,
+      0.69,
+      0.69
+     ],
+     "rest": 0.65
+    },
+    "lineup": {
+     "rest": 0.16,
+     "w": [
+      1.0,
+      0.71,
+      0.54
+     ]
+    },
+    "rotation": {
+     "a": [
+      1.0,
+      0.98,
+      0.98,
+      0.92,
+      0.89,
+      0.78,
+      0.78,
+      0.78,
+      0.48,
+      0.36
+     ],
+     "rest": 0.16
+    }
+   },
+   "fitted on odd seasons, tested on even": {
+    "bullpen": {
+     "b": [
+      1.0,
+      1.0,
+      1.0,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.66,
+      0.58,
+      0.58
+     ],
+     "rest": 0.58
+    },
+    "lineup": {
+     "rest": 0.33,
+     "w": [
+      1.0,
+      0.77,
+      0.49
+     ]
+    },
+    "rotation": {
+     "a": [
+      1.0,
+      1.0,
+      0.97,
+      0.97,
+      0.87,
+      0.8,
+      0.63,
+      0.63,
+      0.63,
+      0.44
+     ],
+     "rest": 0.0
+    }
+   }
+  }
+ },
  "_rule5_report": {
   "kept": 482,
   "last_man_war": 0.106,
@@ -753,6 +1413,64 @@
    },
    "w2": 0.591,
    "w3": 0.4431
+  }
+ },
+ "roster": {
+  "bullpen": {
+   "b": [
+    1.0,
+    1.0,
+    1.0,
+    0.89,
+    0.89,
+    0.89,
+    0.89,
+    0.64,
+    0.64,
+    0.64
+   ],
+   "rest": 0.63
+  },
+  "fade": {
+   "bullpen": [
+    1.0,
+    0.55,
+    0.44
+   ],
+   "lineup": [
+    1.0,
+    0.82,
+    0.65
+   ],
+   "rotation": [
+    1.0,
+    0.74,
+    0.62
+   ]
+  },
+  "lineup": {
+   "rest": 0.24,
+   "w": [
+    1.0,
+    0.74,
+    0.51
+   ]
+  },
+  "off_position": 0.85,
+  "rotation": {
+   "a": [
+    1.0,
+    1.0,
+    0.97,
+    0.97,
+    0.88,
+    0.75,
+    0.73,
+    0.73,
+    0.62,
+    0.4
+   ],
+   "rest": 0.08
   }
  },
  "rule5": {

@@ -66,7 +66,8 @@ def situation(club) -> str:
     if last is None:
         return "A new club: no last season to go on."
     finish = f"{ordinal(last['rank'])} of {last['div_size']}"
-    extra = (" and won the World Series" if last["title"] else " and won the pennant" if last["pennant"]
+    known = last.get("october_known", True)      # False while that October is still being played
+    extra = (" and won the World Series" if (last["title"] and known) else " and won the pennant" if (last["pennant"] and known)
              else " and made the postseason" if last["playoffs"] else "")
     return f"Last season: {last['w']}-{last['l']}, {finish} in the division{extra}."
 

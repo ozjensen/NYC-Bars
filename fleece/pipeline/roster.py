@@ -76,7 +76,9 @@ FIELD = ("C", "1B", "2B", "3B", "SS", "LF", "CF", "RF")
 POS_COLS = (("G_c", "C"), ("G_1b", "1B"), ("G_2b", "2B"), ("G_3b", "3B"), ("G_ss", "SS"),
             ("G_lf", "LF"), ("G_cf", "CF"), ("G_rf", "RF"), ("G_dh", "DH"))
 ROTATION_SLOTS = 5
+BULLPEN_SLOTS = 7                    # relievers a club carries (the study shows where the queue stops counting)
 STRINGS = 3                          # first string, a backup, a third man
+UNITS = ("lineup", "bench", "rotation", "bullpen", "club")     # the bench is part of the lineup
 
 # ---- membership rules (see members()) ----
 MAX_GAP = 1          # seasons a man may miss entirely and still count: 1 = he played in one of the last two
@@ -114,17 +116,17 @@ FLAG_SHARE = 0.25    # top / bottom quarter of the league (3 of 12 clubs, 4 of 1
 
 # ---- the fitted constants, with stand-ins used only until roster_fit has run ----
 DEFAULTS = {
-    "lineup": {"w": [1.0, 0.35, 0.15]},
-    "rotation": {"a": [1.0, 1.0, 1.0, 1.0, 1.0, 0.5, 0.3, 0.15]},
-    "bullpen": {"b": [1.0, 1.0, 1.0, 0.8, 0.8, 0.6, 0.6, 0.3]},
-    "off_position": 0.75,
-    "fade": [1.0, 0.6, 0.4],
+    "lineup": {"w": [1.0, 0.75, 0.5], "rest": 0.2},
+    "rotation": {"a": [1.0, 1.0, 1.0, 1.0, 0.9, 0.75, 0.75, 0.75, 0.5, 0.5], "rest": 0.1},
+    "bullpen": {"b": [1.0, 1.0, 1.0, 0.9, 0.9, 0.9, 0.9, 0.65, 0.65, 0.65], "rest": 0.6},
+    "off_position": 0.85,
+    "fade": {"lineup": [1.0, 0.8, 0.65], "rotation": [1.0, 0.75, 0.6], "bullpen": [1.0, 0.55, 0.45]},
 }
 _CONSTS_FILE = Path(__file__).resolve().parent / "constants.json"
 
 TO_TYPES = frozenset({"T", "Tp", "Tn", "Tr", "Tv", "P", "Pr", "Pv", "W", "Wf", "Wr", "Wv", "D", "Df", "Dm", "Dr",
-                      "X", "Xe", "Xm", "Xp", "Xr", "C", "Cr", "A", "L", "Lr", "U", "F", "Fo", "Fb", "J", "Jr",
-                      "M", "Mr", "V", "Zr"})
+                      "X", "Xe", "Xm", "Xp", "Xr", "C", "Cr", "A", "L", "Lr", "U", "F", "Fo", "Fb", "Fc", "Ds",
+                      "J", "Jr", "M", "Mr", "V", "Zr"})
 OUT_TYPES = frozenset({"R", "Fg", "Z", "Fv", "Vg"})
 HOW = {"T": "trade", "Tp": "trade", "Tn": "sent back (refused to report)", "Tr": "sent back after a trade",
        "Tv": "trade voided", "P": "purchase", "Pr": "sent back after a purchase", "Pv": "purchase voided",
@@ -133,7 +135,8 @@ HOW = {"T": "trade", "Tp": "trade", "Tn": "sent back (refused to report)", "Tr":
        "X": "expansion draft", "Xe": "expansion draft", "Xm": "expansion draft", "Xp": "expansion draft",
        "Xr": "returned after the expansion draft", "C": "conditional deal", "Cr": "returned after a conditional deal",
        "A": "assigned", "L": "loan", "Lr": "returned from loan", "U": "unknown transaction", "F": "free-agent signing",
-       "Fo": "free-agent signing", "Fb": "free-agent signing", "J": "jumped", "Jr": "returned", "M": "working agreement",
+       "Fo": "free-agent signing", "Fb": "free-agent signing", "Fc": "free-agent compensation pick",
+       "Ds": "special draft", "J": "jumped", "Jr": "returned", "M": "working agreement",
        "Mr": "working agreement ended", "V": "assigned by the league", "Zr": "came out of retirement"}
 
 
@@ -427,6 +430,45 @@ def _eligibility(pid: str, season: int, main: str) -> tuple:
     return tuple(elig), tuple(reach)
 
 
+@functools.lru_cache(maxsize=None)
+def _club_rows() -> dict:
+    """(pid, season) -> [(club, games, starts, games pitched, games by position)] from the appearance file."""
+    ap = sources.appearances()
+    cols = [c for c, _ in POS_COLS]
+    pos = ap[cols].fillna(0.0).values.astype(float)
+    out: dict = {}
+    for i, (pid, year, team, g, gs, gp) in enumerate(zip(ap.pid, ap.year, ap.team, ap.G_all, ap.GS, ap.G_p)):
+        out.setdefault((pid, int(year)), []).append((team, float(g or 0), float(gs) if gs == gs else 0.0,
+                                                     float(gp or 0), pos[i]))
+    return out
+
+
+def _debut_role(pid: str, season: int) -> tuple | None:
+    """(kind, position) of a man in his debut season, from how the club he debuted with used him.
+
+    THE ONE DOCUMENTED EXCEPTION to 'nothing from the season in progress'. A man who debuted earlier
+    this season has no completed season to read, and the appearance file is a season total. What
+    position a man plays was known to everybody on the day (the pipeline already treats a not-yet-debuted
+    player's position this way: players.py), so his role is read from that one row. His projection is not
+    touched by it: with no completed season he gets the projection of a man with no record."""
+    first = [r for r in _timelines()["stints"].get(pid, ()) if r[0] == season]
+    if not first:
+        return None
+    rows = [r for r in _club_rows().get((pid, season), ()) if r[0] == first[0][2]]
+    if not rows:
+        return None
+    g = sum(r[1] for r in rows)
+    gs = sum(r[2] for r in rows)
+    gp = sum(r[3] for r in rows)
+    if g > 0 and gp / g > 0.5:
+        kind = "SP" if gs / gp >= 0.5 else "RP"
+        return kind, kind
+    tot = sum(r[4] for r in rows)
+    if float(np.sum(tot)) <= 0:
+        return "H", "UT"
+    return "H", POS_COLS[int(np.argmax(tot))][1]
+
+
 def _spring(season: int) -> pd.Timestamp:
     """A date in the winter before `season`: every completed season is known, nothing of `season` is."""
     return pd.Timestamp(year=season, month=1, day=15)
@@ -448,7 +490,8 @@ def _base(pid: str, season: int, key: str) -> Entry:
     st = players.book().state(pid, _spring(season))
     if not st.debuted:
         # he debuted during `season`, before the chart's date: a big leaguer with no completed season yet
-        st = dataclasses.replace(st, debuted=True)
+        role = _debut_role(pid, season)
+        st = dataclasses.replace(st, debuted=True, **({"kind": role[0], "pos": role[1]} if role else {}))
     return _entry_from_state(st, projection.project(st, PROJ_SEASONS, consts), "roster")
 
 
@@ -467,8 +510,8 @@ class Deployment:
     rotation: list           # [(Entry, projection)] best first
     bullpen: list
     bench: list              # hitters with no place in the first three strings
-    slot: dict               # slot name -> value (positions, SP1..SP5, "depth" starters, "RP")
-    unit: dict               # lineup / rotation / bullpen / club -> value
+    slot: dict               # slot name -> value: a position = its first-string man; SP1..SP5; "RP" = the bullpen
+    unit: dict               # lineup (regulars + bench) / bench / rotation (five places + spares) / bullpen / club
 
     def place(self, pid) -> tuple | None:
         """(slot, string number from 1) of a man, or None if he is not on the card."""
@@ -519,26 +562,39 @@ def _deal_hitters(hitters: list, slots: tuple, h: int, off: float) -> tuple:
     return strings, left
 
 
+def _weight(ws: list, k: int, rest: float) -> float:
+    return float(ws[k]) if k < len(ws) else float(rest)
+
+
 def _deploy(entries: list, dh: bool, rc: dict, h: int) -> Deployment:
+    """One season's card. What each place is worth:
+      a position   its first-string man (the study: what a club gets AT a position follows the first man;
+                   the backup dealt there adds nothing that can be measured at that position)
+      the bench    second and third strings and the rest, each at the share of a regular's projection
+                   that history shows turning up for the club from such a man
+      rotation     five places and the spare starters behind them, by place in the queue
+      bullpen      relievers by place in the queue"""
     slots = FIELD + (("DH",) if dh else ())
-    w = rc["lineup"]["w"]
-    a = rc["rotation"]["a"]
-    b = rc["bullpen"]["b"]
+    w, w_rest = rc["lineup"]["w"], rc["lineup"].get("rest", 0.0)
+    a, a_rest = rc["rotation"]["a"], rc["rotation"].get("rest", 0.0)
+    b, b_rest = rc["bullpen"]["b"], rc["bullpen"].get("rest", 0.0)
     off = rc["off_position"]
     hitters = [e for e in entries if e.kind == "H"]
     strings, bench = _deal_hitters(hitters, slots, h, off)
-    slot = {s: float(sum(w[k] * v for k, (_, v) in enumerate(men))) for s, men in strings.items()}
+    slot = {s: float(w[0] * men[0][1]) if men else 0.0 for s, men in strings.items()}
+    bench_value = float(sum(_weight(w, k, w_rest) * v for men in strings.values() for k, (_, v) in enumerate(men) if k >= 1)
+                        + w_rest * sum(e.proj[h] for e in bench))
     sp = sorted((e for e in entries if e.kind == "SP"), key=lambda e: (-e.proj[h], e.pid or e.name))
     rp = sorted((e for e in entries if e.kind == "RP"), key=lambda e: (-e.proj[h], e.pid or e.name))
     rotation = [(e, e.proj[h]) for e in sp]
     bullpen = [(e, e.proj[h]) for e in rp]
     for k in range(ROTATION_SLOTS):
-        slot[f"SP{k + 1}"] = float(a[k] * sp[k].proj[h]) if k < len(sp) else 0.0
-    depth = float(sum(a[k] * e.proj[h] for k, e in enumerate(sp) if ROTATION_SLOTS <= k < len(a)))
-    pen = float(sum(b[k] * e.proj[h] for k, e in enumerate(rp) if k < len(b)))
+        slot[f"SP{k + 1}"] = float(_weight(a, k, a_rest) * sp[k].proj[h]) if k < len(sp) else 0.0
+    spares = float(sum(_weight(a, k, a_rest) * e.proj[h] for k, e in enumerate(sp) if k >= ROTATION_SLOTS))
+    pen = float(sum(_weight(b, k, b_rest) * e.proj[h] for k, e in enumerate(rp)))
     slot["RP"] = pen
-    unit = {"lineup": float(sum(slot[s] for s in slots)),
-            "rotation": float(sum(slot[f"SP{k + 1}"] for k in range(ROTATION_SLOTS)) + depth),
+    unit = {"lineup": float(sum(slot[s] for s in slots)) + bench_value, "bench": bench_value,
+            "rotation": float(sum(slot[f"SP{k + 1}"] for k in range(ROTATION_SLOTS)) + spares),
             "bullpen": pen}
     unit["club"] = unit["lineup"] + unit["rotation"] + unit["bullpen"]
     return Deployment(h=h, strings=strings, rotation=rotation, bullpen=bullpen, bench=bench, slot=slot, unit=unit)
@@ -566,7 +622,7 @@ class DepthChart:
     entries: list                # every man, as Entry
     cards: list                  # Deployment for this season, next season, the one after
     slots: dict = field(default_factory=dict)     # slot -> Standing (this season)
-    units: dict = field(default_factory=dict)     # lineup / rotation / bullpen / club -> Standing (this season)
+    units: dict = field(default_factory=dict)     # lineup / bench / rotation / bullpen / club -> Standing (this season)
 
     @property
     def card(self) -> Deployment:
@@ -635,7 +691,7 @@ def _rank(charts: dict) -> None:
     names = set()
     for c in charts.values():
         names.update(c.slots)
-    for group, keys in (("slots", sorted(names)), ("units", ["lineup", "rotation", "bullpen", "club"])):
+    for group, keys in (("slots", sorted(names)), ("units", list(UNITS))):
         for k in keys:
             have = [(getattr(c, group)[k].value, f) for f, c in charts.items() if k in getattr(c, group)]
             have.sort(key=lambda x: (-x[0], x[1]))
@@ -708,20 +764,24 @@ class Piece:
 
 @dataclass
 class Marginal:
+    """What a change of personnel is worth to one club. Every list has one entry per season:
+    this season (the rest of it, in season), next season, the one after. Units are wins of
+    projection: a regular stepping into an empty place counts in full."""
     team: str
     date: pd.Timestamp
     seasons: list                # the three seasons the numbers are for
-    chart: list                  # change in the club's projected production THROUGH THE DEPTH CHART, by season,
-    #                              in projection units (a regular stepping into an empty slot counts in full)
-    old: list                    # the old way: sum of the added players' own projections minus the removed players'
-    fade: list                   # share of the value that should run through the chart, by season (fitted)
-    blend: list                  # fade x chart + (1 - fade) x old
+    chart: list                  # change in the club's projected production THROUGH THE DEPTH CHART
+    old: list                    # the old way: the added players' own projections minus the removed players'
+    fade: list                   # by season: {"lineup": f, "rotation": f, "bullpen": f}, the share of the value
+    #                              that should run through the chart (fitted; 1.0 = all of it)
+    blend: list                  # fade x chart + (1 - fade) x old, unit by unit, added up
     by_unit: list                # by season: {"lineup": .., "rotation": .., "bullpen": ..} change through the chart
+    old_by_unit: list            # the same split for the old way (hitters / starters / relievers)
     added: list                  # one dict per player added (see _story_added)
     removed: list                # one dict per player removed (see _story_removed)
     skipped: list                # players the chart cannot place (no big-league record and no projection given)
-    before: DepthChart = None
-    after: DepthChart = None
+    before: DepthChart = None    # the club without the change (removed players in, added players out)
+    after: DepthChart = None     # the club with it
 
     @property
     def total_chart(self) -> float:
@@ -734,6 +794,12 @@ class Marginal:
     @property
     def total_blend(self) -> float:
         return float(sum(self.blend))
+
+    @property
+    def fit(self) -> list:
+        """By season: what the club's own roster adds to or takes from the old way's number
+        (blend - old). Negative: the newcomers overlap with men the club already had."""
+        return [float(b - o) for b, o in zip(self.blend, self.old)]
 
 
 def _as_piece(x) -> Piece:
@@ -794,7 +860,7 @@ def _slot_label(place) -> str:
     if s == "SP":
         return f"SP{k}" if k <= ROTATION_SLOTS else f"spare starter {k}"
     if s == "RP":
-        return f"RP{k}"
+        return f"RP{k}" if k <= BULLPEN_SLOTS else f"spare reliever {k}"
     return s if k == 1 else f"{s} backup" if k == 2 else f"{s} third string"
 
 
@@ -802,8 +868,13 @@ def _man(e: Entry | None, h: int = 0) -> dict | None:
     return None if e is None else {"pid": e.pid, "name": e.name, "pos": e.pos, "age": e.age, "proj": float(e.proj[h])}
 
 
-def _story_added(e: Entry, before: Deployment, after: Deployment, rc: dict) -> dict:
-    """Where an added man lands and whom he pushes aside (this season's card)."""
+def _to_label(x: Entry, card: Deployment, moved: frozenset, word: str) -> str:
+    return word if x.pid in moved and x.pid is not None else _slot_label(card.place(x.pid))
+
+
+def _story_added(e: Entry, before: Deployment, after: Deployment, rc: dict, gone: frozenset = frozenset()) -> dict:
+    """Where an added man lands and whom he pushes aside (this season's card). `gone`: ids of the men
+    leaving in the same move (a man who takes the place of one of them displaces nobody else)."""
     place = after.place(e.pid) if e.pid else None
     if place is None:   # a man with no id: find him by identity
         for s, men in after.strings.items():
@@ -827,26 +898,27 @@ def _story_added(e: Entry, before: Deployment, after: Deployment, rc: dict) -> d
         if k <= ROTATION_SLOTS and len(before.rotation) >= ROTATION_SLOTS:
             x = before.rotation[ROTATION_SLOTS - 1][0]          # the man who loses the fifth place
             out["displaces"] = _man(x)
-            out["displaced_to"] = _slot_label(after.place(x.pid))
+            out["displaced_to"] = _to_label(x, after, gone, "leaves in the same move")
     elif s == "RP":
-        n = len(rc["bullpen"]["b"])
+        n = BULLPEN_SLOTS
         out["regular"] = k <= n
         if k <= n and len(before.bullpen) >= n:
             x = before.bullpen[n - 1][0]
             out["displaces"] = _man(x)
-            out["displaced_to"] = _slot_label(after.place(x.pid))
+            out["displaced_to"] = _to_label(x, after, gone, "leaves in the same move")
     else:
         out["regular"] = k == 1
         was = before.strings.get(s, [])
         if len(was) >= k:
             x = was[k - 1][0]
             out["displaces"] = _man(x)
-            out["displaced_to"] = _slot_label(after.place(x.pid))
+            out["displaced_to"] = _to_label(x, after, gone, "leaves in the same move")
     return out
 
 
-def _story_removed(e: Entry, before: Deployment, after: Deployment, rc: dict) -> dict:
-    """Where a removed man stood and who steps up (this season's card)."""
+def _story_removed(e: Entry, before: Deployment, after: Deployment, rc: dict, came: frozenset = frozenset()) -> dict:
+    """Where a removed man stood and who steps up (this season's card). `came`: ids of the men arriving
+    in the same move."""
     place = before.place(e.pid)
     out = {"pid": e.pid, "name": e.name, "pos": e.pos, "age": e.age, "proj": [float(v) for v in e.proj],
            "slot": _slot_label(place), "string": place[1] if place else None, "next_up": None,
@@ -859,21 +931,21 @@ def _story_removed(e: Entry, before: Deployment, after: Deployment, rc: dict) ->
         if k <= ROTATION_SLOTS and len(after.rotation) >= ROTATION_SLOTS:
             x = after.rotation[ROTATION_SLOTS - 1][0]            # the man who takes the fifth place
             out["next_up"] = _man(x)
-            out["next_up_from"] = _slot_label(before.place(x.pid))
+            out["next_up_from"] = _to_label(x, before, came, "arrives in the same move")
     elif s == "RP":
-        n = len(rc["bullpen"]["b"])
+        n = BULLPEN_SLOTS
         out["regular"] = k <= n
         if k <= n and len(after.bullpen) >= n:
             x = after.bullpen[n - 1][0]
             out["next_up"] = _man(x)
-            out["next_up_from"] = _slot_label(before.place(x.pid))
+            out["next_up_from"] = _to_label(x, before, came, "arrives in the same move")
     else:
         out["regular"] = k == 1
         now = after.strings.get(s, [])
         if len(now) >= k:
             x = now[k - 1][0]
             out["next_up"] = _man(x)
-            out["next_up_from"] = _slot_label(before.place(x.pid))
+            out["next_up_from"] = _to_label(x, before, came, "arrives in the same move")
     return out
 
 
@@ -918,26 +990,51 @@ def marginal(team: str, date: pd.Timestamp, add=(), remove=(), consts: dict | No
     after_entries = stay + adds
     before = _build(fr, date, before_entries, rc)
     after = _build(fr, date, after_entries, rc)
-    w1 = 1.0   # values are in projection units already (weights are stored relative to a regular)
-    chart_delta, old_delta, by_unit = [], [], []
+    chart_delta, old_delta, by_unit, old_by_unit, fades, blend = [], [], [], [], [], []
+    kind_unit = {"H": "lineup", "SP": "rotation", "RP": "bullpen"}
     for h in range(HORIZONS):
         b, a = before.cards[h].unit, after.cards[h].unit
-        chart_delta.append(float((a["club"] - b["club"]) / w1))
-        by_unit.append({u: float(a[u] - b[u]) for u in ("lineup", "rotation", "bullpen")})
-        old_delta.append(float(sum(e.proj[h] for e in adds) - sum(e.proj[h] for e in rems)))
-    fade = [float(x) for x in rc["fade"]][:HORIZONS]
-    fade += [0.0] * (HORIZONS - len(fade))
-    blend = [fade[h] * chart_delta[h] + (1.0 - fade[h]) * old_delta[h] for h in range(HORIZONS)]
+        bu = {u: float(a[u] - b[u]) for u in ("lineup", "rotation", "bullpen")}
+        ou = {u: 0.0 for u in bu}
+        for e in adds:
+            ou[kind_unit[e.kind]] += e.proj[h]
+        for e in rems:
+            ou[kind_unit[e.kind]] -= e.proj[h]
+        f = fade_at(rc, h)
+        by_unit.append(bu)
+        old_by_unit.append({u: float(v) for u, v in ou.items()})
+        fades.append(f)
+        chart_delta.append(float(sum(bu.values())))
+        old_delta.append(float(sum(ou.values())))
+        blend.append(float(sum(f[u] * bu[u] + (1.0 - f[u]) * ou[u] for u in bu)))
+    gone = frozenset(e.pid for e in rems if e.pid)
+    came = frozenset(e.pid for e in adds if e.pid)
     return Marginal(team=code_in(fr, sp.season) or team, date=date,
                     seasons=[sp.season + h for h in range(HORIZONS)],
-                    chart=chart_delta, old=old_delta, fade=fade, blend=blend, by_unit=by_unit,
-                    added=[_story_added(e, before.cards[0], after.cards[0], rc) for e in adds],
-                    removed=[_story_removed(e, before.cards[0], after.cards[0], rc) for e in rems],
+                    chart=chart_delta, old=old_delta, fade=fades, blend=blend, by_unit=by_unit,
+                    old_by_unit=old_by_unit,
+                    added=[_story_added(e, before.cards[0], after.cards[0], rc, gone) for e in adds],
+                    removed=[_story_removed(e, before.cards[0], after.cards[0], rc, came) for e in rems],
                     skipped=skipped, before=before, after=after)
+
+
+def fade_at(rc: dict, h: int) -> dict:
+    """The share of a season's value that runs through the chart, by unit, for the season h ahead:
+    all of this season, less of the next, less again of the one after (how much of a chart's edge
+    history shows still being there). The same figures are used for a chart drawn in mid-season: the
+    study checked charts drawn on 1 July and they are no better at next season than Opening-Day charts
+    (a mid-season chart knows the moves made since April but, like every chart, nothing of this
+    season's results)."""
+    out = {}
+    for u in ("lineup", "rotation", "bullpen"):
+        f = rc["fade"][u] if isinstance(rc["fade"], dict) else rc["fade"]
+        out[u] = float(f[h]) if h < len(f) else 0.0
+    return out
 
 
 def cache_clear() -> None:
     """Forget everything computed (the data loaders' own caches are not touched)."""
-    for f in (_file_consts, _clubs, _bounds_int, _timelines, _deaths, _members, _games, _base, _chart, _league):
+    for f in (_file_consts, _clubs, _bounds_int, _timelines, _deaths, _members, _games, _club_rows, _base, _chart,
+              _league):
         f.cache_clear()
     _CONSTS_BY_KEY.clear()

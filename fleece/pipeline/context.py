@@ -132,6 +132,11 @@ def club(team: str, date: pd.Timestamp, consts: dict) -> Club:
     last = S.last_season(code1, sp.last_season) if code1 else None
     code2 = prev_map.get((sp.last_season, code1)) if code1 else None
     prev = S.last_season(code2, sp.last_season - 1) if code2 else None
+    if last is not None:
+        # The data has no postseason dates. Who won the pennant and the World Series is not known
+        # until the Series is over, and it has ended as late as 4 November: a decision dated
+        # before 10 November of that same year may say "made the postseason" but nothing more.
+        last["october_known"] = not (date.year == last["year"] and date < pd.Timestamp(year=date.year, month=11, day=10))
 
     # E: what the club was expected to be going into the season, from those two records.
     # A club with no last season is a brand-new club (it gets the expansion-club expectation) only
@@ -180,8 +185,9 @@ def club(team: str, date: pd.Timestamp, consts: dict) -> Club:
         mult.append(_mult(oct_))
 
     pay = None
-    ranks = standings.payroll_ranks()
     for y, code in ((sp.season, team), (sp.last_season, code1)):
+        # a season still being played: only what its Opening Day knew about the salary list
+        ranks = standings.payroll_ranks_opening_day() if (sp.in_season and y == sp.season) else standings.payroll_ranks()
         if code and (y, code) in ranks and (not sp.in_season or y <= sp.season):
             # in the offseason the coming season's payroll is not set yet: use last season's
             if y == sp.season and not sp.in_season:

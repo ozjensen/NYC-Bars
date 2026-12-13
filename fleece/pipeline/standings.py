@@ -471,7 +471,8 @@ def payroll_table() -> pd.DataFrame:
     cov = ap.assign(cg=ap.G_all * ap.has.fillna(0)).groupby(["year", "team"]).agg(cg=("cg", "sum"), g=("G_all", "sum")).reset_index()
     cov["coverage"] = cov.cg / cov.g
     g = g.merge(cov[["year", "team", "coverage"]], on=["year", "team"], how="left")
-    g["thin"] = (g.players < PAYROLL_MIN_ROWS * g.median_players) | (g.coverage < PAYROLL_MIN_COVERAGE)
+    g["thin_rows"] = g.players < PAYROLL_MIN_ROWS * g.median_players
+    g["thin"] = g.thin_rows | (g.coverage < PAYROLL_MIN_COVERAGE)
     return g
 
 
@@ -485,3 +486,13 @@ def payroll_ranks() -> dict:
     p = payroll_table()
     return {(int(r.year), r.team): (int(r.rank), int(r.clubs), float(r.payroll))
             for r in p.itertuples(index=False) if not r.thin}
+
+
+@functools.lru_cache(maxsize=None)
+def payroll_ranks_opening_day() -> dict:
+    """The same, for a season still being played. `coverage` counts games over the WHOLE season,
+    which a decision made in June cannot know, so here a list is thin on its row count alone
+    (the salary list is an Opening-Day list). Used only for in-season decisions."""
+    p = payroll_table()
+    return {(int(r.year), r.team): (int(r.rank), int(r.clubs), float(r.payroll))
+            for r in p.itertuples(index=False) if not r.thin_rows}

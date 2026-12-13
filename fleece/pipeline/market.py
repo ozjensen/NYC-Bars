@@ -150,6 +150,8 @@ def fa_deals() -> pd.DataFrame:
             # share of payroll: only LAST season's payroll was known on signing day
             prev_code = to if (first - 1, to) in pay else standings.franchise_prev().get((first, to))
             total_pay = pay.get((first - 1, prev_code)) if prev_code else None
+            if prev_code and (first - 1, prev_code) not in standings.payroll_ranks():
+                total_pay = None      # that club's salary list is too thin to trust (standings.payroll_table)
             rows.append(dict(tid=int(tid), pid=pid, date=d, date_exact=exact, team=to, from_team=prev[2],
                              season=first, years=int(years), years_raw=int(years_raw), end_how=end_how, aav=aav,
                              first_salary=first_salary if first_salary else np.nan, n_salary=len(known),

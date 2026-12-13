@@ -336,7 +336,9 @@ def build() -> str:
     w("- **bats / throws**;")
     w("- **draft pedigree**: year, round, overall pick, school kind, age at the draft, or the finding that he is "
       "in no June draft list. Taken only from MLB's draft lists, the same way for everyone;")
-    w("- **experience**: first professional season, seasons since;")
+    w("- **experience**: first professional season, seasons since. A first season that was not yet over on the "
+      "day is given only when games of his that season are on record before the date (the register knows the "
+      "year a man first played even when that was still ahead of him);")
     w(f"- **his minor-league seasons** (stats era only): each of the last {P.SEASONS_SHOWN} completed seasons he "
       "played in, by level and combined, and for an in-season move his season to date. Hitters: G, PA, AB, H, 2B, "
       "3B, HR, BB, SO, HBP, SF, SB. Pitchers: G, GS, outs, H, R, ER, BB, SO, HR. Plus the same thing measured "
@@ -345,9 +347,14 @@ def build() -> str:
     w("")
     w("**This season to date** is the hard part, because the source has season totals per club, not per day. "
       "The rule: in the season of an in-season move, only his lines with affiliates of the organisation he is "
-      "LEAVING are read; they were necessarily compiled before he left. Lines that season with any other "
-      "organisation are treated as the future and never read. A to-date line is measured against the league's "
-      "averages of the last completed season, because this season's averages were not known on the day.")
+      "LEAVING are read; they were necessarily compiled before he left. His other lines that season (another "
+      "organisation's clubs, or a club whose parent the club lists do not give) may date from after the move, "
+      "so neither their numbers nor their existence may change the record. A to-date line is measured against "
+      "the league's averages of the last completed season, because this season's averages were not known on "
+      "the day. No to-date line is given in two cases: the club he left is not one of the thirty organisations, "
+      "or the transaction file sends him back to that club before the season is over (his total with it then "
+      "includes games after the move). The second is the one place the record-builder looks at a later row, "
+      "and it can only take a line away.")
     w("")
 
     # ---------------------------------------------------------- 2. identification
@@ -495,6 +502,8 @@ def build() -> str:
       "one documented exception to the no-future rule (\"a not-yet-debuted player's position\").")
     w("")
     due = [s for s in sts if s.current_due]
+    unplaced = [(s.name, s.current.games, s.date.date()) for s in due
+                if s.todate_ok and s.identity.mlbam is not None and P.unplaced_rows(s.identity.mlbam, s.season)]
     notes = pd.Series([("clean" + (", but short: he joined the club during the season" if s.todate_partial else "")
                         + (", no games with that club yet" if s.current is not None and s.current.games == 0 else ""))
                        if s.todate_ok else f"NOT GIVEN: {s.todate_note}" for s in due]).value_counts()
@@ -503,8 +512,16 @@ def build() -> str:
     w(md([[k, int(v), pct(v, len(due))] for k, v in notes.items()], ["Outcome", "Records", "Share"]))
     w("")
     w("A to-date line is withheld rather than guessed when it cannot be split cleanly. A clean line with no games "
-      "is a real state (hurt, or not yet assigned), except where a source hole touches that season: then the "
-      "record carries the hole in `gaps` and must not be read as \"did not play\".")
+      "means the source has no game of his that season with that organisation's clubs. Where a source hole "
+      "touches that season the record carries the hole in `gaps`, and the empty line must not be read as "
+      "\"did not play\".")
+    w("")
+    w(f"One known weakness of the rule, counted here with hindsight the record-builder does not use: "
+      f"{len(unplaced)} of the {len(due):,} men also have a line that season with a club whose parent the club lists "
+      f"do not give (co-op clubs, shared summer-league clubs). If those games came before the move, his to-date "
+      f"line is short by them; for {sum(1 for x in unplaced if x[1] == 0)} of the {len(unplaced)} it is empty. "
+      "The line is never wrong, only possibly incomplete: "
+      + "; ".join(f"{nm} ({d})" for nm, _g, d in unplaced) + ".")
     w("")
     nol = pd.Series([s.note for s in sts if not s.has_lines]).value_counts()
     w("Identified, in the stats era, and no line at all (a real state, not missing data, unless a hole is listed):")
@@ -588,6 +605,13 @@ def build() -> str:
     w("")
     w("  So a position taken from the person file is shown only as C, IF or OF (`POS_GROUP`). A position taken "
       "from games actually played before the date (2005 on) is exact and is the same kind of fact for both groups.")
+    nopos = {(e, m): sum(1 for s, mk in zip(states, made) if s.resolved and s.era == e and bool(mk) == m
+                         and s.role == "hitter" and s.position is None)
+             for e in ("stats", "pedigree") for m in (True, False)}
+    w(f"  What is left of it: a man the person file calls a designated hitter (or a pitcher, when his lines say he "
+      f"hit) has no group to be shown under, so he is a hitter with no position. Stats era: "
+      f"{nopos[('stats', True)]} who reached the majors and {nopos[('stats', False)]} who did not. Pedigree era: "
+      f"{nopos[('pedigree', True)]} and {nopos[('pedigree', False)]}.")
     w("- **What the next stage should do** (the owner's call where marked):")
     w("  1. Never put anything from `state.identity` on a card or into the rating: how a man was identified is "
       "itself the outcome.")
@@ -598,6 +622,17 @@ def build() -> str:
       "trusted, or (b) show such a man with a fixed short card that every identified player can fill (see the "
       "single-field rows above for which fields come closest), accepting the gap printed here. What must not "
       "happen is a card whose completeness varies from man to man.")
+    from . import moves
+    all_trades = moves.trades()
+    early = [t for t in all_trades if t.date < P.STATS_ERA_START]
+    tid_early = {x for x, d in zip(u.why, u.date) if x.startswith("trade") and d < P.STATS_ERA_START}
+    tid_late = {x for x, d in zip(u.why, u.date) if x.startswith("trade") and d >= P.STATS_ERA_START}
+    r5_early = int(((u.kind == "rule 5") & (u.date < P.STATS_ERA_START)).sum())
+    w(f"     What (a) would cost: {len(tid_early):,} of the {len(early):,} trades dated before "
+      f"{P.STATS_ERA_START.date()} include at least one minor leaguer ({pct(len(tid_early), len(early))}); in the "
+      f"stats era it is {len(tid_late):,} of {len(all_trades) - len(early):,} "
+      f"({pct(len(tid_late), len(all_trades) - len(early))}). {r5_early} Rule 5 picks are dated before it too. "
+      "(All trades in the transaction file, before any other reason for keeping one out of the pool.)")
     w("")
 
     # ---------------------------------------------------------- 6. agreement of the two routes
@@ -720,13 +755,15 @@ def build() -> str:
         ["Some clubs have no known parent",
          f"{pct(a88.org.isna().sum(), len(a88))} of minor-league club-seasons {P.FIRST_STATS}-{P.LAST_STATS} "
          "(co-op and independent clubs; all Mexican League clubs)",
-         "If a man has a line with such a club in the season of an in-season move, no to-date line is given "
-         "(`todate_ok = False`): the club might belong to either side."],
+         "A line with such a club is never part of a to-date line (it cannot be tied to the organisation he is "
+         f"leaving), so the to-date line may be short: {len(unplaced)} in-season records, named in section 4. "
+         "Completed seasons are not affected."],
         ["Season totals are per club, not per day",
-         f"{int(sum(1 for s in due if not s.todate_ok))} of {len(due):,} in-season moves cannot be split cleanly; "
+         f"{int(sum(1 for s in due if 'returns him' in s.todate_note))} of {len(due):,} in-season moves cannot be "
+         f"split cleanly (the man is traded back before the season ends); "
          f"{int(sum(1 for s in due if s.todate_partial))} are clean but short",
-         "See section 4. A man the file sends back to the same club later that season gets no to-date line. A "
-         "man who joined the club during the season gets a clean line marked `todate_partial`."],
+         "See section 4. A man the file sends back to the same club before that season is over gets no to-date "
+         "line. A man who joined the club during the season gets a clean line marked `todate_partial`."],
         ["A league's averages are not known until the season ends",
          f"from one season to the next a league's hitting baseline moves by a median of {drift['hit_median']:.1f} "
          f"index points (9 in 10 moves are under {drift['hit_p90']:.1f}); its run baseline by {drift['pit_median']:.1f} "
@@ -778,6 +815,16 @@ def build() -> str:
       f"(median {b.slg.median():.3f}), runs per nine innings from {b.ra9.min():.2f} to {b.ra9.max():.2f} "
       f"(median {b.ra9.median():.2f}). By construction a league's own combined line scores exactly 100 on every "
       "index (tested in `tests/test_prospects.py`).")
+    w("")
+    w("**The time machine.** `tests/test_prospects.py` rebuilds a sample of records inside a copy of the data in "
+      "which everything dated after the decision has been destroyed: later seasons deleted from every table "
+      "(lines, games by position, league totals, club lists, draft lists), that season's lines with any club "
+      "other than the leaving organisation's deleted or overwritten with nonsense, and the register's later "
+      "facts (last season, big-league seasons, a first season still ahead) scrambled. The records must come "
+      "out identical. Identification is done before the wrecking and handed in: who a man is may be settled "
+      "with later seasons (section 2); what was on record about him may not. The transaction file is left "
+      "whole, because the one later row the builder may read (a return to the same club before the season "
+      "ends) only ever removes a line.")
     w("")
     w(f"*Built in {time.time() - t0:.0f} seconds.*")
     w("")

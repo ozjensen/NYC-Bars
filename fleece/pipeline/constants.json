@@ -1126,6 +1126,39 @@
    1969,
    2019
   ],
+  "squeeze_rule": "the chart's cost counts in the blend for a unit only if the acquisition test finds it there out of sample (the 95% interval of the pair coefficient lies wholly below zero); the share is then the size found, at most 1",
+  "squeeze_test": {
+   "bullpen": {
+    "average_cost_predicted": 0.104,
+    "average_projection": 0.611,
+    "cases": 1102,
+    "hi": 0.484,
+    "lo": -4.962,
+    "pair_coefficient": -2.08,
+    "se": 1.163,
+    "share": 0.0
+   },
+   "lineup": {
+    "average_cost_predicted": 0.225,
+    "average_projection": 1.919,
+    "cases": 1376,
+    "hi": -0.082,
+    "lo": -1.956,
+    "pair_coefficient": -1.028,
+    "se": 0.426,
+    "share": 1.0
+   },
+   "rotation": {
+    "average_cost_predicted": 0.221,
+    "average_projection": 1.797,
+    "cases": 633,
+    "hi": 4.525,
+    "lo": 0.273,
+    "pair_coefficient": 2.4,
+    "se": 1.012,
+    "share": 0.0
+   }
+  },
   "weights_by_half": {
    "fitted on even seasons, tested on odd": {
     "bullpen": {
@@ -1471,6 +1504,11 @@
     0.4
    ],
    "rest": 0.08
+  },
+  "squeeze": {
+   "bullpen": 0.0,
+   "lineup": 1.0,
+   "rotation": 0.0
   }
  },
  "rule5": {

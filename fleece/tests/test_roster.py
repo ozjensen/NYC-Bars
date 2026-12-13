@@ -7,7 +7,8 @@ Four groups of checks.
    Lahman's People table. Each test says which rows it rests on, so it can be checked by eye.
 
 2. WHAT A CHANGE IS WORTH. Adding and removing the same man is worth nothing; the same star
-   is worth less where the club is strong than where it is weak; the numbers add up.
+   is worth less where the club is strong than where it is weak; the numbers add up; the
+   blend follows the fitted shares; a player to be named later is never looked up.
 
 3. RANKS. Every position and unit is ranked 1..n across the league with no gaps or ties, and
    the strength / weakness flags are the top and bottom quarter.
@@ -15,8 +16,9 @@ Four groups of checks.
 4. THE WALL AND THE TIME MACHINE. roster.py may not import the outcome side or its own
    fitting module. Then, for a sample of dates in winter, spring and mid-season across the
    decades, a second copy of the data is built in which everything dated on or after the
-   date is deleted or scrambled, and every club's chart in both leagues plus the value of
-   the real trades made that day must come out IDENTICAL.
+   date is deleted or scrambled, and every club's chart in both leagues, the value of
+   the real trades made that day, and a handful of what-ifs about men who did not move
+   (each club's best player taken away) must come out IDENTICAL, league ranks included.
 
    What the wrecked copy destroys (stricter than tests/test_no_leak.py, which this follows):
      * WAR-file rows of later seasons are deleted; rows of the season in progress get
@@ -35,7 +37,9 @@ Four groups of checks.
        this season's clubs in order, the stints finished before the move, and the old
        club's games-by-position row (players.py; proved separately in test_no_leak.py).
 
-The time machine takes about a minute. Set FLEECED_LEAK_FULL=1 for more dates.
+Everything but the time machine runs in about ten seconds; the time machine takes about a
+minute and a half (it rebuilds the whole data world seven times). Set FLEECED_LEAK_FULL=1
+for more dates.
 """
 import ast
 import os
@@ -226,6 +230,67 @@ def test_a_blocked_star_is_a_backup(R):
     assert first.blend[0] < third.blend[0] - 1.0
 
 
+def test_before_and_after_are_ranked_against_the_league(R):
+    """The club without the move must rank exactly as chart() ranks it (in winter the two are built from
+    the same men); with its best starter gone the rotation cannot rank better."""
+    day = T("1988-01-20")
+    c = R.chart("LAN", day)
+    ace = c.card.rotation[0][0]
+    m = R.marginal("LAN", day, remove=[ace.pid])
+    for k, s in {**c.slots, **c.units}.items():
+        b = {**m.before.slots, **m.before.units}[k]
+        assert (b.rank, b.of, b.flag) == (s.rank, s.of, s.flag), k
+    assert m.after.units["rotation"].rank >= m.before.units["rotation"].rank
+    assert m.after.units["rotation"].value < m.before.units["rotation"].value
+    assert all(s.rank is not None and 1 <= s.rank <= s.of for s in m.after.slots.values())
+
+
+def test_a_what_if_in_season_reads_completed_seasons_only(R):
+    """A man who did not really move that day (Piece(moving=False)) is valued exactly as the chart has him."""
+    day = T("1997-07-10")
+    c = R.chart("SEA", day)
+    top = max(c.entries, key=lambda e: e.proj[0])
+    m = R.marginal("SEA", day, remove=[R.Piece(pid=top.pid, moving=False)])
+    assert m.removed[0]["proj"][:3] == pytest.approx(list(top.proj[:3]))
+    assert m.old[0] == pytest.approx(-top.proj[0])
+    assert m.before.units["club"].value == pytest.approx(c.units["club"].value)
+
+
+def test_the_blend_follows_the_fitted_shares(R):
+    """share = squeeze x fade, unit by unit. With the squeeze switched off for a unit the blend is the old
+    way there; switched on, this season's blend is the chart."""
+    import copy
+    from pipeline import fit as pfit
+    day = T("1988-01-20")
+    c = R.chart("LAN", day)
+    ace, bat = c.card.rotation[0][0], c.men("1B")[0][0]
+    base = pfit.load()
+    for sq in ({"lineup": 1.0, "rotation": 0.0, "bullpen": 0.0}, {"lineup": 1.0, "rotation": 1.0, "bullpen": 1.0},
+               {"lineup": 0.5, "rotation": 0.0, "bullpen": 0.0}):
+        consts = copy.deepcopy(base)
+        consts["roster"]["squeeze"] = sq
+        rc = consts["roster"]
+        m = R.marginal("LAN", day, remove=[ace.pid, bat.pid], consts=consts)
+        for h in range(3):
+            for u in ("lineup", "rotation", "bullpen"):
+                assert m.share[h][u] == pytest.approx(sq[u] * rc["fade"][u][h])
+            want = sum(m.share[h][u] * m.by_unit[h][u] + (1 - m.share[h][u]) * m.old_by_unit[h][u]
+                       for u in ("lineup", "rotation", "bullpen"))
+            assert m.blend[h] == pytest.approx(want)
+        if sq["rotation"] == 0.0 and sq["lineup"] == 1.0:
+            only_ace = R.marginal("LAN", day, remove=[ace.pid], consts=consts)
+            assert only_ace.blend == pytest.approx(only_ace.old)          # a starter counts the old way
+            only_bat = R.marginal("LAN", day, remove=[bat.pid], consts=consts)
+            assert only_bat.blend[0] == pytest.approx(only_bat.chart[0])  # a hitter through the chart
+
+
+def test_soft_flags_are_left_out_of_the_solid_lists(R):
+    for c in R.league("AL", T("1993-04-20")).values():
+        assert "RP" not in c.strengths + c.weaknesses
+        assert not (set(c.solid_strengths) | set(c.solid_weaknesses)) & R.SOFT_FLAGS
+        assert set(c.solid_strengths) <= set(c.strengths) and set(c.solid_weaknesses) <= set(c.weaknesses)
+
+
 def test_removing_a_regular_names_the_next_man_up(R):
     date = T("1996-03-15")
     c = R.chart("ATL", date)
@@ -263,6 +328,44 @@ def test_a_prospect_with_a_supplied_projection_can_be_added_and_others_are_repor
     assert m.added[0]["name"] == "Prospect A"
 
 
+def test_a_pitcher_story_names_only_a_man_who_changes_place(R):
+    day = T("1988-01-20")
+    c = R.chart("LAN", day)
+    rot = [e for e, _ in c.card.rotation]
+    assert len(rot) >= 6
+    ace, third, fifth, sixth = rot[0], rot[2], rot[4], rot[5]
+    # the ace leaves and nobody comes: the sixth starter steps into the rotation
+    m = R.marginal("LAN", day, remove=[ace.pid])
+    assert m.removed[0]["next_up"]["pid"] == sixth.pid and m.removed[0]["next_up_from"] == "spare starter 6"
+    # a new ace comes and the third starter leaves in the same move: the fifth starter keeps his place,
+    # so the story is one man for the other, and the fifth starter is not mentioned
+    new = R.Piece(pid=None, name="New Ace", proj=[9.0, 8.0, 7.0], kind="SP")
+    m = R.marginal("LAN", day, add=[new], remove=[third.pid])
+    assert m.added[0]["slot"] == "SP1" and m.added[0]["displaces"]["pid"] == third.pid
+    assert m.added[0]["displaced_to"] == "leaves in the same move"
+    assert m.removed[0]["next_up"]["name"] == "New Ace" and m.removed[0]["next_up_from"] == "arrives in the same move"
+    # a new ace comes and nobody leaves: the fifth starter drops out of the rotation
+    m = R.marginal("LAN", day, add=[new])
+    assert m.added[0]["displaces"]["pid"] == fifth.pid and m.added[0]["displaced_to"] == "spare starter 6"
+    # the fifth starter is swapped for the new ace: the newcomer takes the place of the man leaving
+    m = R.marginal("LAN", day, add=[new], remove=[fifth.pid])
+    assert m.added[0]["displaced_to"] == "leaves in the same move"
+    assert m.removed[0]["next_up"]["name"] == "New Ace" and m.removed[0]["next_up_from"] == "arrives in the same move"
+
+
+def test_a_player_to_be_named_is_never_looked_up(R):
+    """The file names him afterwards; on the day he was unknown, so a moves.Asset of kind 'ptbnl' must be
+    skipped even when it carries the id of a star."""
+    from pipeline import moves
+    day = T("1988-01-20")
+    star = max(R.chart("NYN", day).entries, key=lambda e: e.proj[0])
+    later = moves.Asset(kind="ptbnl", pid=star.pid, name=star.name, from_team="NYN", to_team="LAN")
+    m = R.marginal("LAN", day, add=[later])
+    assert m.chart == pytest.approx([0.0, 0.0, 0.0]) and m.old == pytest.approx([0.0, 0.0, 0.0])
+    assert m.added == [] and len(m.skipped) == 1 and m.skipped[0]["pid"] is None
+    assert star.name not in str(m.skipped)
+
+
 def test_years_of_control_limit_the_seasons_counted(R):
     date = T("1988-01-20")
     other = R.league("LAN", date)
@@ -293,7 +396,8 @@ def test_league_ranks_are_a_permutation_and_flags_are_the_quarters(R, lg, day):
             assert [s.value for s in by_rank] == sorted((s.value for s in got), reverse=True)
             assert [s.flag for s in by_rank] == ["strength"] * cut + [""] * (n - 2 * cut) + ["weakness"] * cut
     c = one
-    assert set(c.strengths) == {k for k, s in {**c.units, **c.slots}.items() if s.flag == "strength"}
+    # (the slot "RP" is the same number as the unit "bullpen", so the lists name it once)
+    assert set(c.strengths) == {k for k, s in {**c.units, **c.slots}.items() if s.flag == "strength" and k != "RP"}
 
 
 # ====================================================================== 4a. the wall
@@ -479,7 +583,9 @@ def _marginal_snapshot(m) -> dict:
                        tuple(round(x, 10) for x in d["proj"])) for d in m.added],
             "removed": [(d["pid"], d["slot"], (d["next_up"] or {}).get("pid"), d["next_up_from"],
                          tuple(round(x, 10) for x in d["proj"])) for d in m.removed],
-            "skipped": [(d["pid"], d["side"]) for d in m.skipped]}
+            "skipped": [(d["pid"], d["side"]) for d in m.skipped],
+            "ranks": [{k: (round(s.value, 10), s.rank, s.of, s.flag) for k, s in {**c.slots, **c.units}.items()}
+                      for c in (m.before, m.after)]}
 
 
 def _trades_on(date: pd.Timestamp) -> list:
@@ -503,9 +609,20 @@ def _run(world: Wrecked, date: pd.Timestamp) -> tuple:
     sp = seasons.locate(date)
     deals = _trades_on(date)
 
+    # what-ifs about men who did NOT move that day: the best-projected man of three clubs in each league,
+    # taken away (roster.Piece(moving=False): he must be read from completed seasons only)
+    probes = []
+    for lg in ("AL", "NL"):
+        for code, c in sorted(roster.league(lg, date).items())[:3]:
+            if c.entries:
+                top = max(c.entries, key=lambda e: (e.proj[0], e.pid))
+                probes.append((code, top.pid))
+
     def build():
         charts = {lg: _chart_snapshot(roster.league(lg, date)) for lg in ("AL", "NL")}
         vals = [_marginal_snapshot(roster.marginal(side, date, add=add, remove=rem)) for side, add, rem in deals]
+        vals += [_marginal_snapshot(roster.marginal(code, date, remove=[roster.Piece(pid=pid, moving=False)]))
+                 for code, pid in probes]
         return charts, vals
 
     real = build()

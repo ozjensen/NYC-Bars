@@ -31,10 +31,19 @@ What "dated before the decision" means here (rule 1, never use a move's own futu
   * completed seasons before the date, with any club;
   * in the season of an in-season move, ONLY his lines with affiliates of the organisation
     he is leaving. The source has season totals per club, not per day; a line with the club
-    he is leaving was necessarily compiled before he left. Lines that season with any other
-    organisation are treated as the future and never read;
-  * never: later seasons, and never the person file's debut date, last-played date,
-    "active" flag, current age or uniform number (persons() does not even load them).
+    he is leaving was necessarily compiled before he left. His other lines that season
+    (another organisation's clubs, or a club whose parent the lists do not give) are treated
+    as the future: neither their numbers nor their existence may change the record;
+  * a draft from 15 June of its year; a first professional season once it is over, or once
+    games of his that season are on record;
+  * never: later seasons, the register's last season or big-league seasons, and never the
+    person file's debut date, last-played date, "active" flag, current age or uniform number
+    (persons() does not even load them).
+Two things are read that are not dated facts, both documented exceptions: the person file's
+primary position (a whole-career label, shown only as C / IF / OF), and one kind of later row
+in the transaction file, a trade back to the club he left before that season is over, which
+can only take a to-date line away (returned_later()). tests/test_prospects.py rebuilds
+records inside a copy of the data with everything later destroyed and requires them identical.
 
 Not park-adjusted: every index below compares a player with his league that season, not
 with his home park. One more consequence of rule 1: a league's averages for a season are not
@@ -744,23 +753,29 @@ def name_key(name: str) -> str:
 
 
 @functools.lru_cache(maxsize=None)
-def _register_index() -> tuple:
-    """(by Baseball-Reference id, by name key, by MLB id) -> row numbers of register().
-    A man is listed under his first name, his nickname and the first of his given names."""
+def _register_ids() -> tuple:
+    """(by Baseball-Reference id, by MLB id) -> row numbers of register(). Cheap: this is all
+    that building a record needs from the register's index."""
     r = register()
-    by_bbref, by_name, by_mlbam = {}, {}, {}
-    cols = zip(r.index, r.bbref, r.mlbam, r.name_first, r.name_last, r.name_given, r.name_nick, r.pro_first)
-    for i, bb, mid, first, last, given, nick, pro in cols:
-        if isinstance(bb, str) and bb:
-            by_bbref[bb] = i
-        if not pd.isna(mid):
-            by_mlbam[int(mid)] = i
+    by_bbref = {bb: i for i, bb in zip(r.index, r.bbref) if isinstance(bb, str) and bb}
+    by_mlbam = {int(m): i for i, m in zip(r.index, r.mlbam) if not pd.isna(m)}
+    return by_bbref, by_mlbam
+
+
+@functools.lru_cache(maxsize=None)
+def _register_names() -> dict:
+    """name key -> row numbers of register(), professionals only. A man is listed under his
+    first name, his nickname and the first of his given names. Identity work only."""
+    r = register()
+    by_name: dict = {}
+    cols = zip(r.index, r.name_first, r.name_last, r.name_given, r.name_nick, r.pro_first)
+    for i, first, last, given, nick, pro in cols:
         if pd.isna(pro):
             continue
         firsts = {first, nick, (given.split(" ")[0] if isinstance(given, str) and given else "")}
         for key in {name_key(f"{f} {last}") for f in firsts if isinstance(f, str) and f}:
             by_name.setdefault(key, []).append(i)
-    return by_bbref, by_name, by_mlbam
+    return by_name
 
 
 def register_candidates(name: str, year: int, later_big_leaguers: bool = False) -> list:
@@ -770,7 +785,7 @@ def register_candidates(name: str, year: int, later_big_leaguers: bool = False) 
     `later_big_leaguers`, men who reached the majors by NAME_ONLY_HORIZON are left out too."""
     r = register()
     out = []
-    for i in _register_index()[1].get(name_key(name), []):
+    for i in _register_names().get(name_key(name), []):
         first, last, mlb = r.pro_first.iat[i], r.pro_last.iat[i], r.mlb_first.iat[i]
         if not (first - 1 <= year <= last + 1) or mlb < year:
             continue
@@ -784,7 +799,7 @@ def _veterans(name: str, year: int) -> list:
     """Row numbers of register(): men of that name, professionals around that year, who had
     ALREADY played in the majors before it (so a bare name may be one of them)."""
     r = register()
-    return [i for i in _register_index()[1].get(name_key(name), [])
+    return [i for i in _register_names().get(name_key(name), [])
             if r.pro_first.iat[i] - 1 <= year <= r.pro_last.iat[i] + 1 and r.mlb_first.iat[i] < year]
 
 
@@ -843,7 +858,7 @@ def draft_links() -> dict:
     own: dict = {}
     for m, y in zip(d.mlbam, d.year):
         own.setdefault(int(m), set()).add(int(y))
-    by_name = _register_index()[1]
+    by_name = _register_names()
     found = {}
     for k, m, name, year, kind in zip(d.index, d.mlbam, d.name, d.year, d.school_kind):
         if int(m) in known:
@@ -986,7 +1001,7 @@ def resolve(name: str, pid, date: pd.Timestamp, from_team: str, to_team: str | N
     date = pd.Timestamp(date)
     pid = _pid(pid)
     r = register()
-    by_bbref, _, by_mlbam = _register_index()
+    by_bbref, by_mlbam = _register_ids()
     if pid:
         people = sources.people()
         bb = dict(zip(people.pid, people.bbref_id)).get(pid)
@@ -1468,7 +1483,7 @@ def facts(mlbam, register_key=None) -> Facts:
     r = register()
     i = None
     if mlbam is not None:
-        i = _register_index()[2].get(int(mlbam))
+        i = _register_ids()[1].get(int(mlbam))
     if i is None and register_key is not None:
         i = _register_key_index().get(register_key)
     birth, birth_year, source, first_pro = None, None, "", None
@@ -1581,7 +1596,7 @@ def build_state(name: str, identity: Identity, who: Facts, date: pd.Timestamp,
         return None if not len(ages) or np.isnan(ages).all() else int(np.nanmax(ages))
 
     # ---- lines
-    lines, current, seasons_played, last_played, career_top = (), None, 0, None, None
+    lines, current, seasons_played, last_played, career_top, played = (), None, 0, None, None, []
     current_due = bool(stats and at.in_season and resolved)
     if stats and resolved:
         played = sorted({int(s) for s in done[:, _C["season"]]}, reverse=True)
@@ -1636,7 +1651,15 @@ def build_state(name: str, identity: Identity, who: Facts, date: pd.Timestamp,
     # ---- pedigree
     on_record = [d for d in who.drafts if _draft_on_record(d[0], date)]
     draft, status = None, "unknown"
-    first_pro = who.first_pro if (who.first_pro is not None and who.first_pro <= at.season) else None
+    # His first professional season is on record once that season is over. The register knows
+    # the year a man first played even when that was still ahead of him on the day, so a year
+    # later than the last completed season is never shown as it stands: it becomes "this
+    # season" when games of his this season are on record before the date, and nothing otherwise.
+    first_pro = who.first_pro
+    if first_pro is not None and first_pro > at.last_season:
+        first_pro = at.season if (at.in_season and current is not None and current.games > 0) else None
+    if played and who.first_pro is not None and played[-1] < who.first_pro:
+        first_pro = played[-1]                                       # a line earlier than the register's year
     if resolved and who.mlbam is not None:
         if on_record:
             y, rnd, num, pick, phase, kind, team = on_record[-1]
@@ -1675,12 +1698,19 @@ def build_state(name: str, identity: Identity, who: Facts, date: pd.Timestamp,
 
 
 # ================================================================== line providers
+TRADE_ROWS = ("T", "Tp", "Tn", "Tr", "Tv")
+"""The transaction-file rows that returned_later() and joined_this_season() may read: trades and
+their voided / returned / named-later forms. These are the only rows the file has for a man who
+never reached the majors; signings, drafts, waiver claims and releases are recorded only for
+men who did, so a flag that read them would be raised for one group and never for the other."""
+
+
 @functools.lru_cache(maxsize=None)
 def _moves_by_player() -> dict:
-    """Lahman id, or bare name, -> [(yyyymmdd, from club, to club)]: every row of the transaction
-    file that sends a player to a club."""
+    """Lahman id, or bare name, -> [(yyyymmdd, from club, to club)]: every TRADE_ROWS row of the
+    transaction file that sends a player to a club."""
     t = sources.transactions()
-    t = t[(t.to_team != "") & (t.player != "")]
+    t = t[(t.to_team != "") & (t.player != "") & t.type.isin(TRADE_ROWS)]
     out: dict = {}
     for player, pid, date, a, b in zip(t.player, t.pid, t.date, t.from_team, t.to_team):
         out.setdefault(pid if isinstance(pid, str) and pid else player, []).append((date, a, b))
@@ -1688,19 +1718,25 @@ def _moves_by_player() -> dict:
 
 
 def returned_later(name: str, pid, date: pd.Timestamp, from_team: str) -> bool:
-    """Does the transaction file send him BACK to the club he left, later the same season?
+    """Does the transaction file send him BACK to the club he left before that season is over?
 
     If so, his lines that season with that club were not all compiled before the move, and no
-    clean to-date line exists. This is the one later fact the record-builder's providers
-    consult, and it can only take a line away (todate_ok = False), never add one."""
-    day = pd.Timestamp(date).strftime("%Y%m%d")
-    end = f"{pd.Timestamp(date).year}1231"
+    clean to-date line exists. A return after the season's last day does not matter: every game
+    of his season total with that club was still played before the move. This is the ONE later
+    fact the record-builder's providers consult, and it can only take a line away
+    (todate_ok = False), never add one."""
+    date = pd.Timestamp(date)
+    bounds = calendar.season_bounds().get(date.year)
+    day = date.strftime("%Y%m%d")
+    end = bounds[1].strftime("%Y%m%d") if bounds is not None else f"{date.year}1231"
     return any(day < d <= end and b == from_team for d, a, b in _moves_by_player().get(_pid(pid) or name, []))
 
 
 def joined_this_season(name: str, pid, date: pd.Timestamp, from_team: str):
-    """The day the transaction file shows him JOINING the club he is now leaving, if that was
-    during this season (on or after its opening day, up to the day of the move); else None.
+    """The day the transaction file shows him JOINING the club he is now leaving in a trade, if
+    that was during this season (on or after its opening day, up to the day of the move); else
+    None. Trades only (see TRADE_ROWS): a man drafted or signed that season has no earlier
+    professional games to miss.
 
     His games earlier that season were for another club. They are in the past, but the rule is
     that only lines with the club he is leaving are read, so the to-date line is short and is
@@ -1749,41 +1785,52 @@ def dated_rows(mlbam, name: str, pid, date: pd.Timestamp, from_team: str) -> tup
     (completed seasons, this season to date or None, todate_ok, why not, partial).
 
     This season to date = his lines, in the season of an in-season move, with affiliates of the
-    organisation he is leaving, measured against each league's last completed season. It is NOT
-    given (todate_ok False) when: the club he left is not a known organisation; a club he has a
-    line with that season has no known parent, or is missing from that season's club list (it
-    might be the old organisation's or the new one's); or the transaction file sends him back
-    to the club he left later that season. `partial` is the day he joined the club he is
-    leaving, when that was during this season (the line is clean but short)."""
+    organisation he is leaving, measured against each league's last completed season. ONLY those
+    rows are looked at: his other rows that season (another organisation's clubs, or a club
+    whose parent the club lists do not give) may have been compiled after the move, so neither
+    their numbers nor their existence may change the record. The cost: a man whose games before
+    the move were with a club of unknown parent gets a short or empty line (the report counts
+    them). It is NOT given (todate_ok False) when the club he left is not a known organisation,
+    or when the transaction file sends him back to the club he left before that season is over.
+    `partial` is the day he joined the club he is leaving, when that was during this season
+    (the line is clean but short)."""
     date = pd.Timestamp(date)
     at = calendar.locate(date)
-    rows, listed = _club_rows_by_player().of(mlbam)
+    rows, _listed = _club_rows_by_player().of(mlbam)
     season = rows[:, _C["season"]]
     done = rows[season <= at.last_season]
     if not at.in_season:
         return done, None, None, "", None
     from_org = org_id(from_team)
-    this = season == at.season
     if from_org is None:
         return done, None, False, "the club he left is not one of the major-league organisations in the club lists", None
     if returned_later(name, pid, date, from_team):
         return done, None, False, "the transaction file returns him to the club he left later that season", None
-    org = rows[this][:, _C["org"]]
-    if np.isnan(org).any():
-        missing = (~listed[this]).any()
-        return done, None, False, ("a club he played for that season is missing from that season's club list" if missing
-                                   else "a club he played for that season has no known parent organisation"), None
     to_date, _ = _club_rows_to_date().of(mlbam)              # the same rows, against last season's league averages
-    return done, to_date[this][org == from_org], True, "", joined_this_season(name, pid, date, from_team)
+    mine = (to_date[:, _C["season"]] == at.season) & (to_date[:, _C["org"]] == from_org)
+    return done, to_date[mine], True, "", joined_this_season(name, pid, date, from_team)
+
+
+def unplaced_rows(mlbam, season: int) -> int:
+    """How many of his lines in `season` are with a club whose parent organisation the club
+    lists do not give (or that is missing from that season's list). FOR THE REPORT ONLY: such a
+    line may date from after a move, so state() never asks."""
+    rows, _listed = _club_rows_by_player().of(mlbam)
+    this = rows[:, _C["season"]] == season
+    return int(np.isnan(rows[this][:, _C["org"]]).sum())
 
 
 def record(identity: Identity, name: str, pid, date: pd.Timestamp, from_team: str,
            era: str | None = None) -> ProspectState:
-    """The record of an ALREADY IDENTIFIED minor leaguer on the morning of `date`.
+    """The record of an ALREADY IDENTIFIED minor leaguer on the morning of `date`, the day he
+    left `from_team` (the to-date line is his season total with that organisation's clubs, so
+    it is only right for the day he really left it).
 
     This is everything state() does after resolve(): it reads only what was on record that
     morning (see the module notes), which the time-machine test checks by calling it inside a
-    copy of the data where everything later has been destroyed."""
+    copy of the data where everything later has been destroyed. A caller that must survive
+    such a test (the grade, the cards) should resolve() once when the question pool is built,
+    keep the Identity with the move, and call record() from then on."""
     date = pd.Timestamp(date)
     pid = _pid(pid)
     who = facts(identity.mlbam, identity.register_key) if identity.resolved else facts(None)
@@ -1810,7 +1857,11 @@ def state(name: str, pid, date: pd.Timestamp, from_team: str, to_team: str | Non
 
 def league_state(mlbam: int, season: int, era: str | None = None) -> ProspectState:
     """The record of ANY minor leaguer as it stood when `season` was over (on 1 November),
-    built by the same build_state() from the season files. For fitting the rating."""
+    built by the same build_state() from the season files. For fitting the rating.
+
+    The era follows the date like everywhere else, so after the 1988 and 1989 seasons this
+    gives a pedigree record; pass era="stats" to see the lines anyway (fitting only). To
+    apply a rating fitted on these records to an in-season state(), use fold_current()."""
     date = pd.Timestamp(int(season), 11, 1)
     rows, _ = _level_rows_by_player().of(mlbam)
     rows = rows[rows[:, _C["season"]] <= season]

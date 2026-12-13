@@ -7,9 +7,9 @@ there. Real front offices trade from surplus to fill needs. This module is the l
 that knows the difference. It is not yet wired into the grade or the cards.
 
 IMPORTANT: this module is on the decision side of the wall. It must never import
-outcomes.py or realized.py, and nothing in a chart for date D may come from D or later.
-tests/test_roster.py rebuilds charts and trade values with the future destroyed and
-checks they do not change. What a chart for date D is built from:
+outcomes.py, realized.py or roster_fit.py, and nothing in a chart for date D may come
+from D or later. tests/test_roster.py rebuilds charts and trade values with the future
+destroyed and checks they do not change. What a chart for date D is built from:
 
   * completed seasons only (every season that was over before D) for results, playing
     time and games by position;
@@ -17,43 +17,66 @@ checks they do not change. What a chart for date D is built from:
     day of the NEXT month; one known only to the year counts from that Opening Day;
   * this season's debuts before D, and the club each man debuted with. Nothing else
     from a season in progress: the source tables are season totals, not daily, so a
-    roster member's numbers this season cannot be dated. The one exception is a player
-    who is part of the move being valued: his line comes from players.book().state()
-    with the move's clubs, exactly as grade.py reads it.
+    roster member's numbers this season cannot be dated. Two exceptions, both stated:
+      - a player who is part of the move being valued: his line comes from
+        players.book().state() with the move's clubs, exactly as grade.py reads it
+        (the stint with the club he is leaving ended that day, so it is dated);
+      - a man who debuted earlier this season has no completed season at all, so his
+        ROLE (starter, reliever, which position) is read from the appearance row of
+        the club he debuted with (_debut_role). His projection is not touched by it.
 
 Public API
 ----------
   members(team, date)                      -> list[Member]   the organisation's big leaguers that morning
+  where(pid, date)                         -> str | None     the franchise holding a player that morning
   chart(team, date, consts=None)           -> DepthChart     slots, units, league ranks, strengths, weaknesses
   league(team_or_league, date, consts=None)-> dict           every club of that league on that date: code -> DepthChart
-  marginal(team, date, add=[], remove=[], consts=None) -> Marginal
+  marginal(team, date, add=(), remove=(), consts=None) -> Marginal
                                                              what a change is worth to this club, the new way
                                                              and the old way, with who displaces whom
   Piece(...)                               a player in a move when more than his id is needed (the clubs of the
                                            move, a projection supplied from elsewhere, seasons of control)
 
-How a chart is built (the constants are fitted in pipeline/roster_fit.py; the study is
-research/roster.md)
+How a chart is built (the constants are fitted in pipeline/roster_fit.py; the evidence
+for every choice is research/roster.md, written by research/roster.py)
   1. members(): start from each man's last big-league club in a completed season, then
      walk his transactions up to the date. Men released or granted free agency are out
      until someone signs them. A man with no big-league game for two full seasons, and
-     no move since, is dropped as stale.
+     no move since, is dropped as stale. The dead are dropped.
   2. Every member gets the pipeline's own projection (projection.py) from completed
      seasons: this season, next season, the one after. In season, "this season" is the
      share of the calendar still to come.
   3. Hitters are dealt into the lineup to maximise projected wins: first the best nine
      (eight without a DH), then the best backups from who is left, then a third string.
-     A man may play any position he has played enough in the last three completed
-     seasons at full value, a position down the defensive spectrum from one of those at
-     a discount, and DH at the same discount unless he is a DH already.
-  4. A slot is worth  first string + w2 x second + w3 x third. Starters are sorted and
-     weighted by place in the queue (five rotation places, then the spares), relievers
-     the same. The weights say how much of each man's projection history shows turning
-     up, relative to a regular: the bench and the sixth starter count because regulars
-     get hurt.
+     A man may play, at full value, any position where he has at least 15 games and a
+     tenth of his games in the field over the last three completed seasons (and his
+     main position); at a discount, a position down the defensive spectrum from one of
+     those; and DH at the same discount unless he is a DH already.
+  4. What each place is worth:
+       a position    its first-string man. (History: what a club gets AT a position
+                     follows the first man; the backup dealt there adds nothing that can
+                     be measured at that position.)
+       the bench     second strings, third strings and the rest, each at the share of
+                     his projection that history shows such a man delivering for his
+                     club, relative to a regular. The bench is a unit of its own and
+                     part of the lineup.
+       the rotation  five places and the spares behind them, by place in the queue
+       the bullpen   relievers by place in the queue
+     So moving a regular to the bench costs the club (1 - bench weight) of his
+     projection: that is the whole mechanism by which a star is worth less to a club
+     that already has one at his position.
   5. Every slot and unit is ranked against the other clubs of the league on the same
      date, built the same way. Top quarter of the league = a strength, bottom quarter
      = a weakness.
+  6. marginal() builds the club twice, without the change and with it, and reports the
+     difference by unit and season, next to the old way (the players' own projections
+     added up). How much of each unit's change should be believed is fitted too:
+       squeeze   1 where history shows clubs really paying the cost the chart puts on
+                 crowding a unit (hitters), 0 where it does not (starters, relievers:
+                 the acquisition test finds no such cost, so they count the old way);
+       fade      how much of a chart's edge is still there one and two seasons on.
+     share = squeeze x fade, and the blend is share x chart + (1 - share) x old, unit
+     by unit. `chart` is always reported unblended as well.
 """
 from __future__ import annotations
 
@@ -90,7 +113,8 @@ ELIG_MIN_GAMES = 15  # games at a position over those seasons to be trusted ther
 ELIG_MIN_SHARE = 0.10   # ... and at least this share of his games in the field
 # The defensive spectrum: a man trusted at the key may cover the listed positions without having played
 # them, at a discount (constants: off_position). These are the moves the record shows clubs really make
-# (research/roster.md lists how often each happens); a first baseman is not asked to play shortstop.
+# (research/roster.md, section 2, lists how often each happens, and shows that the chart predicts no better
+# with moves UP the spectrum allowed as well); a first baseman is not asked to play shortstop.
 SPECTRUM = {
     "SS": ("2B", "3B"),
     "2B": ("3B",),
@@ -104,15 +128,20 @@ SPECTRUM = {
 }
 
 # ---- the designated hitter ----
-# American League from 1973. The National League used it in 2020 and from 2022, but 2020's rule came after
-# that winter's decisions were made and no in-season 2020 decision is in the game, so a 2020 NL chart has
-# no DH slot. research/roster.md prints DH games per club by league and season from the appearance file.
+# American League from 1973, both leagues from 2022. The appearance file shows the National League also
+# used it in 2020, but that rule came after that winter's decisions were made and no in-season 2020
+# decision is in the game, so a 2020 NL chart has no DH slot (a judgement call, listed in the study).
+# research/roster.md prints DH games per club by league and season from the appearance file.
 def has_dh(lg: str, season: int) -> bool:
     return (lg == "AL" and season >= 1973) or season >= 2022
 
 
 # ---- what a strength or a weakness is ----
 FLAG_SHARE = 0.25    # top / bottom quarter of the league (3 of 12 clubs, 4 of 14, 15 or 16)
+# Flags too weak to lean on (research/roster.md, section 5): the chart is no better than the league average at
+# saying which bullpens will be good, it is worse than adding up projections at designated hitter, and the
+# bench has nothing it can be checked against. Show these softly or not at all.
+SOFT_FLAGS = frozenset({"DH", "RP", "bullpen", "bench"})
 
 # ---- the fitted constants, with stand-ins used only until roster_fit has run ----
 DEFAULTS = {
@@ -121,6 +150,7 @@ DEFAULTS = {
     "bullpen": {"b": [1.0, 1.0, 1.0, 0.9, 0.9, 0.9, 0.9, 0.65, 0.65, 0.65], "rest": 0.6},
     "off_position": 0.85,
     "fade": {"lineup": [1.0, 0.8, 0.65], "rotation": [1.0, 0.75, 0.6], "bullpen": [1.0, 0.55, 0.45]},
+    "squeeze": {"lineup": 1.0, "rotation": 0.0, "bullpen": 0.0},
 }
 _CONSTS_FILE = Path(__file__).resolve().parent / "constants.json"
 
@@ -628,13 +658,29 @@ class DepthChart:
     def card(self) -> Deployment:
         return self.cards[0]
 
+    def _flagged(self, flag: str, solid: bool) -> list:
+        # the slot "RP" and the unit "bullpen" are the same number: it is listed once, as the unit
+        return [k for k, s in {**self.units, **self.slots}.items()
+                if s.flag == flag and k != "RP" and not (solid and k in SOFT_FLAGS)]
+
     @property
     def strengths(self) -> list:
-        return [k for k, s in {**self.units, **self.slots}.items() if s.flag == "strength"]
+        """Units and slots in the top quarter of the league that morning."""
+        return self._flagged("strength", False)
 
     @property
     def weaknesses(self) -> list:
-        return [k for k, s in {**self.units, **self.slots}.items() if s.flag == "weakness"]
+        """Units and slots in the bottom quarter of the league that morning."""
+        return self._flagged("weakness", False)
+
+    @property
+    def solid_strengths(self) -> list:
+        """strengths without the flags the study found too weak to lean on (SOFT_FLAGS)."""
+        return self._flagged("strength", True)
+
+    @property
+    def solid_weaknesses(self) -> list:
+        return self._flagged("weakness", True)
 
     def slot_names(self) -> list:
         return list(FIELD) + (["DH"] if self.dh else []) + [f"SP{k + 1}" for k in range(ROTATION_SLOTS)] + ["RP"]
@@ -702,6 +748,24 @@ def _rank(charts: dict) -> None:
                 s.flag = "strength" if i < cut and m == n else ("weakness" if i >= m - cut and m == n else "")
 
 
+def _rank_against(c: "DepthChart", others: list) -> None:
+    """Rank one what-if chart (a club before or after a move) against the OTHER clubs of its league as
+    they stood that morning. Same rule as _rank; the other clubs' own ranks are not touched."""
+    n = len(others) + 1
+    if n < 2:
+        return
+    cut = math.ceil(n * FLAG_SHARE)
+    for group in ("slots", "units"):
+        for k, s in getattr(c, group).items():
+            vals = [(getattr(o, group)[k].value, o.franchise) for o in others if k in getattr(o, group)]
+            if len(vals) != n - 1:
+                continue
+            # clubs ahead of this one (a tie goes by club code, exactly as in _rank)
+            i = sum(1 for v, f in vals if (-v, f) < (-s.value, c.franchise))
+            s.rank, s.of = i + 1, n
+            s.flag = "strength" if i < cut else ("weakness" if i >= n - cut else "")
+
+
 @functools.lru_cache(maxsize=4000)
 def _league(lg: str, D: int, key: str) -> dict:
     date = pd.Timestamp(year=D // 10000, month=(D // 100) % 100, day=D % 100)
@@ -751,6 +815,10 @@ class Piece:
                When given it replaces the pipeline projection.
     kind, pos  needed with proj when there is no big-league record: "H"/"SP"/"RP" and a position
     control    seasons the club would have him, counting this one (default: every season looked at)
+    moving     True (default): he really changes clubs on this date, so in season his line to date with
+               the club he is leaving is dated and is read. Set False for a WHAT-IF about a man who did
+               not move that day: he is then read like any other roster member, from completed seasons
+               only (his stint this season is a season total and cannot be dated).
     """
     pid: str | None = None
     from_team: str | None = None
@@ -760,6 +828,7 @@ class Piece:
     pos: str | None = None
     name: str | None = None
     control: int = PROJ_SEASONS
+    moving: bool = True
 
 
 @dataclass
@@ -772,16 +841,19 @@ class Marginal:
     seasons: list                # the three seasons the numbers are for
     chart: list                  # change in the club's projected production THROUGH THE DEPTH CHART
     old: list                    # the old way: the added players' own projections minus the removed players'
-    fade: list                   # by season: {"lineup": f, "rotation": f, "bullpen": f}, the share of the value
-    #                              that should run through the chart (fitted; 1.0 = all of it)
-    blend: list                  # fade x chart + (1 - fade) x old, unit by unit, added up
+    fade: list                   # by season: {"lineup": f, "rotation": f, "bullpen": f}, how much of a chart's
+    #                              edge history shows still being there that season (fitted; 1.0 this season)
+    share: list                  # by season and unit: squeeze x fade, the share of that unit's change the blend
+    #                              takes from the chart (squeeze: fitted, 0 where history shows no cost of crowding)
+    blend: list                  # share x chart + (1 - share) x old, unit by unit, added up: THE NUMBER TO USE
     by_unit: list                # by season: {"lineup": .., "rotation": .., "bullpen": ..} change through the chart
     old_by_unit: list            # the same split for the old way (hitters / starters / relievers)
     added: list                  # one dict per player added (see _story_added)
     removed: list                # one dict per player removed (see _story_removed)
     skipped: list                # players the chart cannot place (no big-league record and no projection given)
-    before: DepthChart = None    # the club without the change (removed players in, added players out)
-    after: DepthChart = None     # the club with it
+    before: DepthChart = None    # the club without the change (removed players in, added players out) ...
+    after: DepthChart = None     # ... and with it. Both are ranked against the league's other clubs as they
+    #                              stood that morning, so before.weaknesses / after.weaknesses can be compared.
 
     @property
     def total_chart(self) -> float:
@@ -810,6 +882,10 @@ def _as_piece(x) -> Piece:
     if isinstance(x, dict):
         return Piece(**x)
     # anything with the fields of moves.Asset
+    if getattr(x, "kind", "mlb") == "ptbnl":
+        # a player to be named later: on the day nobody knew who he was, so he is never looked up,
+        # even though the file names him afterwards (he ends up in Marginal.skipped)
+        return Piece(pid=None, name="a player to be named")
     return Piece(pid=getattr(x, "pid", None), from_team=getattr(x, "from_team", None) or None,
                  to_team=getattr(x, "to_team", None) or None, name=getattr(x, "name", None))
 
@@ -844,7 +920,11 @@ def _piece_entry(p: Piece, date: pd.Timestamp, consts: dict, origin: str, frm: s
     else:
         if st is None or not st.debuted:
             return None
-        e = _entry_from_state(st, projection.project(st, PROJ_SEASONS, consts), origin)
+        if p.moving:
+            e = _entry_from_state(st, projection.project(st, PROJ_SEASONS, consts), origin)
+        else:
+            sp, frac_left = _season_point(date)
+            e = dataclasses.replace(_rest_of_season(_base(p.pid, sp.season, _resolve(consts)[2]), frac_left), origin=origin)
     if p.name:
         e = dataclasses.replace(e, name=p.name)
     n = max(0, int(p.control))
@@ -868,84 +948,109 @@ def _man(e: Entry | None, h: int = 0) -> dict | None:
     return None if e is None else {"pid": e.pid, "name": e.name, "pos": e.pos, "age": e.age, "proj": float(e.proj[h])}
 
 
+def _in_move(x: Entry, moved: frozenset) -> bool:
+    """Is this man one of the players of the move itself? (By id, or, for a man with no id, by where
+    his Entry came from: only players of the move are ever 'added', 'removed' or 'given'.)"""
+    return (x.pid is not None and x.pid in moved) or x.origin != "roster"
+
+
 def _to_label(x: Entry, card: Deployment, moved: frozenset, word: str) -> str:
-    return word if x.pid in moved and x.pid is not None else _slot_label(card.place(x.pid))
+    return word if _in_move(x, moved) else _slot_label(card.place(x.pid))
+
+
+def _find(card: Deployment, e: Entry) -> tuple | None:
+    """A man's place on a card: by id, or by identity for a man with no id."""
+    if e.pid:
+        return card.place(e.pid)
+    for s, men in card.strings.items():
+        for k, (x, _) in enumerate(men):
+            if x is e:
+                return s, k + 1
+    for name, queue in (("SP", card.rotation), ("RP", card.bullpen)):
+        for k, (x, _) in enumerate(queue):
+            if x is e:
+                return name, k + 1
+    return None
+
+
+def _same(x: Entry, y: Entry) -> bool:
+    return x is y or (x.pid is not None and x.pid == y.pid)
+
+
+def _queue_change(before: Deployment, after: Deployment, s: str) -> tuple:
+    """For the rotation ("SP") or the bullpen ("RP"): (regular places, the men who hold a regular place
+    after but not before, the men who held one before but not after), each best first."""
+    n = ROTATION_SLOTS if s == "SP" else BULLPEN_SLOTS
+    b = [x for x, _ in (before.rotation if s == "SP" else before.bullpen)[:n]]
+    a = [x for x, _ in (after.rotation if s == "SP" else after.bullpen)[:n]]
+    return n, [x for x in a if not any(_same(x, y) for y in b)], [x for x in b if not any(_same(x, y) for y in a)]
 
 
 def _story_added(e: Entry, before: Deployment, after: Deployment, rc: dict, gone: frozenset = frozenset()) -> dict:
     """Where an added man lands and whom he pushes aside (this season's card). `gone`: ids of the men
-    leaving in the same move (a man who takes the place of one of them displaces nobody else)."""
-    place = after.place(e.pid) if e.pid else None
-    if place is None:   # a man with no id: find him by identity
-        for s, men in after.strings.items():
-            for k, (x, _) in enumerate(men):
-                if x is e:
-                    place = (s, k + 1)
-        for k, (x, _) in enumerate(after.rotation):
-            if x is e:
-                place = ("SP", k + 1)
-        for k, (x, _) in enumerate(after.bullpen):
-            if x is e:
-                place = ("RP", k + 1)
+    leaving in the same move.
+
+    displaces     a hitter: the man who held that position and string before. A pitcher who lands in a
+                  regular place (five starters, seven relievers): the man who held a regular place
+                  before and no longer does. None when nobody gives way (the place was empty).
+    displaced_to  where that man is on the new card, or "leaves in the same move"."""
+    place = _find(after, e)
     out = {"pid": e.pid, "name": e.name, "pos": e.pos, "age": e.age, "proj": [float(v) for v in e.proj],
            "slot": _slot_label(place), "string": place[1] if place else None, "displaces": None,
            "displaced_to": None, "regular": False}
     if place is None:
         return out
     s, k = place
-    if s == "SP":
-        out["regular"] = k <= ROTATION_SLOTS
-        if k <= ROTATION_SLOTS and len(before.rotation) >= ROTATION_SLOTS:
-            x = before.rotation[ROTATION_SLOTS - 1][0]          # the man who loses the fifth place
-            out["displaces"] = _man(x)
-            out["displaced_to"] = _to_label(x, after, gone, "leaves in the same move")
-    elif s == "RP":
-        n = BULLPEN_SLOTS
+    x = None
+    if s in ("SP", "RP"):
+        n, entrants, leavers = _queue_change(before, after, s)
         out["regular"] = k <= n
-        if k <= n and len(before.bullpen) >= n:
-            x = before.bullpen[n - 1][0]
-            out["displaces"] = _man(x)
-            out["displaced_to"] = _to_label(x, after, gone, "leaves in the same move")
+        new = [y for y in entrants if y.origin != "roster"]          # the newcomers among them, best first
+        i = next((j for j, y in enumerate(new) if _same(y, e)), None)
+        if i is not None and i < len(leavers):
+            x = leavers[::-1][i]                                     # the best newcomer bumps the last man
     else:
         out["regular"] = k == 1
         was = before.strings.get(s, [])
         if len(was) >= k:
             x = was[k - 1][0]
-            out["displaces"] = _man(x)
-            out["displaced_to"] = _to_label(x, after, gone, "leaves in the same move")
+    if x is not None:
+        out["displaces"] = _man(x)
+        out["displaced_to"] = _to_label(x, after, gone, "leaves in the same move")
     return out
 
 
 def _story_removed(e: Entry, before: Deployment, after: Deployment, rc: dict, came: frozenset = frozenset()) -> dict:
     """Where a removed man stood and who steps up (this season's card). `came`: ids of the men arriving
-    in the same move."""
-    place = before.place(e.pid)
+    in the same move.
+
+    next_up       a hitter: the man who holds that position and string afterwards. A pitcher who held a
+                  regular place: the man who holds a regular place afterwards and did not before. None
+                  when nobody steps up.
+    next_up_from  where that man stood on the old card, or "arrives in the same move"."""
+    place = _find(before, e)
     out = {"pid": e.pid, "name": e.name, "pos": e.pos, "age": e.age, "proj": [float(v) for v in e.proj],
            "slot": _slot_label(place), "string": place[1] if place else None, "next_up": None,
            "next_up_from": None, "regular": False}
     if place is None:
         return out
     s, k = place
-    if s == "SP":
-        out["regular"] = k <= ROTATION_SLOTS
-        if k <= ROTATION_SLOTS and len(after.rotation) >= ROTATION_SLOTS:
-            x = after.rotation[ROTATION_SLOTS - 1][0]            # the man who takes the fifth place
-            out["next_up"] = _man(x)
-            out["next_up_from"] = _to_label(x, before, came, "arrives in the same move")
-    elif s == "RP":
-        n = BULLPEN_SLOTS
+    x = None
+    if s in ("SP", "RP"):
+        n, entrants, leavers = _queue_change(before, after, s)
         out["regular"] = k <= n
-        if k <= n and len(after.bullpen) >= n:
-            x = after.bullpen[n - 1][0]
-            out["next_up"] = _man(x)
-            out["next_up_from"] = _to_label(x, before, came, "arrives in the same move")
+        out_ = [y for y in leavers if y.origin != "roster"]          # the men of the move among them, best first
+        i = next((j for j, y in enumerate(out_) if _same(y, e)), None)
+        if i is not None and i < len(entrants):
+            x = entrants[i]
     else:
         out["regular"] = k == 1
         now = after.strings.get(s, [])
         if len(now) >= k:
             x = now[k - 1][0]
-            out["next_up"] = _man(x)
-            out["next_up_from"] = _to_label(x, before, came, "arrives in the same move")
+    if x is not None:
+        out["next_up"] = _man(x)
+        out["next_up_from"] = _to_label(x, before, came, "arrives in the same move")
     return out
 
 
@@ -959,9 +1064,11 @@ def marginal(team: str, date: pd.Timestamp, add=(), remove=(), consts: dict | No
     grade.py reads them: players.book().state(pid, date, from_team, to_team) and projection.project().
 
     Returns a Marginal: by season (this one, the next, the one after) the change through the depth chart
-    and the change the old way (the players' own projections added up), the fitted share of each season
-    that should run through the chart, and the blend of the two; plus, for each man added, whom he
-    displaces, and for each man removed, who is next up.
+    and the change the old way (the players' own projections added up), the fitted share of each unit's
+    change that should be taken from the chart, and the blend of the two; plus, for each man added, whom
+    he displaces, and for each man removed, who is next up. In season, the club 'before' the move can
+    differ a little from chart(team, date): there the men in the move are read up to the day, like every
+    mover, where chart() reads every member from completed seasons.
     """
     date = pd.Timestamp(date)
     consts, rc, key = _resolve(consts)
@@ -990,7 +1097,11 @@ def marginal(team: str, date: pd.Timestamp, add=(), remove=(), consts: dict | No
     after_entries = stay + adds
     before = _build(fr, date, before_entries, rc)
     after = _build(fr, date, after_entries, rc)
-    chart_delta, old_delta, by_unit, old_by_unit, fades, blend = [], [], [], [], [], []
+    if before.league is not None:
+        others = [c for f, c in _league(before.league, D, key).items() if f != fr]
+        _rank_against(before, others)
+        _rank_against(after, others)
+    chart_delta, old_delta, by_unit, old_by_unit, fades, shares, blend = [], [], [], [], [], [], []
     kind_unit = {"H": "lineup", "SP": "rotation", "RP": "bullpen"}
     for h in range(HORIZONS):
         b, a = before.cards[h].unit, after.cards[h].unit
@@ -1000,10 +1111,11 @@ def marginal(team: str, date: pd.Timestamp, add=(), remove=(), consts: dict | No
             ou[kind_unit[e.kind]] += e.proj[h]
         for e in rems:
             ou[kind_unit[e.kind]] -= e.proj[h]
-        f = fade_at(rc, h)
+        f = share_at(rc, h)
         by_unit.append(bu)
         old_by_unit.append({u: float(v) for u, v in ou.items()})
-        fades.append(f)
+        fades.append(fade_at(rc, h))
+        shares.append(f)
         chart_delta.append(float(sum(bu.values())))
         old_delta.append(float(sum(ou.values())))
         blend.append(float(sum(f[u] * bu[u] + (1.0 - f[u]) * ou[u] for u in bu)))
@@ -1011,7 +1123,7 @@ def marginal(team: str, date: pd.Timestamp, add=(), remove=(), consts: dict | No
     came = frozenset(e.pid for e in adds if e.pid)
     return Marginal(team=code_in(fr, sp.season) or team, date=date,
                     seasons=[sp.season + h for h in range(HORIZONS)],
-                    chart=chart_delta, old=old_delta, fade=fades, blend=blend, by_unit=by_unit,
+                    chart=chart_delta, old=old_delta, fade=fades, share=shares, blend=blend, by_unit=by_unit,
                     old_by_unit=old_by_unit,
                     added=[_story_added(e, before.cards[0], after.cards[0], rc, gone) for e in adds],
                     removed=[_story_removed(e, before.cards[0], after.cards[0], rc, came) for e in rems],
@@ -1030,6 +1142,14 @@ def fade_at(rc: dict, h: int) -> dict:
         f = rc["fade"][u] if isinstance(rc["fade"], dict) else rc["fade"]
         out[u] = float(f[h]) if h < len(f) else 0.0
     return out
+
+
+def share_at(rc: dict, h: int) -> dict:
+    """The share of each unit's change that the blend takes from the chart, for the season h ahead:
+    squeeze x fade. squeeze is 1 for a unit where the acquisition test finds clubs paying the cost the
+    chart predicts, 0 where it does not (research/roster.md, section 6); constants without it mean 1."""
+    sq = rc.get("squeeze") or {}
+    return {u: float(sq.get(u, 1.0)) * v for u, v in fade_at(rc, h).items()}
 
 
 def cache_clear() -> None:

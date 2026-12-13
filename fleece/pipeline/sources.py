@@ -122,6 +122,7 @@ def transactions() -> pd.DataFrame:
                     dtype=str, encoding="latin-1", keep_default_na=False)
     for c in ("type", "player", "from_team", "to_team", "info", "time"):
         t[c] = t[c].str.strip()
+    t["type"] = t.type.replace({"FG": "Fg"})      # one row in the file has this typo
     t["year"] = t.date.str[:4].astype(int)
     t["month"] = t.date.str[4:6].astype(int)
     t["day"] = t.date.str[6:8].astype(int)

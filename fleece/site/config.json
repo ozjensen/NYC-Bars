@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "calls": ["Do it", "Lean yes", "Lean no", "Walk away"],
+  "call_points": [7, 4, 1, 0],
+  "factor_points": 3,
+  "result_weight": 0,
+  "shot_clock_seconds": 0,
+  "questions_per_day": 10,
+  "titles": [
+    {"min": 90, "title": "Executive of the Year"},
+    {"min": 78, "title": "GM"},
+    {"min": 66, "title": "Assistant GM"},
+    {"min": 54, "title": "Scout"},
+    {"min": 40, "title": "Intern"},
+    {"min": 0, "title": "Fired"}
+  ],
+  "factors": {
+    "record": "My record",
+    "age": "His age",
+    "control": "Years of control",
+    "length": "Contract length",
+    "price": "The price",
+    "risk": "Risk",
+    "roster": "The roster spot"
+  },
+  "timezone": "America/New_York"
+}

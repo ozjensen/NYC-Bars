@@ -89,13 +89,15 @@ def player_seasons() -> pd.DataFrame:
     out = g.agg(age=("age", "first"), war=("war", "sum"), war_bat=("war_bat", "sum"),
                 war_pitch=("war_pitch", "sum"), pa=("pa", "sum"), ipouts=("ipouts", "sum"),
                 g=("g", "sum"), gs_p=("gs_p", "sum"), n_stints=("stint", "count"),
-                last_team=("team", "last"), salary=("salary", "sum")).reset_index()
+                last_team=("team", "last"), salary=("salary", "max")).reset_index()
     s2 = s.assign(_o=s.ops_plus.fillna(0) * s.pa, _e=s.era_plus.fillna(0) * s.ipouts,
                   _pa=s.pa.where(s.ops_plus.notna(), 0), _ip=s.ipouts.where(s.era_plus.notna(), 0))
     w = s2.groupby(["pid", "year"], sort=True)[["_o", "_e", "_pa", "_ip"]].sum().reset_index()
     out["ops_plus"] = np.where(w._pa > 0, w._o / w._pa.replace(0, np.nan), np.nan)
     out["era_plus"] = np.where(w._ip > 0, w._e / w._ip.replace(0, np.nan), np.nan)
-    out.loc[out.salary <= 0, "salary"] = np.nan
+    # the source repeats a full salary on each stint in some seasons (so: max, not sum), carries stray
+    # 0 and 1 values, and from 2018 a $100,000 placeholder for minor-league deals: none are real salaries
+    out.loc[(out.salary <= 1000) | ((out.salary == 100000) & (out.year >= 2018)), "salary"] = np.nan
     # a pitcher-season is one where he recorded more outs on the mound than he had PA x 0.75 at the plate
     out["is_pitcher"] = out.ipouts > out.pa * 0.75
     return out

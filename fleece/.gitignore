@@ -1,0 +1,7 @@
+# Raw downloads are never committed (see README: licences). Rebuild with: python -m pipeline.fetch
+data/raw/
+data/derived/
+__pycache__/
+*.pyc
+.pytest_cache/
+.netlify/

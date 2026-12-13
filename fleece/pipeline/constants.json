@@ -270,96 +270,195 @@
   },
   "deals_used": 2955
  },
- "_odds_in_report": {
-  "brier_out_of_sample": 0.0875,
-  "calibration": [
+ "_odds_report": {
+  "brier_out_of_sample": 0.0938,
+  "brier_out_of_sample_previous_form": 0.102,
+  "calibration_out_of_sample": [
    {
     "actual": 0.004,
-    "n": 6284,
-    "predicted": 0.012
+    "n": 77632,
+    "predicted": 0.004
    },
    {
-    "actual": 0.062,
-    "n": 2569,
-    "predicted": 0.093
+    "actual": 0.037,
+    "n": 25815,
+    "predicted": 0.034
    },
    {
-    "actual": 0.214,
-    "n": 2137,
-    "predicted": 0.221
+    "actual": 0.077,
+    "n": 26520,
+    "predicted": 0.073
    },
    {
-    "actual": 0.424,
-    "n": 1949,
-    "predicted": 0.395
+    "actual": 0.153,
+    "n": 29858,
+    "predicted": 0.145
    },
    {
-    "actual": 0.651,
-    "n": 1248,
-    "predicted": 0.59
+    "actual": 0.268,
+    "n": 18564,
+    "predicted": 0.247
    },
    {
-    "actual": 0.866,
-    "n": 603,
-    "predicted": 0.771
+    "actual": 0.387,
+    "n": 13714,
+    "predicted": 0.348
    },
    {
-    "actual": 0.959,
-    "n": 342,
-    "predicted": 0.901
+    "actual": 0.465,
+    "n": 10861,
+    "predicted": 0.448
    },
    {
-    "actual": 1.0,
-    "n": 488,
-    "predicted": 0.987
-   }
-  ]
- },
- "_odds_off_report": {
-  "calibration": [
-   {
-    "actual": 0.039,
-    "n": 229,
-    "predicted": 0.052
+    "actual": 0.544,
+    "n": 8910,
+    "predicted": 0.548
    },
    {
-    "actual": 0.104,
-    "n": 357,
-    "predicted": 0.119
+    "actual": 0.631,
+    "n": 7464,
+    "predicted": 0.648
    },
    {
-    "actual": 0.24,
-    "n": 300,
-    "predicted": 0.207
+    "actual": 0.727,
+    "n": 6495,
+    "predicted": 0.749
    },
    {
-    "actual": 0.327,
-    "n": 248,
-    "predicted": 0.322
+    "actual": 0.841,
+    "n": 6531,
+    "predicted": 0.851
    },
    {
-    "actual": 0.459,
-    "n": 157,
-    "predicted": 0.466
+    "actual": 0.915,
+    "n": 3967,
+    "predicted": 0.926
    },
    {
-    "actual": 0.614,
-    "n": 83,
-    "predicted": 0.634
+    "actual": 0.94,
+    "n": 3159,
+    "predicted": 0.966
+   },
+   {
+    "actual": 0.986,
+    "n": 7710,
+    "predicted": 0.995
    }
   ],
-  "mean_leverage_by_era": {
-   "1969-93": 0.0203,
-   "1995-2011": 0.0273,
-   "2012-21": 0.0299
+  "club_dates": 247200,
+  "deep_run": {
+   "pennant_logit_per_win_se": 0.0254,
+   "playoff_clubs": 322,
+   "share_of_playoff_clubs_winning_pennant": 0.311
   },
-  "persistence_slopes_1_to_5_years": [
-   0.501,
-   0.355,
-   0.22,
-   0.14,
-   0.092
-  ]
+  "fade": {
+   "slope_of_later_win_differential_on_E_by_seasons_ahead": {
+    "0": 1.0,
+    "1": 0.693,
+    "2": 0.443,
+    "3": 0.284,
+    "4": 0.197,
+    "5": 0.181,
+    "6": 0.14,
+    "7": 0.066,
+    "8": 0.102
+   }
+  },
+  "fitted_before_rounding": {
+   "a": -0.2019,
+   "b": 3.5432,
+   "beta1": 0.4231,
+   "beta2": 0.1545,
+   "exp1": -19.5665,
+   "k": 117.5736,
+   "k0": 69.2411,
+   "phi": 0.6789,
+   "sd_E": 6.0977
+  },
+  "gamma_profile": {
+   "0.50": {
+    "b_by_games_left_0_19__20_49__50_89__90_129__130_up": [
+     2.72,
+     2.49,
+     2.29,
+     2.16,
+     2.17
+    ],
+    "log_loss_out_of_sample": 0.29514
+   },
+   "0.55": {
+    "b_by_games_left_0_19__20_49__50_89__90_129__130_up": [
+     3.07,
+     2.98,
+     2.83,
+     2.74,
+     2.79
+    ],
+    "log_loss_out_of_sample": 0.29497
+   },
+   "0.60": {
+    "b_by_games_left_0_19__20_49__50_89__90_129__130_up": [
+     3.47,
+     3.56,
+     3.51,
+     3.46,
+     3.57
+    ],
+    "log_loss_out_of_sample": 0.295
+   },
+   "0.65": {
+    "b_by_games_left_0_19__20_49__50_89__90_129__130_up": [
+     3.91,
+     4.25,
+     4.34,
+     4.38,
+     4.59
+    ],
+    "log_loss_out_of_sample": 0.29523
+   },
+   "0.70": {
+    "b_by_games_left_0_19__20_49__50_89__90_129__130_up": [
+     4.42,
+     5.08,
+     5.36,
+     5.53,
+     5.88
+    ],
+    "log_loss_out_of_sample": 0.29565
+   }
+  },
+  "halves": {
+   "even_seasons": {
+    "a": -0.221,
+    "b": 4.02
+   },
+   "odd_seasons": {
+    "a": -0.185,
+    "b": 3.168
+   }
+  },
+  "log_loss_base_rate": 0.5268,
+  "log_loss_out_of_sample": 0.2952,
+  "log_loss_out_of_sample_previous_form": 0.3209,
+  "opening_day_slope_per_expected_win": {
+   "fitted_on_opening_day_rows": 0.1647,
+   "implied_by_b": 0.1668
+  },
+  "priors": {
+   "club_seasons_next_season_fit": 1344,
+   "expansion_clubs": 10,
+   "r2_next_season": 0.264,
+   "r2_rest_of_season": 0.289,
+   "r2_rest_of_season_by_k": {
+    "120": 0.2889,
+    "150": 0.2871,
+    "200": 0.2813,
+    "60": 0.2699,
+    "90": 0.2862
+   },
+   "resid_sd_wins_next_season": 9.75
+  },
+  "seasons": 49
  },
  "_projection_report": {
   "H": {
@@ -576,74 +675,19 @@
   },
   "trend_growth_per_year": 0.0845
  },
- "odds_in": {
-  "a": -0.8822,
-  "b": 2.8981,
-  "c": 0.2906,
-  "d": 0.4385,
-  "e": 0.1253
- },
- "odds_off": {
-  "a": -0.2083,
-  "b": 0.1631,
-  "beta1": 0.4241,
-  "beta2": 0.1529,
-  "fade": 0.655,
+ "odds": {
+  "a": -0.2,
+  "b": 3.54,
+  "beta1": 0.423,
+  "beta2": 0.155,
+  "exp1": -19.6,
+  "gamma": 0.6,
+  "k": 118.0,
+  "k0": 69.0,
   "kappa": 0.0309,
   "pennant_logit_per_win": 0.0897,
-  "resid_sd_wins": 9.8
- },
- "playoff_share_by_year": {
-  "1969": 0.2,
-  "1970": 0.1667,
-  "1971": 0.1667,
-  "1972": 0.1667,
-  "1973": 0.1667,
-  "1974": 0.1667,
-  "1975": 0.1667,
-  "1976": 0.1667,
-  "1977": 0.1667,
-  "1978": 0.1538,
-  "1979": 0.1538,
-  "1980": 0.1538,
-  "1982": 0.1538,
-  "1983": 0.1538,
-  "1984": 0.1538,
-  "1985": 0.1538,
-  "1986": 0.1538,
-  "1987": 0.1538,
-  "1988": 0.1538,
-  "1989": 0.1538,
-  "1990": 0.1538,
-  "1991": 0.1538,
-  "1992": 0.1538,
-  "1993": 0.1538,
-  "1995": 0.2857,
-  "1996": 0.2857,
-  "1997": 0.2857,
-  "1998": 0.2857,
-  "1999": 0.2667,
-  "2000": 0.2667,
-  "2001": 0.2667,
-  "2002": 0.2667,
-  "2003": 0.2667,
-  "2004": 0.2667,
-  "2005": 0.2667,
-  "2006": 0.2667,
-  "2007": 0.2667,
-  "2008": 0.2667,
-  "2009": 0.2667,
-  "2010": 0.2667,
-  "2011": 0.2667,
-  "2012": 0.3333,
-  "2013": 0.3333,
-  "2014": 0.3333,
-  "2015": 0.3333,
-  "2016": 0.3333,
-  "2017": 0.3333,
-  "2018": 0.3333,
-  "2019": 0.3333,
-  "2021": 0.3333
+  "phi": 0.68,
+  "sd_E": 6.1
  },
  "projection": {
   "H": {

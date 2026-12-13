@@ -1,0 +1,161 @@
+# FLEECED
+
+A daily browser game for would-be baseball general managers. Every day: ten real front-office
+decisions (trades, free-agent signings, Rule 5 picks), shown blind. No names, no clubs, no year.
+You make the call, name the one factor that matters most, and are graded on the **thinking, not
+the result**. Then the real names and what actually happened are revealed.
+
+This folder holds two things:
+
+| Part | What it is | Where |
+|---|---|---|
+| The pipeline | Python that downloads the history, grades every move using only what was known that day, and writes one file per day of the game | `pipeline/` |
+| The game | A static site: plain HTML, CSS and JavaScript, no build step, no accounts, no server | `site/` |
+
+Reports that show the work: `reports/` (famous moves, backtest, one per checkpoint).
+Project decisions and the rules later sessions must keep: `CLAUDE.md`.
+
+## Play it on your own machine
+
+```
+python -m http.server 8000 --directory site
+```
+
+Open http://localhost:8000. Add `?day=12` to play any set as practice (practice never touches
+your streak or stats).
+
+## How a day gets made
+
+```
+python -m pipeline.fetch      # download the sources into data/raw/      (minutes, once)
+python -m pipeline.fit        # fit every constant on league history     (a few minutes)
+python -m pipeline.pool       # grade every move; pick the fair questions (about a minute)
+python -m pipeline.days       # deal the questions into days             (seconds)
+python -m pipeline.validate --deep   # check every day file              (under a minute)
+python -m pytest tests        # rules, no-future-data proof, day files   (a few minutes)
+```
+
+`pipeline.days` writes `site/days/0001.json`, `0002.json`, ... plus `site/days/index.json`, and
+records which move went to which day in `pipeline/ledger.json`.
+
+**No question ever repeats.** The ledger is the guarantee. Two things to know:
+
+- Before launch you can rebuild freely; the days reshuffle.
+- Once the game is live, lock the days already played so a rebuild can never change them:
+  `python -m pipeline.days --lock 30` freezes days 1 to 30 and deals only the moves not yet
+  used into day 31 onward. Commit `pipeline/ledger.json` together with `site/days/`.
+
+**The calendar.** Day 1 is the date in `site/config.json` under `launch_date`. A new set
+appears at midnight Eastern time. Set `launch_date` to your real launch day before deploying.
+
+**The rules** are in `site/config.json`: points for the call (7 / 4 / 1 / 0), points for the
+factor (3), the titles and their cut-offs, and `result_weight`. `result_weight` is 0, so results
+never count; it is the single dial to raise if you ever want outcomes to matter.
+
+## Refreshing the data
+
+The sources update a few times a year (a new season of game logs, new transactions, WAR
+revisions). To refresh:
+
+1. `python -m pipeline.fetch --force` (re-downloads everything; writes `data/raw/MANIFEST.json`
+   with a fingerprint of every file so you can see what changed).
+2. Run the rest of the list above, with `--lock N` on the `days` step, N being the last day
+   already played. Locked days are rewritten from the ledger exactly as they were.
+3. `python -m pipeline.validate --deep` and `python -m pytest tests` must both pass before you
+   deploy. The validator fails if any card shows a name, club or year, if any question repeats,
+   or if any number on a card disagrees with the source tables.
+
+Lahman is pinned to **version 2025** on purpose. The 2026 release changes the table layout;
+do not move the pin without reading its readme and re-running the tests.
+
+### If a download is blocked
+
+`pipeline.fetch` stops and names the file. Fetch it in a browser and put it here, then run
+`python -m pipeline.fetch` again (it skips what is already present):
+
+| File | Get it from | Put it in |
+|---|---|---|
+| `tranDB.zip` (unzip it: `tran.txt`, `readme.txt`) | https://www.retrosheet.org/transactions/ | `data/raw/retrosheet/tran/` |
+| `gl1966.zip` ... `gl2021.zip` (unzip each: `gl1966.txt` ..., lower-case names) | https://www.retrosheet.org/gamelogs/ | `data/raw/retrosheet/gamelogs/` |
+| `notice.txt` | https://www.retrosheet.org/notice.txt | `data/raw/retrosheet/` |
+| `war_daily_bat.txt`, `war_daily_pitch.txt` | https://www.baseball-reference.com/data/ | `data/raw/bref/` |
+| The 27 CSV files and `readme2025.txt` of Lahman **version 2025**, comma-delimited | https://sabr.org/lahman-database/ | `data/raw/lahman/` (also create a file named `VERSION` containing `2025`) |
+
+Nothing in `data/` is committed to the repository (see the licences below).
+
+## Tests, and what each one proves
+
+| Test | What it proves |
+|---|---|
+| `tests/test_scoring.py` | The scoring rules, as worked examples |
+| `tests/test_scoring_parity.py` | The Python scoring and the JavaScript in the game give the same answer on thousands of cases, including the midnight-Eastern rollover |
+| `tests/test_no_leak.py` | **Grades never use the future.** It scrambles everything after each decision date (stats, standings, awards, salaries, later transactions) and checks every grade comes out identical. It also checks that the grading code cannot even import the outcome code |
+| `tests/test_days.py` | Every day file passes the validator; no question repeats; rebuilding gives identical files; locked days never change; a player who always taps the same answer cannot score above Intern; fifteen kinds of planted damage are each caught |
+| `node tests/e2e/play_day.cjs 1 mixed shots/` | Plays a whole day in a phone-sized browser, checks the screen against the rules at every step, and saves screenshots |
+
+The quick no-leak run samples seasons; `FLEECED_LEAK_FULL=1 python -m pytest tests/test_no_leak.py`
+checks every question (slow).
+
+## Deploy on Netlify
+
+The site is static, so Netlify only has to serve the `site/` folder.
+
+1. Put this project in a Git repository Netlify can read.
+2. In Netlify: **Add new site > Import an existing project**, pick the repository.
+3. Build settings: leave **Build command** empty; set **Publish directory** to `site`.
+   If this project sits inside a bigger repository in a `fleece/` folder, also set
+   **Base directory** to `fleece`. `netlify.toml` already says the same thing.
+4. Deploy. Every push to the main branch redeploys.
+
+`netlify.toml` also sets the security headers (the game loads nothing from any other site: no
+trackers, no outside fonts) and tells browsers to re-check the day files, so a new set is
+never hidden by a stale copy.
+
+Before going public: set `launch_date` and `site_url` in `site/config.json` (`site_url` is the
+address printed in the share text), and read **Launch blockers** below.
+
+Streaks and lifetime stats live in the player's own browser (localStorage). There are no
+accounts and nothing is sent anywhere.
+
+## Sources, licences and required credits
+
+| Source | Used for | Licence | Credit the game must show |
+|---|---|---|---|
+| **Retrosheet** transaction database and game logs | Every trade, signing and Rule 5 pick; standings on any date | Free to use, including commercially, on one condition: the notice at right must appear **prominently** | "The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org"." |
+| **Lahman Baseball Database**, version 2025 (SABR) | People, teams, salaries, positions, awards | Creative Commons Attribution-ShareAlike 3.0 Unported | Credit to SABR and Sean Lahman with the licence named. Share-alike applies if the data itself is redistributed |
+| **Baseball-Reference** WAR files | WAR, OPS+, ERA+ | **No licence stated.** The site footer says "All rights reserved" | A credit is shown, but a credit is not permission (see below) |
+
+Where the credits appear: the Retrosheet notice is in the footer of every screen and again in
+"How it works", with the Lahman and Baseball-Reference credits beside it. The page each notice
+was copied from is saved in `licenses/`.
+
+The game shows no MLB logos, team marks or player photos, and says it is not affiliated with
+Major League Baseball or any club. Club names appear only as plain text in the reveal.
+
+## Launch blockers
+
+1. **Baseball-Reference WAR has no licence.** The files are public downloads, but nothing
+   grants the right to republish numbers taken from them. This is the one thing that could
+   block a public launch. Either get written permission from Sports Reference, or switch the
+   value metric. All WAR access is in one module, `pipeline/metric.py`, so a swap is contained:
+   replace that module, re-run the pipeline, and every grade and card follows.
+2. **Lahman share-alike.** The day files contain facts drawn from Lahman (ages, positions,
+   awards, payroll ranks). Crediting it as above is the safe reading for a game; if you ever
+   publish the tables themselves, they must carry the same licence. Worth a second opinion
+   before any paid version.
+3. **Contract lengths are rebuilt, not sourced.** Free-agent deal lengths are inferred from the
+   player's next free agency plus salary records, and are right about nine times in ten for the
+   deals the game uses. The reveal says "rebuilt from salary records". A licensed contract
+   source would remove the caveat and bring back the famous long deals.
+4. **Player names and real results** are facts about public figures and are fine to state; the
+   game never uses a likeness.
+
+None of these stops a private test with friends.
+
+## Later, already allowed for in the design
+
+Every question carries a `kind`, so a new decision type is a new grader plus a new card layout:
+extensions, waiver claims, non-tenders, amateur draft picks (these need a complete draft list
+that the current sources do not have), a "Market" round, an archive, themed packs, hard mode, a
+season-long job-security meter, and crowd results or friend leaderboards through Netlify
+Functions. None of that is built.

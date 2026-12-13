@@ -1,0 +1,72 @@
+/* PLACEHOLDER LOOK. Deliberately plain: this file exists so the game can be played and tested
+   before a visual direction is chosen. It will be replaced by the chosen direction. */
+
+:root {
+  --ink: #16181d; --paper: #f6f5f1; --card: #ffffff; --line: #d9d6cc; --muted: #6a6d75;
+  --green: #2e9e5b; --yellow: #d9b02b; --orange: #dd7a2b; --red: #c8413b; --accent: #1f4fd8;
+}
+body { background: var(--paper); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.top { border-bottom: 1px solid var(--line); }
+.wordmark { font-weight: 800; letter-spacing: .12em; color: inherit; text-decoration: none; }
+.top-meta, .q-count, .q-kind, .fine, .luck-note, .credits { color: var(--muted); font-size: .8rem; }
+.top-about, .linklike { background: none; border: 0; text-decoration: underline; color: var(--muted); font-size: .8rem; padding: 0; }
+.eyebrow { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.ask { font-size: 1.15rem; }
+.club { background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: .75rem; }
+.club-line { font-weight: 600; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: .5rem; }
+.card-title .pos { font-weight: 800; font-size: 1.1rem; }
+.card-title .role { color: var(--muted); font-size: .85rem; }
+.card-name { font-weight: 800; }
+.card-after { border-top: 1px dashed var(--line); padding-top: .4rem; font-size: .9rem; }
+.stats { font-variant-numeric: tabular-nums; font-size: .9rem; }
+.stats thead th { color: var(--muted); font-weight: 600; font-size: .72rem; }
+.stats .when { font-weight: 400; color: var(--muted); }
+.stats .war { font-weight: 700; }
+.stats .idle td { color: var(--muted); font-style: italic; }
+.career, .honours, .pedigree, .control, .money, .card-note { font-size: .85rem; }
+.control { font-weight: 600; }
+.terms { background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: .75rem; }
+.terms-big { font-size: 1.4rem; font-weight: 800; }
+.answer-bar, .next-bar { background: linear-gradient(to bottom, transparent, var(--paper) 1rem); }
+.call, .chip, .btn { border: 1px solid var(--ink); border-radius: .5rem; background: var(--card); font-weight: 600; font-size: .9rem; }
+.call[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.btn-primary { background: var(--ink); color: var(--paper); }
+.pip, .sq { background: var(--line); border-radius: .15rem; }
+.pip-now { outline: 2px solid var(--ink); }
+.pip-green, .sq-green { background: var(--green); } .pip-yellow, .sq-yellow { background: var(--yellow); }
+.pip-orange, .sq-orange { background: var(--orange); } .pip-red, .sq-red { background: var(--red); }
+.grade { background: var(--card); border: 1px solid var(--line); border-left: .4rem solid var(--line); border-radius: .5rem; padding: .75rem; }
+.grade-green { border-left-color: var(--green); } .grade-yellow { border-left-color: var(--yellow); }
+.grade-orange { border-left-color: var(--orange); } .grade-red { border-left-color: var(--red); }
+.points-n { font-size: 2.2rem; font-weight: 800; }
+.grade-lines dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.grade-lines dd { font-weight: 700; }
+.grade-lines .yours { font-weight: 400; font-size: .85rem; color: var(--muted); }
+.why li { font-size: .9rem; padding-left: .6rem; border-left: 2px solid var(--line); }
+.why-key { border-left-color: var(--accent) !important; }
+.tag { display: inline-block; align-self: flex-start; font-weight: 700; padding: .15rem .5rem; border-radius: 1rem; background: var(--ink); color: var(--paper); font-size: .85rem; }
+.headline { font-weight: 600; }
+.score-n { font-size: 4.5rem; font-weight: 800; line-height: 1; }
+.title { font-size: 1.6rem; }
+.stats-row dt { font-size: .68rem; color: var(--muted); text-transform: uppercase; }
+.stats-row dd { font-weight: 800; font-size: 1.2rem; }
+.recap-points { font-weight: 800; text-align: center; border-radius: .3rem; color: #fff; }
+.recap-tag { font-size: .75rem; color: var(--muted); }
+.recap-head { font-size: .88rem; }
+.how li { margin-block: .6rem; }
+.intro-title { font-size: 1.7rem; line-height: 1.15; }
+dialog { border: 1px solid var(--line); border-radius: .75rem; }
+dialog h3 { font-size: 1rem; margin-top: 1rem; }
+.loading { color: var(--muted); padding: 2rem 0; text-align: center; }
+.club-wl { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.club-when { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.club-detail { font-weight: 600; }
+.club-payroll { font-size: .85rem; color: var(--muted); }
+.terms-facts dt { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.terms-facts dd { font-weight: 800; }
+.terms-line { font-size: .85rem; color: var(--muted); }
+.scale-step { border: 1px solid var(--line); border-radius: .4rem; font-size: .78rem; background: var(--paper); }
+.scale-step.is-sharp { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.scale-step.is-yours:not(.is-sharp) { border-color: var(--accent); border-style: dashed; }
+.scale-mark { font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }

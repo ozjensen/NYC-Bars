@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from . import explain, fit, grade, market, moves, players, pool, realized, seasons, sources
+from . import explain, fit, grade, market, moves, players, pool, realized, reveal, seasons, sources
 
 OUT = sources.ROOT / "reports" / "famous_moves.md"
 
@@ -144,7 +144,7 @@ def build(consts: dict | None = None) -> list:
                 res = realized.trade_result(g, consts)
                 happened = _happened_trade(res)
                 if g.club.in_season:
-                    fin = explain.finish_line(side, g.club.season)
+                    fin = reveal.finish_line(side, g.club.season)
                     happened += f"; club {fin}" if fin else ""
                 rows.append({"chair": explain.team_name(side, tr.date.year), "g": g, "res": res, "happened": happened})
             g0 = rows[0]["g"]

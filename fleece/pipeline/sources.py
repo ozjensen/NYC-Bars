@@ -143,16 +143,34 @@ def tran_date(row_or_str) -> pd.Timestamp | None:
 # ------------------------------------------------------------------------ game logs
 @functools.lru_cache(maxsize=None)
 def games() -> pd.DataFrame:
-    """One row per regular-season game: date, visiting/home team and league, runs.
+    """One row per regular-season game: date, visiting/home team and league, runs, and
+    who won and on what day the result was known.
 
-    Retrosheet game logs have 161 fields; only the first eleven are needed here.
+    Retrosheet game logs have 161 fields; ten are read here.
     Field layout checked against https://www.retrosheet.org/gamelogs/glfields.txt
+
+    Two of those fields change who won or when, and anything that builds standings must
+    use the columns made from them rather than the raw score and date:
+
+      field 14, completion of a suspended game. The log files such a game under the day
+      it BEGAN, but nobody knew the result until it was finished (usually the next day,
+      once 142 days later). `known` is the day the result was known: the completion date
+      for these games, the game date for every other game. Standings for a morning must
+      count only games with `known` before that morning.
+
+      field 15, forfeit. "V" or "H" names the club the game was awarded to, whatever the
+      score says (three of the five forfeits have a score that points the other way or is
+      level). `vis_w` / `home_w` are 1 for the club credited with the win; both are 0 for
+      a game called level, which was replayed and counts for nobody.
+
+    `date` stays the day the game began, so the season calendar (first and last game of a
+    season, games per club) is unchanged.
     """
     frames = []
     for path in sorted((RAW / "retrosheet" / "gamelogs").glob("gl*.txt")):
-        g = pd.read_csv(path, header=None, usecols=[0, 1, 3, 4, 6, 7, 9, 10], dtype=str,
+        g = pd.read_csv(path, header=None, usecols=[0, 1, 3, 4, 6, 7, 9, 10, 13, 14], dtype=str,
                         encoding="latin-1", keep_default_na=False)
-        g.columns = ["date", "dh", "vis", "vis_lg", "home", "home_lg", "vis_r", "home_r"]
+        g.columns = ["date", "dh", "vis", "vis_lg", "home", "home_lg", "vis_r", "home_r", "completion", "forfeit"]
         frames.append(g)
     g = pd.concat(frames, ignore_index=True)
     g["date"] = pd.to_datetime(g.date, format="%Y%m%d")
@@ -160,6 +178,16 @@ def games() -> pd.DataFrame:
     for c in ("vis_r", "home_r"):
         g[c] = pd.to_numeric(g[c], errors="coerce")
     g = g[g.vis_r.notna() & g.home_r.notna()].copy()
+    # a suspended game counts from the day it was finished (if that day is in the same season)
+    done = pd.to_datetime(g.completion.str[:8], format="%Y%m%d", errors="coerce")
+    later = done.notna() & (done.dt.year == g.year)
+    g["known"] = g.date.where(~later, done)
+    # a forfeit goes to the club it was awarded to
+    g["forfeit"] = g.forfeit.str.strip().str.upper()
+    g["vis_w"] = (g.vis_r > g.home_r).astype(int)
+    g["home_w"] = (g.home_r > g.vis_r).astype(int)
+    g.loc[g.forfeit == "V", ["vis_w", "home_w"]] = [1, 0]
+    g.loc[g.forfeit == "H", ["vis_w", "home_w"]] = [0, 1]
     return g.sort_values(["date", "dh"]).reset_index(drop=True)
 
 

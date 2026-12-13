@@ -51,6 +51,36 @@ def side_for(tid: int) -> int:
     return int(hashlib.sha256(f"side-{tid}".encode()).hexdigest(), 16) % 2
 
 
+# A question should be about somebody. A trade qualifies as "established" when at least one man in it either
+# had a 2-WAR season in the last three (a solid regular) or projects for 1.5 WAR in a full season.
+MIN_RECENT_WAR = 2.0
+MIN_HEADLINE_PROJ = 1.5
+FRINGE = "no established player in the deal"
+
+
+def substance(g) -> dict:
+    """How much of a 'name' the best player in the decision is, from what was known on the day:
+    his best season of the last three, his career, and his best projected full season."""
+    from . import projection
+    recent, career, proj = 0.0, 0.0, 0.0
+    for v in g.gets + g.gives:
+        st = v.state
+        if st is None or not st.debuted:
+            continue
+        recent = max([recent] + [projection.war162(l) for l in st.past if l.played])
+        career = max(career, st.career_war)
+        if v.proj:
+            left = max(1.0 - st.frac_played, 0.15) if st.in_season else 1.0
+            proj = max([proj, v.proj[0] / left] + list(v.proj[1:]))
+    return {"recent": float(recent), "career": float(career), "proj": float(proj)}
+
+
+def interest_of(g) -> float:
+    """Used to spread the big decisions evenly through the calendar: recent form plus a little for the career."""
+    s = substance(g)
+    return s["recent"] + s["career"] / 10.0 + s["proj"]
+
+
 def _track(st) -> float:
     from . import projection
     return sum(projection.playing_time(l, st.kind) for l in st.past) + (
@@ -64,6 +94,9 @@ def trade_issues(tr, g) -> list:
     tokens = [v for v in vals if v.kind != "mlb"]
     mlb = [v for v in vals if v.kind == "mlb"]
     mlb_share = sum(abs(v.value) for v in mlb) / g.scale if g.scale > 0 else 0.0
+    pids = [v.asset.pid for v in vals if v.asset.pid]
+    if len(pids) != len(set(pids)):
+        why.append("same player on both sides")       # sent over, then sent back as the player to be named
     if not g.gets or not g.gives:
         why.append("one club gave nothing")
     if g.scale < MIN_TRADE_SCALE:
@@ -84,8 +117,16 @@ def trade_issues(tr, g) -> list:
         # the end of a veteran's contract is read from his next free agency; when that says two
         # or more seasons away it is wrong (a later extension) 20-40% of the time
         why.append("veteran contract length uncertain")
+    if any(v.ctrl.basis in ("contract", "rental") and v.ctrl.end_evidence in ("next release", "last season played", "none")
+           for v in mlb):
+        # a contract's end is only known when the record shows a normal grant of free agency. A release or
+        # the end of his career is how things TURNED OUT, not what the contract said on the day
+        why.append("veteran contract end not on record")
     if sum(1 for v in tokens if v.kind == "ptbnl") > 1:
         why.append("several players to be named")
+    sub = substance(g)
+    if sub["recent"] < MIN_RECENT_WAR and sub["proj"] < MIN_HEADLINE_PROJ:
+        why.append(FRINGE)
     return why
 
 
@@ -105,7 +146,7 @@ def build_trades(consts: dict, both_sides: bool = False) -> list:
             why = trade_issues(tr, g)
             res = realized.trade_result(g, consts)
             out.append(Decision(f"T{tr.tid}-{side}", "trade", tr.date, side, g, res, not why, why, tr,
-                                interest=g.scale))
+                                interest=interest_of(g)))
     return out
 
 
@@ -128,6 +169,10 @@ def build_fa(consts: dict) -> list:
                                 why + ["no big-league record"], deal))
             continue
         g = grade.grade_fa(deal, consts)
+        if deal["end_how"] != "free agency":
+            # the length is only solid when the deal ran out in a normal grant of free agency; "he never
+            # played again" is an outcome, and reading the length from it would both leak and mislead
+            why.append("contract end not on record")
         if g.extra["paid_wins"] < MIN_FA_PAID_WINS:
             why.append("too small")
         if _track(st) < MIN_TRACK:
@@ -138,7 +183,7 @@ def build_fa(consts: dict) -> list:
             why.append("age unknown")
         res = realized.fa_result(g, consts)
         out.append(Decision(f"F{deal['tid']}", "fa", deal["date"], deal["team"], g, res, not why, why, deal,
-                            interest=g.scale))
+                            interest=interest_of(g)))
     return out
 
 
@@ -160,7 +205,7 @@ def build_rule5(consts: dict) -> list:
             why.append("age unknown")
         res = realized.rule5_result(g, pick, consts)
         out.append(Decision(f"D{pick['tid']}", "rule5", pick["date"], pick["team"], g, res, not why, why, pick,
-                            interest=1.0))
+                            interest=interest_of(g)))
     return out
 
 

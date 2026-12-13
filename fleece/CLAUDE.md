@@ -29,11 +29,15 @@ was verified, and never present a number that did not come from the data.
 ```
 pipeline/     Python. One module per job (see below). Run from this folder: python -m pipeline.<name>
 research/     One-off studies that tuned or checked parts of the pipeline (not imported by it)
-reports/      Generated reports: famous_moves.md, backtest.md, checkpoint1.md
+reports/      Generated reports: famous_moves.md, backtest.md, checkpoint1.md, checkpoint2.md
 site/         The static game (plain HTML/CSS/JS, no build step). config.json holds the rules.
+site/days/    One JSON file per day (0001.json ...) plus index.json. Written by pipeline.days.
+tests/        pytest suites plus tests/e2e/play_day.cjs (plays a full day in a phone-sized browser)
 data/raw/     Downloads (git-ignored). Rebuild with python -m pipeline.fetch
 data/derived/ Intermediate files (git-ignored)
 licenses/     Source notices that must be shown
+README.md     Data refresh, deploy, licences and credits, launch blockers (owner-facing)
+netlify.toml  Publish folder and security headers (strict content policy: everything self-hosted)
 ```
 
 Pipeline modules, in the order data flows:
@@ -54,8 +58,14 @@ Pipeline modules, in the order data flows:
 | `grade.py` | **The process grade** (verdict + key factor). Sees only the decision day |
 | `outcomes.py`, `realized.py` | What actually happened (reveal and backtest only) |
 | `explain.py` | Plain-English wording built from a grade |
+| `odds.py` | The one playoff-odds formula (every date, every format); constants fitted in `fit.py` |
 | `pool.py` | Grade everything; decide which moves are fit to be questions |
 | `famous.py`, `backtest.py` | The two checkpoint-1 reports |
+| `cards.py` | The PUBLIC half of a question: club panel, anonymous cards, chips. No names, clubs or years |
+| `reveal.py` | The SEALED half: verdict, reasons, real names, what happened. May read outcomes |
+| `scoring.py` | Python mirror of `site/js/core.js` (points, titles, share text, sealing, streaks) |
+| `days.py` | Deals questions into days; writes `site/days/` and `pipeline/ledger.json` |
+| `validate.py` | Checks every day file (shape, blindness, repeats; `--deep` rebuilds and compares) |
 
 Rebuild everything: `python -m pipeline.fetch && python -m pipeline.fit && python -m pipeline.pool
 && python -m pipeline.famous && python -m pipeline.backtest` (fit is a few minutes; the rest about a minute each).

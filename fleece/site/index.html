@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FLEECED · the daily GM test</title>
+  <meta name="description" content="Ten real front-office decisions a day, shown blind. You are graded on the thinking, not the result.">
+  <meta name="theme-color" content="#111111">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/theme.css" id="theme-css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="wordmark" href="./" aria-label="FLEECED, home">FLEECED</a>
+    <span class="top-meta"><span id="day-no"></span><span id="streak"></span></span>
+    <button class="top-about" type="button" id="about-open" aria-haspopup="dialog">How it works</button>
+  </header>
+
+  <main id="app" aria-live="polite">
+    <p class="loading">Loading today’s set…</p>
+  </main>
+
+  <noscript><p class="loading">FLEECED needs JavaScript to run.</p></noscript>
+
+  <footer class="credits">
+    <p>The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".</p>
+    <p><button class="linklike" type="button" id="about-open-2">Scoring, data and credits</button></p>
+  </footer>
+
+  <dialog id="about" aria-labelledby="about-title">
+    <form method="dialog"><button class="dialog-close" aria-label="Close">Close</button></form>
+    <h2 id="about-title">How FLEECED works</h2>
+    <p>Every day: ten real front-office decisions, shown blind. No names, no clubs, no year. You see what the front office could see that morning and nothing else.</p>
+    <h3>Two taps</h3>
+    <p><strong>The call:</strong> Do it, Lean yes, Lean no or Walk away. <strong>The factor:</strong> the one thing that matters most.</p>
+    <h3>Scoring</h3>
+    <p>You are graded on the process, not the result. The answer key is what a sharp front office would decide with only that day’s information: a projection of every player from his recent seasons and age, the years a club controls him, what he is paid, and how much a win is worth to a club in your spot in the standings.</p>
+    <ul>
+      <li>7 points if your call matches, 4 if you are one step off, 1 if two off, 0 if three off.</li>
+      <li>3 more for naming the factor that moves the answer most (two are accepted when they are close).</li>
+      <li>Ten questions, 100 points. Results never count: a good call that lost is still a good call.</li>
+    </ul>
+    <h3>The cards</h3>
+    <p>WAR is wins above replacement. OPS+ and ERA+ are era-neutral: 100 is league average, higher is better. A minor leaguer’s card is always the same, because that is all anyone can fairly know. “Paid like a 3-win player” converts a salary into wins at that winter’s going rate.</p>
+    <h3>Data and credits</h3>
+    <p>The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".</p>
+    <p>Player, team, award and salary tables: the Lahman Baseball Database, © 1996-2025 by SABR, used under the Creative Commons Attribution-ShareAlike 3.0 Unported License.</p>
+    <p>WAR, OPS+ and ERA+: Baseball-Reference.com.</p>
+    <p>FLEECED is not affiliated with Major League Baseball or any club.</p>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

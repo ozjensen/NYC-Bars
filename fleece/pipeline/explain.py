@@ -82,15 +82,19 @@ def odds_phrase(club) -> str:
     p = club.odds_now
     m = club.multiplier(0)
     when = "this season" if club.in_season else "next season"
-    pct = f"about {round(p * 100):d}%" if 0.03 <= p <= 0.97 else ("almost no" if p < 0.03 else "a near-certain")
+    if p < 0.03:
+        odds = "under 3%"
+    elif p > 0.97:
+        odds = "over 97%"
+    else:
+        odds = f"about {round(p * 100):d}%"
     if m >= 1.25:
         tone = f"so each win {when} was worth about {m:.1f} times a normal win"
     elif m <= 0.8:
         tone = f"so a win {when} was worth only about {m:.1f} of a normal win"
     else:
         tone = f"so a win {when} was worth about what it is to an average club"
-    chance = f"{pct} chance" if "about" in pct else f"{pct} chance"
-    return f"playoff odds {when} were {chance.replace(' chance', '')}, {tone}"
+    return f"playoff odds {when} were {odds}, {tone}"
 
 
 # ------------------------------------------------------------------ pieces
@@ -142,8 +146,10 @@ def factor_sentence(g: grade.Grade, f: str) -> str:
     if f == "control":
         yrs_in = sum(_n(av) for av in g.gets if av.kind == "mlb")
         yrs_out = sum(_n(av) for av in g.gives if av.kind == "mlb")
-        return (f"Years of control: you were getting {yrs_in} controlled player-season{'s' if yrs_in != 1 else ''} "
-                f"and giving up {yrs_out}. That moved the answer {size} {toward}.")
+        aside = " (minor leaguers aside)" if any(av.kind != "mlb" for av in list(g.gets) + list(g.gives)) else ""
+        return (f"Years of control: the big-leaguers you were getting came with {_count(yrs_in, 'season')} of club "
+                f"control in all, the ones you were giving up with {yrs_out}{aside}. Measured against every player "
+                f"coming with the same {grade.NEUTRAL_CONTROL + 1} seasons, that moved the answer {size} {toward}.")
     if f == "length":
         return (f"Contract length: {g.extra['years']} year{'s' if g.extra['years'] != 1 else ''}. Compared with a one-year "
                 f"deal at the same salary, the extra years moved the answer {size} {toward}.")
@@ -220,17 +226,6 @@ def one_line(g: grade.Grade) -> str:
                 f"{win_value_phrase(g.club)}; net {g.net:+.1f} wins. Hinge: {key}.")
     return (f"About {round(g.extra['stick'] * 100)}% of picks like him stick; expected {g.net:+.2f} wins after "
             f"the roster spot; {win_value_phrase(g.club)}. Hinge: {key}.")
-
-
-def finish_line(team: str, season: int) -> str | None:
-    """How the club's season ended (an OUTCOME: reveal side only)."""
-    from . import standings
-    r = standings.table().last_season(team, season)
-    if r is None:
-        return None
-    extra = (", won the World Series" if r["title"] else ", won the pennant" if r["pennant"]
-             else ", made the postseason" if r["playoffs"] else ", missed the postseason")
-    return f"finished {r['w']}-{r['l']}{extra}"
 
 
 def tag(verdict: int, sign: int) -> str:

@@ -1,22 +1,31 @@
 """My club's situation on the decision date, and what a win is worth to it.
 
 Why a win is worth different amounts to different clubs: a win only changes a
-season if it changes whether you reach October. So the value of a win is taken as
+season if it changes what happens in October. So the value of a win is taken as
 half "baseline" (every win sells tickets) and half "how much does one more win move
-my playoff odds", with that second half measured against the average club.
+my October", with that second half measured against the average club.
 
     multiplier = 0.5 + 0.5 x (my October gain per win / the average club's)
+                 kept between 0.5 and 2.5
 
-"October gain per win" has two parts: how much one more win raises my odds of
-reaching the postseason, plus a deep-run term for clubs likely to be there anyway
-(among playoff clubs, each extra win of quality measurably raises pennant odds, so
-a 95%-to-make-it club still has a reason to add talent).
+"October gain per win" has two parts:
 
-A club five games out with ten to play gets almost nothing from one more win; a
-club tied for the last spot in August gets about three times the average. Future
-seasons use the same idea with the club's edge fading toward average each year.
+  1. How much one more win raises my odds of REACHING the postseason. This comes from
+     the playoff-odds formula in odds.py: one formula for every date and every format,
+     fed by the standings that morning (standings.py) and the club's last two seasons.
+     In the offseason it is the same formula on Opening-Day morning. For later seasons
+     the club's edge fades toward average (it keeps about two-thirds of it each year).
 
-Everything here is computed from standings on or before the date.
+  2. A deep-run term: among clubs that reach the postseason, each extra win of quality
+     measurably raises the odds of a pennant, so a club that is 95% to make it still has
+     a reason to add talent. Without this term such a club would get the same multiplier
+     as a club that is out of the race (the numbers are beside DEEP_RUN below).
+
+A club five games out with ten to play gets almost nothing from one more win; a club
+level with the last spot at the trade deadline gets about three times the average.
+
+Everything here is computed from standings on or before the date and from seasons that
+were already over. The postseason format is a rule that was public beforehand.
 """
 from __future__ import annotations
 
@@ -26,15 +35,26 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from . import seasons, sources, standings
+from . import odds, seasons, standings
 
 PLAYOFF_SHARE_OF_WIN_VALUE = 0.5     # design choice, see module docstring
 MULT_FLOOR, MULT_CEIL = 0.5, 2.5
 HORIZON = 9
-
-
-def _sig(x):
-    return 1.0 / (1.0 + np.exp(-x))
+# Keep the deep-run term (part 2 above)? Yes. Checked with the new odds formula on every club and
+# every morning of the normal seasons 1969-2020 (247,200 club-dates):
+#   clubs at 95% or better to make it, WITHOUT the term: median multiplier 0.56 (middle 90% of them
+#   0.50 to 0.90; one in nine exactly on the 0.5 floor). Clubs at 5% or worse: median 0.53. At the
+#   trade deadline (55-63 games left) the two groups are at 0.61 and 0.53. So on playoff odds alone
+#   a club that has all but clinched is valued like a club that is out of the race, and the grade
+#   would lean toward telling it to sell at the deadline.
+#   WITH the term the 95% clubs are at 1.79 at the deadline (middle 90%: 1.56 to 2.39) and 2.22 over
+#   the whole season; clubs at 5% or worse do not move (0.53); clubs at 40-60% with 40-70 games
+#   left go from 1.95 to 2.30.
+# The slope behind the term is 0.090 per win on the pennant-odds logit (standard error 0.025, from
+# 322 playoff clubs), so it is a real effect but not a sharply measured one, and the weight of one
+# half on it is a design choice. Set DEEP_RUN = False to see the grades without it.
+DEEP_RUN = True
+MAX_RATE_PER_ROS_WIN = 4.0           # cap on the deep-run term late in a season, so September deals do not explode
 
 
 @dataclass
@@ -52,6 +72,11 @@ class Club:
     mult: list = field(default_factory=list)       # win-value multiplier by season offset
     payroll: tuple | None = None          # (rank, clubs, dollars) for the most recent season with salary data
     odd_season: bool = False
+    # how much one more win moves the odds of REACHING the postseason, as a multiple of the average
+    # club-season (1.0), by season offset. This is the playoff-odds formula's own number, before the
+    # deep-run term and before the 0.5-2.5 limits; the multiplier is built from it.
+    lev: list = field(default_factory=list)
+    pre_season: float = 0.0               # E: expected wins above .500 going into the season, from the last two seasons
 
     def multiplier(self, k: int, neutral: bool = False) -> float:
         if neutral:
@@ -59,53 +84,47 @@ class Club:
         return self.mult[min(k, len(self.mult) - 1)]
 
 
-def _wd(line: dict | None) -> float:
+def _record(line: dict | None) -> tuple:
+    """(wins above .500 per 162 games, decisions) of a completed season; nan when there is none."""
     if not line or (line["w"] + line["l"]) == 0:
-        return 0.0
-    return (line["w"] / (line["w"] + line["l"]) - 0.5) * 162.0
+        return float("nan"), float("nan")
+    return float(odds.win_diff(line["w"], line["l"])), float(line["w"] + line["l"])
 
 
-def _base_logit(consts: dict, season: int) -> float:
-    share = {str(k): v for k, v in consts["playoff_share_by_year"].items()}
-    year = min(max(season, 1969), 2021)
-    while str(year) not in share and year > 1969:   # odd seasons were left out of the fit: use the season before
-        year -= 1
-    p = share[str(year)]
-    return float(np.log(p / (1 - p)))
+def _mult(october_ratio: float) -> float:
+    s = PLAYOFF_SHARE_OF_WIN_VALUE
+    return float(np.clip((1 - s) + s * october_ratio, MULT_FLOOR, MULT_CEIL))
+
+
+def _october_ratio(gain: float, p: float, share: float, sched: int, c: dict, rate: float = 1.0) -> tuple:
+    """(playoff leverage, October gain per win relative to the average club).
+
+    gain   how much one more win adds to my odds of reaching the postseason
+    p      my odds of reaching it
+    rate   in season only: a win added over the rest of the season takes a player of
+           1 / (share of the season left) wins of full-season quality, and quality is what
+           the deep-run term is measured in
+    The average club is the league-average club-season on Opening Day under the same format."""
+    avg_gain, avg_p = _average_club(share, sched, tuple(sorted(c.items())))
+    lev = gain / avg_gain
+    if not DEEP_RUN:
+        return lev, lev
+    kappa = c["kappa"]
+    return lev, (gain + kappa * p * rate) / (avg_gain + kappa * avg_p)
 
 
 @functools.lru_cache(maxsize=None)
-def _season_mean_leverage(season: int, consts_key: str) -> float:
-    """The average club's playoff-odds gain per win going into `season` (the yardstick)."""
-    import json
-    consts = json.loads(consts_key)
-    S = standings.table()
-    t = sources.teams()
-    prev_map = standings.franchise_prev()
-    o = consts["odds_off"]
-    levs = []
-    for r in t[t.year == min(season, 2021)].itertuples(index=False):
-        p1 = prev_map.get((r.year, r.team))
-        l1 = S.last_season(p1, r.year - 1) if p1 else None
-        p2 = prev_map.get((r.year - 1, p1)) if p1 else None
-        l2 = S.last_season(p2, r.year - 2) if p2 else None
-        e = o["beta1"] * _wd(l1) + o["beta2"] * _wd(l2)
-        p = _sig(_base_logit(consts, season) + o["a"] + o["b"] * e)
-        levs.append(o["b"] * p * (1 - p) + o["kappa"] * p)
-    return float(np.mean(levs)) if levs else 0.025
-
-
-def _mult(lev_ratio: float) -> float:
-    s = PLAYOFF_SHARE_OF_WIN_VALUE
-    return float(np.clip((1 - s) + s * lev_ratio, MULT_FLOOR, MULT_CEIL))
+def _average_club(share: float, sched: int, c_items: tuple) -> tuple:
+    """(gain per win, playoff odds) of the league-average club-season on Opening Day under a
+    format. Worked out once per format and kept, because every club of that season shares it."""
+    c = dict(c_items)
+    return odds.lev_average(share, c, sched), odds.p_average(share, c, sched)
 
 
 def club(team: str, date: pd.Timestamp, consts: dict) -> Club:
-    import json
-    key = json.dumps({"odds_off": consts["odds_off"], "playoff_share_by_year": consts["playoff_share_by_year"]}, sort_keys=True)
+    c = consts["odds"]
     S = standings.table()
     sp = seasons.locate(date)
-    o = consts["odds_off"]
     prev_map = standings.franchise_prev()
 
     # the two most recent completed seasons, following the franchise through moves
@@ -114,42 +133,51 @@ def club(team: str, date: pd.Timestamp, consts: dict) -> Club:
     code2 = prev_map.get((sp.last_season, code1)) if code1 else None
     prev = S.last_season(code2, sp.last_season - 1) if code2 else None
 
-    mean_lev = _season_mean_leverage(sp.season, key)
-    base = _base_logit(consts, sp.season)
-    sit = None
-    exp_wd, odds, mult = [], [], []
-
-    if sp.in_season:
-        sit = S.situation(team, date)
-    if sp.in_season and sit is not None:
-        a, b, c, d1, d2 = (consts["odds_in"][k] for k in "abcde")
-        g = sit.w + sit.l
-        lg = a + b * sit.margin / np.sqrt(sit.games_left + 1.0) + c * (sit.pct - 0.5) * np.sqrt(sit.games_left) \
-            + d1 * (sit.n_wc > 0) + d2 * (sit.n_wc > 1)
-        p0 = float(_sig(lg))
-        # a rest-of-season win from a player is 1/(share of season left) wins of full-season quality,
-        # which is what the deep-run term is measured in (capped so September deals do not explode)
-        rate_per_ros_win = min(1.0 / max(1.0 - sp.frac_played, 1e-6), 4.0)
-        lev0 = b / np.sqrt(sit.games_left + 1.0) * p0 * (1 - p0) + o["kappa"] * p0 * rate_per_ros_win
-        odds.append(p0)
-        mult.append(_mult(lev0 / mean_lev))
-        # this season so far stands in for "last season", shrunk for the games not yet played
-        pace = (sit.pct - 0.5) * 162.0 * (g / (g + 25.0)) if g else 0.0
-        exp_wd.append(pace)
-        e_next = o["beta1"] * pace + o["beta2"] * _wd(last)
-        future_from = 1
+    # E: what the club was expected to be going into the season, from those two records.
+    # A club with no last season is a brand-new club (it gets the expansion-club expectation) only
+    # if it really is about to play: it has a season this year or next. A name that never appears
+    # among the major-league clubs (the transaction file has a few minor-league and foreign clubs)
+    # is treated as an average club instead: nothing is known about it.
+    if last is None and (sp.season, team) not in S.final and (sp.season + 1, team) not in S.final:
+        E = 0.0
     else:
-        e_next = o["beta1"] * _wd(last) + o["beta2"] * _wd(prev)
-        future_from = 0
+        E = float(odds.expected_edge(*_record(last), *_record(prev), c))
+    # the format a club planned on for this season and the ones after it
+    plan = standings.planning_format(sp.season)
+    full = standings.FULL_SCHEDULE
 
-    e = e_next
-    for k in range(future_from, HORIZON):
-        p = float(_sig(base + o["a"] + o["b"] * e))
-        lev = o["b"] * p * (1 - p) + o["kappa"] * p
-        exp_wd.append(float(e))
-        odds.append(p)
-        mult.append(_mult(lev / mean_lev))
-        e *= o["fade"]
+    sit = S.situation(team, date) if sp.in_season else None
+    exp_wd, p_by, lev_by, mult = [], [], [], []
+    if sit is not None:
+        # this season: the standings this morning
+        T = float(odds.talent_edge(sit.w, sit.l, E, c))
+        if sit.clinched:                    # 1981 only: a first-half winner is already in
+            p0, gain0 = 1.0, 0.0
+        else:
+            sched = max(sit.sched, 1)
+            p0 = float(odds.p_inseason(sit.margin, sit.games_left, T, sit.share, sched, c))
+            gain0 = float(odds.lev_inseason(sit.margin, sit.games_left, T, sit.share, sched, c))
+        # the yardstick is the average club-season under this season's format and schedule
+        yard_sched = full if sit.year in standings.SCHEDULE_ASSUMED else sit.sched
+        rate = min(1.0 / max(1.0 - sp.frac_played, 1e-6), MAX_RATE_PER_ROS_WIN)
+        lev0, oct0 = _october_ratio(gain0, p0, sit.share, yard_sched, c, rate)
+        exp_wd.append(162.0 * T)
+        p_by.append(p0)
+        lev_by.append(lev0)
+        mult.append(_mult(oct0))
+        edge, first_future = 162.0 * T, 1   # later seasons start from this season's edge
+    else:
+        edge, first_future = E, 0
+
+    # seasons not yet started: the Opening-Day formula, with the edge fading by phi a year
+    for k in range(first_future, HORIZON):
+        p = odds.p_future(edge, k, plan.share, c, full)
+        gain = odds.lev_future(edge, k, plan.share, c, full)
+        lev, oct_ = _october_ratio(gain, p, plan.share, full, c)
+        exp_wd.append(float(odds.future_edge(edge, k, c)))
+        p_by.append(p)
+        lev_by.append(lev)
+        mult.append(_mult(oct_))
 
     pay = None
     ranks = standings.payroll_ranks()
@@ -161,12 +189,12 @@ def club(team: str, date: pd.Timestamp, consts: dict) -> Club:
             pay = ranks[(y, code)] + (y,)
             break
     return Club(team=team, date=date, season=sp.season, in_season=bool(sp.in_season and sit is not None), sit=sit,
-                last=last, prev=prev, odds_now=odds[0], exp_wd=exp_wd, odds=odds, mult=mult, payroll=pay,
-                odd_season=bool(sit.odd) if sit is not None else False)
+                last=last, prev=prev, odds_now=p_by[0], exp_wd=exp_wd, odds=p_by, mult=mult, payroll=pay,
+                odd_season=bool(sit.odd) if sit is not None else False, lev=lev_by, pre_season=E)
 
 
 def average_club(season: int, consts: dict) -> Club:
     """A perfectly average club (every multiplier 1.0): the 'my record does not matter' baseline."""
     return Club(team="AVG", date=pd.Timestamp(year=season, month=1, day=1), season=season, in_season=False,
                 sit=None, last=None, prev=None, odds_now=float("nan"), exp_wd=[0.0] * HORIZON,
-                odds=[float("nan")] * HORIZON, mult=[1.0] * HORIZON)
+                odds=[float("nan")] * HORIZON, mult=[1.0] * HORIZON, lev=[1.0] * HORIZON)

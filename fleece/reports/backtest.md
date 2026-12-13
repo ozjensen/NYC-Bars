@@ -6,50 +6,50 @@
 
 ## Trades (each trade scored from both clubs' chairs)
 
-2,545 decisions. Correlation between process grade and real result: 0.19 (rank correlation 0.13).
+1,412 decisions. Correlation between process grade and real result: 0.21 (rank correlation 0.18).
 
 | Process verdict | Decisions | Avg process grade (wins) | Avg real result (wins) | Worked | Burned |
 |---|---:|---:|---:|---:|---:|
-| Do it | 660 | +2.48 | +1.15 | 50% | 38% |
-| Lean yes | 635 | +0.88 | -0.09 | 38% | 44% |
-| Lean no | 622 | -0.87 | +0.09 | 45% | 37% |
-| Walk away | 628 | -2.56 | -1.35 | 37% | 50% |
+| Do it | 398 | +2.88 | +1.72 | 56% | 35% |
+| Lean yes | 319 | +1.17 | -0.31 | 41% | 48% |
+| Lean no | 329 | -1.14 | +0.16 | 49% | 40% |
+| Walk away | 366 | -3.04 | -1.93 | 35% | 57% |
 
-Following the grader (yes on the top two verdicts, no on the bottom two): the deals it said yes to returned +0.54 wins on average; the ones it said no to returned -0.63.
+Following the grader (yes on the top two verdicts, no on the bottom two): the deals it said yes to returned +0.82 wins on average; the ones it said no to returned -0.94.
 
 | Era | Decisions | Correlation | 'Do it' avg result | 'Walk away' avg result |
 |---|---:|---:|---:|---:|
-| 1969-76 (reserve clause) | 745 | 0.15 | +0.81 | -1.19 |
-| 1977-85 | 209 | 0.09 | +0.19 | -0.73 |
-| 1986-95 | 394 | 0.21 | +0.92 | -1.01 |
-| 1996-2005 | 550 | 0.26 | +1.47 | -1.54 |
-| 2006-20 | 647 | 0.25 | +1.65 | -1.70 |
+| 1969-76 (reserve clause) | 423 | 0.16 | +1.51 | -2.10 |
+| 1977-85 | 86 | 0.04 | +0.00 | -0.63 |
+| 1986-95 | 216 | 0.29 | +1.93 | -1.76 |
+| 1996-2005 | 296 | 0.27 | +1.72 | -1.69 |
+| 2006-20 | 391 | 0.29 | +2.20 | -2.33 |
 
 ## Free-agent signings
 
-748 decisions. Correlation between process grade and real result: 0.35 (rank correlation 0.26).
+702 decisions. Correlation between process grade and real result: 0.35 (rank correlation 0.26).
 
 | Process verdict | Decisions | Avg process grade (wins) | Avg real result (wins) | Worked | Burned |
 |---|---:|---:|---:|---:|---:|
-| Do it | 150 | +2.30 | +2.30 | 64% | 25% |
-| Lean yes | 169 | +0.53 | +0.67 | 53% | 31% |
-| Lean no | 237 | -0.58 | +0.12 | 36% | 50% |
-| Walk away | 192 | -2.31 | -0.46 | 31% | 53% |
+| Do it | 142 | +2.28 | +2.40 | 65% | 23% |
+| Lean yes | 159 | +0.49 | +0.84 | 55% | 30% |
+| Lean no | 214 | -0.56 | +0.29 | 37% | 48% |
+| Walk away | 187 | -2.23 | -0.39 | 33% | 53% |
 
 | Era | Decisions | Correlation | 'Do it' avg result | 'Walk away' avg result |
 |---|---:|---:|---:|---:|
-| 1986-95 | 228 | 0.44 | +2.69 | -0.54 |
-| 1996-2005 | 246 | 0.35 | +2.34 | -0.58 |
-| 2006-20 | 271 | 0.21 | +1.80 | -0.26 |
+| 1986-95 | 214 | 0.47 | +2.94 | -0.62 |
+| 1996-2005 | 224 | 0.30 | +2.44 | -0.17 |
+| 2006-20 | 261 | 0.24 | +1.82 | -0.40 |
 
 ## Rule 5 picks
 
-642 decisions. Correlation between process grade and real result: 0.06 (rank correlation -0.08).
+642 decisions. Correlation between process grade and real result: 0.07 (rank correlation -0.08).
 
 | Process verdict | Decisions | Avg process grade (wins) | Avg real result (wins) | Worked | Burned |
 |---|---:|---:|---:|---:|---:|
-| Do it | 267 | +0.56 | +0.42 | 24% | 37% |
-| Lean yes | 375 | +0.22 | +0.24 | 27% | 27% |
+| Do it | 272 | +0.56 | +0.40 | 25% | 36% |
+| Lean yes | 370 | +0.22 | +0.26 | 27% | 28% |
 | Lean no | 0 | | | | |
 | Walk away | 0 | | | | |
 
@@ -59,10 +59,10 @@ How often each tag comes up among qualifying decisions (washes left out):
 
 | | Trades | Signings | Rule 5 |
 |---|---:|---:|---:|
-| Good call that worked | 26% | 29% | 45% |
-| Good call, bad beat | 24% | 14% | 55% |
-| Bad call that got away with it | 24% | 23% | 0% |
-| Bad call that burned | 25% | 34% | 0% |
+| Good call that worked | 28% | 30% | 45% |
+| Good call, bad beat | 23% | 13% | 55% |
+| Bad call that got away with it | 23% | 23% | 0% |
+| Bad call that burned | 27% | 33% | 0% |
 
 ## Which factor decides
 
@@ -70,12 +70,12 @@ Share of qualifying decisions where each factor is the key factor:
 
 | Factor | Trades | Signings | Rule 5 |
 |---|---:|---:|---:|
-| the price | 39% | 39% |  |
-| age | 30% | 10% | 18% |
-| years of control | 8% |  |  |
+| the price | 52% | 39% |  |
+| age | 23% | 10% | 18% |
+| years of control | 10% |  |  |
 | contract length |  | 25% |  |
-| risk | 22% | 19% | 67% |
-| the club's record | 1% | 8% | 5% |
+| risk | 14% | 18% | 70% |
+| the club's record | 1% | 8% | 3% |
 | the roster spot |  |  | 9% |
 
 ## Honest limits

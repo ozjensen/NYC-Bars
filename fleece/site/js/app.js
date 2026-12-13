@@ -248,7 +248,9 @@ async function boot() {
   S.count = index.days;
   S.today = core.easternDate(new Date(), S.cfg.timezone);
   S.liveDay = S.cfg.launch_date ? core.daysBetween(S.cfg.launch_date, S.today) + 1 : 1;
-  const asked = Number(new URLSearchParams(location.search).get('day'));
+  // ?day=12 (or #day-12, for hosts that drop the part after the question mark) plays a set as practice
+  const hashDay = (location.hash.match(/^#day-(\d+)$/) || [])[1];
+  const asked = Number(new URLSearchParams(location.search).get('day') || hashDay);
   if (asked >= 1 && asked <= S.count) S.dayNo = asked;
   else if (S.liveDay < 1) {
     setHeader();

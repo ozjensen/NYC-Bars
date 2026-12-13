@@ -1,0 +1,822 @@
+/* FLEECED · the "Cardboard" look
+   ---------------------------------------------------------------------------------------------
+   The back of a 1960s-70s baseball card: grey-brown chipboard, two spot inks, condensed gothic
+   type, ruled stat blocks. Every scouting card in the game is a card back with the name torn
+   off; the reveal is the moment the name gets printed on.
+
+   How the two inks are used (keep to this and new screens will look right):
+     NAVY (key ink)  everything that is on the record: words, numbers, rules, solid bands.
+     PINK (spot ink) what the game adds on top of the record: where to look (the WAR column),
+                     what is yours (your club, your call) and what gets revealed (names, verdict).
+                     Pink is never used for small type on the board: it is a flood, a tint or
+                     type knocked into navy.
+   Green / yellow / orange / red appear only as grades (pips, squares, the grade stamp) and always
+   carry a scorebook diamond or a numeral as well, so nothing depends on colour alone.
+
+   Loaded after base.css (structure). Sections, in order:
+     1 fonts · 2 tokens · 3 page and stock · 4 small shared pieces · 5 header · 6 question head
+     7 club slip · 8 the ask · 9 piles and cards · 10 stat table · 11 contract / rule slip
+     12 answer bar · 13 buttons · 14 reveal: grade · 15 reveal: what happened · 16 end screen
+     17 intro and notices · 18 dialog · 19 footer · 20 focus · 21 motion · 22 wider screens     */
+
+
+/* ============================================================================ 1 · FONTS
+   Self-hosted, SIL Open Font License (texts sit beside the files in fonts/cardboard/).
+   League Gothic: a revival of Alternate Gothic No. 1, the condensed gothic of mid-century job
+   printing. It is a variable font with a width axis (font-stretch 75%-100%).
+   Public Sans: a Franklin Gothic descendant whose numerals are tabular in every weight.      */
+
+@font-face {
+  font-family: "League Gothic";
+  src: url("../fonts/cardboard/league-gothic-latin.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-stretch: 75% 100%; font-display: swap;
+}
+@font-face {
+  font-family: "Public Sans";
+  src: url("../fonts/cardboard/public-sans-latin.woff2") format("woff2");
+  font-weight: 100 900; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Public Sans";
+  src: url("../fonts/cardboard/public-sans-italic-latin.woff2") format("woff2");
+  font-weight: 100 900; font-style: italic; font-display: swap;
+}
+
+
+/* ============================================================================ 2 · TOKENS */
+
+:root {
+  /* Stock */
+  --board: #c9bfa9;          /* the grey-brown chipboard the page is cut from */
+  --board-dim: #b9ae97;      /* the same board in shade: stubs that were not chosen */
+  --face: #e7e0cf;           /* the lighter printing face of a card */
+
+  /* Inks */
+  --navy: #1a2142;           /* key ink */
+  --navy-soft: #363d5f;      /* key ink for second-rank text; still passes 4.5:1 on board and face */
+  --rule: rgba(26, 33, 66, .34);   /* hairline rules inside tables and lists */
+  --hatch: repeating-linear-gradient(135deg, rgba(26, 33, 66, .17) 0 1px, transparent 0 7px);   /* "nothing here" */
+  --pink: #f0819a;           /* spot ink at full strength */
+  --pink-tint: #ecc5c0;      /* spot ink screened to about a third on the card face */
+
+  /* Grades. Recognisably the four emoji squares, pulled toward printing inks. */
+  --green: #45a06a;
+  --yellow: #e9bd38;
+  --orange: #e58a35;
+  --red: #dc5a44;
+
+  /* Type */
+  --display: "League Gothic", "Oswald", "Arial Narrow", "Helvetica Neue Condensed", "Roboto Condensed", Impact, sans-serif;
+  --text: "Public Sans", "Libre Franklin", "Franklin Gothic Medium", "Helvetica Neue", Arial, sans-serif;
+  --t-label: .75rem;         /* 12px: the smallest label */
+  --t-body: .9375rem;        /* 15px: the smallest running text */
+  --t-table: 1rem;           /* 16px: stat-table figures */
+  --misprint: .04em .03em 0 var(--pink);     /* second plate slightly off register (display type only) */
+
+  /* Spacing */
+  --gutter: max(1rem, env(safe-area-inset-left));   /* matches the side padding base.css gives the column */
+  --pad: .7rem;              /* inside padding of cards and slips */
+  --column: 34rem;           /* width of the page column (widened in section 22) */
+
+  /* Textures and marks. All small SVGs carried in this file (the site allows no outside images).
+     Colours inside them are written out, so if --face changes, change it in --edge-torn too. */
+
+  /* Chipboard: fine speckle (an SVG noise filter) plus a scatter of dark and pale fibres. */
+  --tx-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .16 0 0 0 0 .1 0 0 0 .9 -.36'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23n)'/%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%234d4433' stroke-opacity='.26' stroke-width='.7' d='M59 261q-1.1 1.6 -1.0 4.1M94 50q1.3 0.7 2.7 1.3M42 378q0.9 1.3 2.1 2.1M46 345q2.4 2.0 3.5 3.0M39 33q-1.8 0.0 -4.9 1.9M52 218q-1.0 1.1 -2.9 0.8M75 164q-0.8 1.6 -3.7 1.3M185 35q0.9 1.1 3.6 1.6M274 329q1.4 2.5 0.6 4.3M293 165q1.1 1.1 1.6 2.4M344 8q1.7 2.3 2.1 5.2M142 361q2.3 0.6 3.5 1.0M139 38q1.9 1.7 1.5 2.4M261 197q1.1 2.0 3.6 4.2M238 388q2.0 0.5 4.8 2.2M15 268q2.4 1.7 5.1 2.3M359 318q2.1 0.9 3.3 4.0M109 342q-1.8 1.4 -2.3 1.1M402 186q0.0 3.6 -1.3 5.2M189 30q-1.6 2.6 -3.9 4.6M122 207q-1.7 0.1 -2.1 1.8M144 388q-0.5 2.9 -1.1 4.8M10 94q0.0 0.9 -1.2 2.4M40 91q1.7 2.3 1.9 4.2M379 342q-1.4 1.9 -2.7 5.6M196 155q-1.5 -0.0 -3.1 0.2M235 385q1.2 2.3 2.6 2.4M190 135q-0.6 2.4 -2.0 3.6M403 248q-1.3 2.7 -2.1 5.2M118 390q-0.3 0.6 -0.8 2.5M160 332q2.7 3.1 3.2 4.6M250 400q-1.3 2.3 -1.8 3.9M131 82q-0.9 1.1 -2.5 3.1M218 259q1.7 0.3 3.8 1.8M93 70q-1.9 1.1 -5.9 0.8M116 390q0.6 1.2 1.0 2.6M206 390q2.2 2.6 2.8 4.5M402 316q1.7 -0.3 4.1 1.2M161 63q1.5 1.9 2.4 1.5M385 247q-1.1 0.4 -4.5 0.2M130 275q2.9 1.0 3.7 3.2M39 42q0.6 2.1 0.1 3.3M233 188q1.2 2.8 0.1 4.3M277 317q-2.4 0.2 -2.7 1.8'/%3E%3Cpath stroke='%23f6f2e9' stroke-opacity='.36' stroke-width='.7' d='M171 33q2.3 2.6 3.1 5.8M190 58q0.4 -0.0 2.4 1.7M389 65q0.7 1.9 0.8 3.1M313 150q1.8 1.2 4.3 1.0M172 170q1.0 3.9 3.0 6.2M95 121q2.6 1.5 4.1 5.3M285 209q-1.6 1.4 -2.5 4.3M90 135q-1.4 2.4 -3.4 4.1M100 54q2.0 0.5 3.1 0.9M50 171q-2.5 1.1 -4.6 1.2M277 390q1.8 2.5 2.5 2.6M408 147q0.2 0.8 -1.7 3.6M316 220q-2.5 2.1 -3.0 3.7M167 401q0.7 2.3 2.4 5.5M236 27q0.5 2.6 1.8 3.3M74 23q1.8 1.6 4.2 2.5M354 254q-1.2 1.2 -3.0 1.7M276 333q-0.2 1.8 -0.2 4.5M111 234q-0.7 1.5 -2.8 0.7M314 277q-2.0 0.3 -5.2 1.2M254 348q1.6 1.6 3.1 3.2M152 149q0.5 2.6 -0.6 4.3M208 231q2.9 3.8 3.5 5.5M206 202q-2.7 0.2 -3.1 0.4M404 41q-0.9 2.6 -3.7 5.4M64 228q-1.8 0.4 -4.4 0.3M394 238q-0.7 2.5 -0.7 6.5M132 250q2.1 1.4 4.4 2.3M294 223q0.7 1.6 2.3 1.8M47 94q1.8 0.8 5.3 1.3'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* Solid ink never lays down perfectly flat: pale specks to lay over navy floods. */
+  --tx-mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .91 0 0 0 0 .88 0 0 0 0 .81 0 0 0 .8 -.37'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* A mask that eats small holes into rubber-stamp impressions. */
+  --tx-wear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.5' numOctaves='3' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -5.5 4.5'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* The ragged top of a card whose name strip has been torn away: a pale fibre lip over the face. */
+  --edge-torn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='12' viewBox='0 0 240 12' preserveAspectRatio='none'%3E%3Cpath fill='%23f6f2e9' d='M0 12L0 3.5L5.6 3.9L9.3 2L14.6 5.7L21.4 5L25.5 3.4L29.1 8.1L35.7 8.3L41.2 7.7L45.4 5L49.3 5.1L54.1 1.9L57.2 5.1L63.7 5.2L67 1.4L71.9 8.4L75.9 3.1L80.6 1.4L83.8 1.1L87.1 1.9L93.6 4.2L101.1 3L107.9 6L115.1 5.1L122.4 4.2L127 3.8L134 5.3L139.9 2.1L146.4 2.3L153.6 3.7L161.1 1.4L165.5 5.8L172.7 4.8L179.9 3.2L186.6 5L190.5 3L193.9 5.9L200.8 1.1L208.7 4.2L215.8 5.2L222.3 4L228.3 2.8L236 2.8L240 3.5L240 12Z'/%3E%3Cpath fill='%23e7e0cf' d='M0 12L0 6.75L5 5.2L10.2 7.7L13.5 8.1L17.7 7.5L21.4 4.7L25.3 11.4L29.1 6.2L34.4 5.5L40.1 7.8L46.5 7.9L53.1 9.8L58.3 7.1L62.6 9L67.5 7.4L71.2 6.4L76 6.6L78.6 8.1L85.4 8.1L91.6 7L96.7 7.7L100.1 8.1L104.8 8.1L111 6.1L116.6 8.1L121.2 4.7L127 5.5L132.7 7.4L139.3 10.6L145.9 7.1L149.1 5.2L155.1 7.7L161.5 10.1L165.9 11.5L171.7 7.7L175.4 9L179.7 7.2L185.9 9.8L192.8 4.9L196.5 7.7L200.5 7.3L205.6 6.7L209.7 5.7L216.4 4.6L220.3 8.6L226.7 8L232 5.9L238.2 5.5L240 6.75L240 12Z'/%3E%3C/svg%3E");
+
+  /* Marks, used as masks so they take the colour of whatever they sit on.
+     Chevrons say how strongly yes (up) or no (down) a call is. */
+  --mk-up2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.6' d='M2 8.5l8-6 8 6M2 14.5l8-6 8 6'/%3E%3C/svg%3E");
+  --mk-up1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.6' d='M2 11.5l8-6 8 6'/%3E%3C/svg%3E");
+  --mk-down1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.6' d='M2 4.5l8 6 8-6'/%3E%3C/svg%3E");
+  --mk-down2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.6' d='M2 1.5l8 6 8-6M2 7.5l8 6 8-6'/%3E%3C/svg%3E");
+  --mk-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='3' d='M2 8.5l4 4 8-9.5'/%3E%3C/svg%3E");
+  --mk-cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='3' d='M3 3l10 10M13 3L3 13'/%3E%3C/svg%3E");
+  /* Scorebook diamonds, one per grade: filled (green), half (yellow), hollow (orange), crossed out (red). */
+  --mk-d-full: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1l7 7-7 7-7-7z'/%3E%3C/svg%3E");
+  --mk-d-half: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.8' d='M8 2.3L13.7 8 8 13.7 2.3 8z'/%3E%3Cpath d='M1 8h14l-7 7z'/%3E%3C/svg%3E");
+  --mk-d-hollow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.8' d='M8 2.3L13.7 8 8 13.7 2.3 8z'/%3E%3C/svg%3E");
+  --mk-d-out: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.4' d='M3 3l10 10M13 3L3 13'/%3E%3C/svg%3E");
+}
+
+
+/* ============================================================================ 3 · PAGE AND STOCK */
+
+html { background: var(--board); }
+body {
+  background: var(--tx-grain) var(--board);
+  color: var(--navy);
+  font: 400 1rem/1.45 var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+.top, #app, .credits { max-width: var(--column); }
+::selection { background: var(--pink); color: var(--navy); }
+.loading { padding: 3rem 0; text-align: center; font: 400 1.5rem/1 var(--display); letter-spacing: .06em; text-transform: uppercase; }
+
+
+/* ============================================================================ 4 · SMALL SHARED PIECES */
+
+/* Eyebrows are printed as solid tabs: condensed capitals knocked out of a navy block. */
+.eyebrow {
+  align-self: flex-start;
+  padding: .3rem .6rem .22rem;
+  background: var(--navy);
+  color: var(--face);
+  font: 400 1.0625rem/1 var(--display);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+/* Grade colours, shared by pips, squares, the grade stamp and the recap list. */
+.pip-green, .sq-green, .grade-green { --grade: var(--green); --mark: var(--mk-d-full); }
+.pip-yellow, .sq-yellow, .grade-yellow { --grade: var(--yellow); --mark: var(--mk-d-half); }
+.pip-orange, .sq-orange, .grade-orange { --grade: var(--orange); --mark: var(--mk-d-hollow); }
+.pip-red, .sq-red, .grade-red { --grade: var(--red); --mark: var(--mk-d-out); }
+
+
+/* ============================================================================ 5 · HEADER
+   Wordmark at left, the set number where a card number would sit, rules underneath. */
+
+.top {
+  position: relative;
+  gap: .5rem;
+  padding-block: .45rem .35rem;
+  border-bottom: 3px solid var(--navy);
+}
+.top::after {            /* the thin rule under the thick one */
+  content: ""; position: absolute; inset: auto 0 -6px 0; border-bottom: 1px solid var(--navy);
+}
+.wordmark {
+  padding-block: .2rem .1rem;
+  color: var(--navy);
+  font: 400 2.6rem/1 var(--display);
+  letter-spacing: .03em;
+  text-decoration: none;
+  text-shadow: var(--misprint);
+}
+.top-meta { gap: .3rem; flex-wrap: wrap; justify-content: flex-end; font: 400 1rem/1 var(--display); letter-spacing: .06em; text-transform: uppercase; }
+#day-no:not(:empty) { padding: .28rem .45rem .2rem; background: var(--navy); color: var(--face); }
+#streak:not(:empty) { padding: .28rem .45rem .2rem; background: var(--pink); color: var(--navy); }
+.top-about, .linklike {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--navy);
+  font: 700 var(--t-label)/1.2 var(--text);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: .25em;
+}
+
+
+/* ============================================================================ 6 · QUESTION HEAD
+   Card number, kind of decision, and a ten-inning line score that fills in as the day goes. */
+
+.q-head { gap: .55rem .7rem; padding-top: .55rem; }
+.q-count {
+  padding: .32rem .5rem .22rem;
+  background: var(--navy);
+  color: var(--face);
+  font: 400 1.35rem/1 var(--display);
+  letter-spacing: .04em;
+}
+.q-kind { font: 400 1.6rem/1 var(--display); letter-spacing: .04em; text-transform: uppercase; padding-top: .1rem; }
+
+.pips {
+  flex: 1 0 100%;
+  display: grid; grid-template-columns: repeat(10, 1fr); gap: 0;
+  margin: 0;
+  border: 1.5px solid var(--navy);
+  background: var(--face);
+  counter-reset: inning;
+}
+.pip {
+  position: relative;
+  width: auto; height: 1.55rem;
+  display: grid; place-items: center;
+  counter-increment: inning;
+}
+.pip + .pip { border-left: 1px solid var(--navy); }
+.pip::before {           /* inning number, shown until the question is graded */
+  content: counter(inning);
+  color: var(--navy-soft);
+  font: 400 1rem/1 var(--display);
+  padding-top: .1rem;
+}
+.pip-now { background: var(--navy); }
+.pip-now::before { color: var(--face); }
+/* A graded inning: the grade colour with its diamond overprinted. (Any "pip-" class other than
+   pip-now is a grade.) */
+.pip[class*="pip-"]:not(.pip-now) { background: var(--grade); }
+.pip[class*="pip-"]:not(.pip-now)::before {
+  content: ""; width: .8rem; height: .8rem; padding: 0;
+  background: var(--navy);
+  -webkit-mask: var(--mark) center / contain no-repeat; mask: var(--mark) center / contain no-repeat;
+}
+
+
+/* ============================================================================ 7 · CLUB SLIP
+   A standings slip: the record big in a pink box, the situation beside it, and in the band a
+   row of boxes, one per club in the division, with yours filled. */
+
+.club {
+  position: relative;
+  display: grid; grid-template-columns: auto 1fr; column-gap: .8rem; align-items: start;
+  padding-bottom: .55rem;
+  background: var(--tx-grain) var(--face);
+}
+.club > .eyebrow { grid-column: 1 / -1; align-self: stretch; justify-self: stretch; margin-bottom: 0; }
+.club-record {
+  grid-column: 1; grid-row: 2 / span 2;
+  flex-direction: column; align-items: center; gap: .2rem;
+  align-self: stretch; justify-content: center;
+  margin-bottom: -.55rem;                 /* run the pink box to the bottom edge of the slip */
+  padding: .5rem .7rem .35rem;
+  background: var(--pink);
+}
+.club-when { font: 700 var(--t-label)/1 var(--text); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.club-wl { display: flex; align-items: flex-start; gap: .12em; font: 400 3rem/.85 var(--display); letter-spacing: .01em; }
+.wl-w, .wl-l { display: flex; flex-direction: column; align-items: center; }
+.wl-w::after, .wl-l::after { font: 700 var(--t-label)/1 var(--text); letter-spacing: .1em; padding-top: .15rem; }
+.wl-w::after { content: "W"; }
+.wl-l::after { content: "L"; }
+.club-detail { grid-column: 2; padding: .55rem var(--pad) 0 0; font-size: var(--t-body); font-weight: 600; line-height: 1.35; }
+.club-payroll { grid-column: 2; padding: .25rem var(--pad) 0 0; font-size: var(--t-body); color: var(--navy-soft); }
+.club > .club-detail:nth-child(2) { grid-column: 1 / -1; padding-inline: var(--pad); }   /* no record on file: one plain line */
+
+/* Standings boxes. --of and --place come from the data attributes on the panel. */
+.club[data-of="4"] { --of: 4; } .club[data-of="5"] { --of: 5; } .club[data-of="6"] { --of: 6; } .club[data-of="7"] { --of: 7; }
+.club[data-of="8"] { --of: 8; } .club[data-of="9"] { --of: 9; } .club[data-of="10"] { --of: 10; } .club[data-of="11"] { --of: 11; } .club[data-of="12"] { --of: 12; }
+.club[data-place="1"] { --place: 1; } .club[data-place="2"] { --place: 2; } .club[data-place="3"] { --place: 3; } .club[data-place="4"] { --place: 4; }
+.club[data-place="5"] { --place: 5; } .club[data-place="6"] { --place: 6; } .club[data-place="7"] { --place: 7; } .club[data-place="8"] { --place: 8; }
+.club[data-place="9"] { --place: 9; } .club[data-place="10"] { --place: 10; } .club[data-place="11"] { --place: 11; } .club[data-place="12"] { --place: 12; }
+.club::after {
+  --box: .62rem;                          /* one standings box, including its gap */
+  content: ""; position: absolute; top: .5rem; right: .6rem;
+  width: calc(var(--of, 0) * var(--box)); height: calc(var(--box) - 3px);
+  background:
+    linear-gradient(var(--pink), var(--pink)) calc((var(--place, 1) - 1) * var(--box)) 0 / calc(var(--box) - 3px) 100% no-repeat,
+    repeating-linear-gradient(90deg, rgba(231, 224, 207, .45) 0 calc(var(--box) - 3px), transparent 0 var(--box));
+}
+
+
+/* ============================================================================ 8 · THE ASK */
+
+.ask { font: 400 2.1rem/.98 var(--display); letter-spacing: .015em; text-transform: uppercase; text-wrap: balance; }
+
+
+/* ============================================================================ 9 · PILES AND CARDS
+   A card is a piece of lighter stock lying on the board. Until the reveal its top edge is torn
+   (the name strip is gone). What you get is printed solid; what you give up is printed in outline. */
+
+.deal { gap: 1.25rem; }
+.side { gap: 1rem; }
+.deal-trade .gives { padding-top: 1.25rem; border-top: 2px dashed var(--navy); }   /* tear line between in and out */
+.side > .eyebrow::before { content: "+"; margin-inline-end: .4em; }
+.gives > .eyebrow { background: none; color: var(--navy); box-shadow: inset 0 0 0 2px var(--navy); }
+.gives > .eyebrow::before { content: "\2212"; }
+
+.card {
+  position: relative;
+  gap: .5rem;
+  margin-top: 8px;                        /* room for the torn edge */
+  padding: 0 var(--pad) var(--pad);
+  background: var(--tx-grain) var(--face);
+  border-radius: 0 0 2px 2px;
+}
+.card:not(.is-revealed)::before {
+  content: ""; position: absolute; inset: auto 0 calc(100% - 1px) 0; height: 11px;
+  background: var(--edge-torn) 0 100% / 240px 12px repeat-x;
+}
+.card:nth-child(odd):not(.is-revealed)::before { background-position-x: -97px; }
+.card:nth-child(3n):not(.is-revealed)::before { background-position-x: -171px; }
+
+/* Title row: position where a card number would be, then age and role. */
+.card-title {
+  margin-inline: calc(-1 * var(--pad)); padding-inline-end: var(--pad);
+  align-items: stretch; gap: 0 .7rem; flex-wrap: nowrap;
+  border-bottom: 2px solid var(--navy);
+}
+.card-title .pos {
+  flex: none; min-width: 3.5rem;
+  padding: .45rem .55rem .3rem;
+  background: var(--navy); color: var(--face);
+  font: 400 2rem/1 var(--display); letter-spacing: .03em; text-align: center;
+}
+.gives .card-title .pos { background: none; color: var(--navy); box-shadow: inset 0 0 0 2px var(--navy); }
+.card-title .age { align-self: center; padding-top: .12rem; font: 400 1.75rem/1 var(--display); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
+.card-title .role {
+  align-self: center; margin-inline-start: auto;
+  font: 700 var(--t-label)/1 var(--text); letter-spacing: .12em; text-transform: uppercase;
+}
+
+/* Lines under the stat table. */
+.card-note, .pedigree, .control, .money, .fine, .career { font-size: var(--t-body); line-height: 1.4; }
+.fine { font-style: italic; color: var(--navy-soft); }
+.career { font-weight: 700; }
+.stats + .career {                        /* straight under the table it reads as the totals row */
+  margin-top: -.5rem; padding: .4rem .45rem .38rem 0;
+  border-bottom: 2px solid var(--navy);
+}
+.honours { font: 400 1.125rem/1.2 var(--display); letter-spacing: .06em; text-transform: uppercase; }
+.honours::before {       /* a small printed star */
+  content: ""; display: inline-block; width: .8em; height: .8em; margin-inline-end: .35em; vertical-align: -.05em;
+  background: currentColor;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.control { font-weight: 700; }
+.control, .money, .pedigree { padding-inline-start: .85rem; position: relative; }
+.control::before, .money::before, .pedigree::before { content: ""; position: absolute; left: 0; top: .5em; width: .4rem; height: .4rem; background: var(--navy); }
+.money::before { background: none; box-shadow: inset 0 0 0 1.5px var(--navy); }
+
+/* Minor leaguers and players to be named: always the same card. The corner block is blank
+   (ruled out with hatching) or a question mark, because there is nothing on record. */
+.card-minor .card-title, .card-ptbnl .card-title {
+  align-items: center; gap: .7rem;
+  font: 400 1.6rem/1 var(--display); letter-spacing: .03em; text-transform: uppercase;
+}
+.card-minor .card-title::before, .card-ptbnl .card-title::before {
+  content: ""; flex: none; align-self: stretch; width: 3.5rem; min-height: 2.75rem;
+  background: repeating-linear-gradient(135deg, var(--navy) 0 1.5px, transparent 0 6px);
+  box-shadow: inset 0 0 0 2px var(--navy);
+}
+.card-ptbnl .card-title::before {
+  content: "?"; display: grid; place-items: center; padding-top: .15rem;
+  background: none; font-size: 2rem;
+}
+
+/* The Rule 5 prospect has no stat block: his one line of record is set like an empty table row. */
+.card-prospect .card-note {
+  padding: .5rem; text-align: center; font-style: italic;
+  background: var(--hatch);
+  border-bottom: 2px solid var(--navy);
+}
+
+/* After the reveal: the name is printed on in the second ink, and what he went on to do is
+   added underneath on a pink screen. */
+.card.is-revealed { margin-top: 0; }
+.card-name {
+  margin-inline: calc(-1 * var(--pad)); padding: .5rem var(--pad) .32rem;
+  background: linear-gradient(var(--pink), var(--pink)) 3px 0 / 100% calc(100% - 2px) no-repeat;   /* the pink plate sits a hair off */
+  border-bottom: 2px solid var(--navy);
+  font: 400 1.9rem/1 var(--display); letter-spacing: .03em; text-transform: uppercase;
+}
+.card-after {
+  margin: .15rem calc(-1 * var(--pad)) calc(-1 * var(--pad)); padding: .6rem var(--pad) .7rem;
+  background: var(--pink-tint);
+  border-top: 2px dashed var(--navy);
+  font-size: var(--t-body); font-style: italic; line-height: 1.4;
+}
+
+
+/* ============================================================================ 10 · STAT TABLE
+   Ruled the way card backs ruled them: a solid header band, hairlines between seasons and
+   columns, a heavy rule to close. Figures are tabular and the three figure columns have fixed
+   widths, so numbers line up down a card and from card to card. WAR sits on a pink screen;
+   a negative WAR prints reversed (pink figures in a navy cell). */
+
+.stats { table-layout: fixed; font-size: var(--t-table); font-variant-numeric: tabular-nums lining-nums; }
+.stats th, .stats td { padding: .4rem .4rem .36rem; }
+.stats thead th {
+  width: 4rem;
+  background: var(--navy); color: var(--face);
+  font: 700 var(--t-label)/1.2 var(--text); letter-spacing: .08em;
+}
+.stats thead .when { width: auto; }
+.stats thead th:last-child { background: var(--pink); color: var(--navy); box-shadow: inset 0 0 0 2px var(--navy); }
+.gives .stats thead th:not(:last-child) { background: none; color: var(--navy); border-block: 2px solid var(--navy); }
+.stats tbody .when { font-size: var(--t-body); font-weight: 500; line-height: 1.2; }
+.stats td { font-weight: 500; border-left: 1px solid var(--rule); }
+.stats tbody tr + tr > * { border-top: 1px solid var(--rule); }
+.stats tbody tr:last-child > * { border-bottom: 2px solid var(--navy); }
+.stats .war { font-weight: 800; background: var(--pink-tint); }
+.stats .war[data-sign="zero"] { font-weight: 500; }
+.stats .war[data-sign="neg"] { background: var(--navy); color: var(--pink); }
+.stats .idle td { font-size: var(--t-body); font-style: italic; color: var(--navy-soft); background: var(--hatch); }
+
+
+/* ============================================================================ 11 · CONTRACT / RULE SLIP */
+
+.terms {
+  display: flex; flex-direction: column; gap: .5rem;
+  padding: 0 var(--pad) var(--pad);
+  background: var(--tx-grain) var(--face);
+}
+.terms > .eyebrow { margin-inline-start: calc(-1 * var(--pad)); }
+.terms-facts { grid-template-columns: 1fr; gap: 0; }
+.terms-facts > div { display: flex; align-items: baseline; gap: .5rem; padding: .42rem 0 .36rem; border-bottom: 1px solid var(--rule); }
+.terms-facts dt {
+  flex: 1; display: flex; align-items: baseline; gap: .5rem;
+  font: 700 var(--t-label)/1.2 var(--text); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap;
+}
+.terms-facts dt::after { content: ""; flex: 1; min-width: 1rem; border-bottom: 2px dotted var(--navy-soft); }   /* dot leaders */
+.terms-facts dd { font-size: 1.0625rem; font-weight: 700; text-align: right; }
+.terms-line { font-size: var(--t-body); line-height: 1.4; }
+
+
+/* ============================================================================ 12 · ANSWER BAR
+   A navy strip stuck to the bottom of the screen. The four calls are a strip of ticket stubs,
+   perforated between; chevrons run from strong yes to strong no. Your pick floods pink. */
+
+.answer-bar, .next-bar {
+  z-index: 5;
+  margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter);
+  background: var(--tx-mottle) var(--navy);
+  color: var(--face);
+}
+.answer-bar::before, .next-bar::before {  /* perforated top edge */
+  content: ""; position: absolute; inset: auto 0 100% 0; height: 4px;
+  background: radial-gradient(circle at 50% 100%, var(--navy) 3.4px, transparent 3.9px) 0 0 / 9px 4px repeat-x;
+}
+.answer-bar { gap: .45rem; padding-block: .6rem max(.7rem, env(safe-area-inset-bottom)); }
+.prompt {
+  display: flex; align-items: center; gap: .6rem;
+  color: var(--pink);
+  font: 700 var(--t-label)/1 var(--text); letter-spacing: .14em; text-transform: uppercase;
+}
+.prompt::after { content: ""; flex: 1; border-top: 1px solid rgba(231, 224, 207, .4); }
+
+.calls { gap: 0; }
+.call, .scale-step {
+  --notch: 5px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .22rem;
+  border: 0; border-radius: 0;
+  background-color: var(--face);
+  background-image:                       /* bites out of the four corners, so stubs read as tickets */
+    radial-gradient(circle at 0 0, var(--ground, var(--navy)) var(--notch), transparent calc(var(--notch) + .5px)),
+    radial-gradient(circle at 100% 0, var(--ground, var(--navy)) var(--notch), transparent calc(var(--notch) + .5px)),
+    radial-gradient(circle at 0 100%, var(--ground, var(--navy)) var(--notch), transparent calc(var(--notch) + .5px)),
+    radial-gradient(circle at 100% 100%, var(--ground, var(--navy)) var(--notch), transparent calc(var(--notch) + .5px));
+  background-origin: border-box;
+  color: var(--navy);
+  font: 400 1.3rem/1 var(--display); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
+}
+.call { min-height: 3.4rem; padding: .4rem .1rem .28rem; font-size: clamp(1.1rem, 5.3vw, 1.3rem); }
+.call + .call, .scale-step + .scale-step { border-left: 2px dashed var(--ground, var(--navy)); }
+.call::before, .scale-step::before {
+  content: ""; width: 1.2rem; height: .95rem;
+  background: currentColor;
+  -webkit-mask: var(--mk) center / contain no-repeat; mask: var(--mk) center / contain no-repeat;
+}
+.call-0, .scale-0 { --mk: var(--mk-up2); }
+.call-1, .scale-1 { --mk: var(--mk-up1); }
+.call-2, .scale-2 { --mk: var(--mk-down1); }
+.call-3, .scale-3 { --mk: var(--mk-down2); }
+.calls:has([aria-pressed="true"]) .call { background-color: var(--board-dim); }
+.calls .call[aria-pressed="true"] { background-color: var(--pink); box-shadow: inset 0 0 0 3px var(--navy); }
+
+.chips:not([hidden]) { display: flex; flex-direction: column; gap: .45rem; padding-top: .25rem; }
+.chip {
+  display: flex; align-items: center; gap: .55rem;
+  padding: .3rem .6rem;
+  border: 1.5px solid var(--face); border-radius: 0;
+  background: none; color: var(--face);
+  font: 600 var(--t-body)/1.15 var(--text); text-align: left;
+}
+.chip::before { content: ""; flex: none; width: .9rem; height: .9rem; border: 1.5px solid var(--pink); }   /* a box to tick */
+.chip:active { background: var(--pink); border-color: var(--pink); color: var(--navy); }
+.chip:active::before { border-color: var(--navy); background: var(--navy); }
+@media (hover: hover) {
+  .chip:hover { background: var(--pink); border-color: var(--pink); color: var(--navy); }
+  .chip:hover::before { border-color: var(--navy); }
+  .call:hover { background-color: var(--pink-tint); }
+  .calls .call[aria-pressed="true"]:hover { background-color: var(--pink); }
+}
+
+
+/* ============================================================================ 13 · BUTTONS
+   The one big button is a ticket: solid ink, notched corners (cut with a mask, so it works on
+   any ground). Navy on the board, pink inside the navy bar. */
+
+.btn {
+  --notch: 6px;
+  min-height: 3.4rem; padding: .6rem 1.25rem .45rem;
+  border: 0; border-radius: 0;
+  font: 400 1.6rem/1 var(--display); letter-spacing: .09em; text-transform: uppercase;
+  -webkit-mask:
+    radial-gradient(circle at 0 0, transparent var(--notch), #000 calc(var(--notch) + .5px)) 0 0 / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 0, transparent var(--notch), #000 calc(var(--notch) + .5px)) 100% 0 / 51% 51% no-repeat,
+    radial-gradient(circle at 0 100%, transparent var(--notch), #000 calc(var(--notch) + .5px)) 0 100% / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 100%, transparent var(--notch), #000 calc(var(--notch) + .5px)) 100% 100% / 51% 51% no-repeat;
+  mask:
+    radial-gradient(circle at 0 0, transparent var(--notch), #000 calc(var(--notch) + .5px)) 0 0 / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 0, transparent var(--notch), #000 calc(var(--notch) + .5px)) 100% 0 / 51% 51% no-repeat,
+    radial-gradient(circle at 0 100%, transparent var(--notch), #000 calc(var(--notch) + .5px)) 0 100% / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 100%, transparent var(--notch), #000 calc(var(--notch) + .5px)) 100% 100% / 51% 51% no-repeat;
+}
+.btn-primary { background: var(--tx-mottle) var(--navy); color: var(--face); }
+.next-bar { padding-block: .7rem max(.8rem, env(safe-area-inset-bottom)); }
+.next-bar .btn-primary { background: var(--pink); color: var(--navy); }
+
+
+/* ============================================================================ 14 · REVEAL: THE GRADE
+   The grade is stamped: a square in the grade colour with the points overprinted in navy.
+   Beside it the two things that were marked; below, the four stubs again with the sharp call
+   inked solid and yours in pink. */
+
+.grade {
+  display: grid; grid-template-columns: auto 1fr; gap: .85rem 1.1rem; align-items: center;
+  padding-top: .2rem;
+}
+.grade > .eyebrow { grid-column: 1 / -1; }
+.points {
+  grid-column: 1; grid-row: 2;
+  width: 6.5rem; height: 6.5rem; margin: .15rem .1rem .25rem .3rem;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--grade); color: var(--navy);
+  outline: 2px solid var(--navy); outline-offset: -7px;     /* keyline inside the edge, like a printed label */
+  transform: rotate(-4deg);
+  -webkit-mask: var(--tx-wear) 0 0 / 180px; mask: var(--tx-wear) 0 0 / 180px;
+}
+.points-n { font: 400 4rem/.82 var(--display); padding-top: .4rem; }
+.points-of { font: 400 1.5rem/.9 var(--display); letter-spacing: .06em; }   /* 24px: large enough to pass on every grade colour */
+
+.grade-lines { grid-column: 2; grid-row: 2; gap: .6rem; }
+.grade-lines > div { row-gap: .1rem; }
+.grade-lines dt { font: 700 var(--t-label)/1.2 var(--text); letter-spacing: .1em; text-transform: uppercase; color: var(--navy-soft); }
+.grade-lines dd { font-size: 1.0625rem; font-weight: 800; line-height: 1.25; }
+.grade-lines .yours { font-size: var(--t-body); font-weight: 500; }
+.grade-lines .yours::before {             /* a tick when you had it, a cross when you did not */
+  content: ""; display: inline-block; width: .8em; height: .8em; margin-inline-end: .4em; vertical-align: -.06em;
+  background: currentColor;
+  -webkit-mask: var(--mk-cross) center / contain no-repeat; mask: var(--mk-cross) center / contain no-repeat;
+}
+.grade-lines .hit .yours::before { -webkit-mask-image: var(--mk-check); mask-image: var(--mk-check); }
+
+.scale { grid-column: 1 / -1; gap: 0; --ground: var(--board); }
+.scale-step { min-height: 3.6rem; padding: .4rem .1rem .3rem; font-size: 1.15rem; }
+.scale-mark { font: 800 var(--t-label)/1 var(--text); letter-spacing: .12em; text-transform: uppercase; }
+.scale-step.is-yours { background-color: var(--pink); }
+.scale-step.is-sharp { background-color: var(--navy); color: var(--face); }
+.scale-step.is-sharp .scale-mark { color: var(--pink); }
+
+.verdict-line { grid-column: 1 / -1; font-size: 1rem; font-weight: 500; line-height: 1.45; }
+.why { grid-column: 1 / -1; gap: .45rem; }
+.why li { position: relative; padding-inline-start: 1rem; font-size: var(--t-body); line-height: 1.42; }
+.why li::before { content: ""; position: absolute; left: 0; top: .5em; width: .42rem; height: .42rem; background: var(--navy); }
+.why .why-key { padding: .5rem .6rem .5rem 1.7rem; background: var(--pink-tint); font-weight: 600; }
+.why .why-key::before {                   /* the factor that mattered most gets a star, not a square */
+  left: .5rem; top: .68rem; width: .85rem; height: .85rem;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+
+
+/* ============================================================================ 15 · REVEAL: WHAT HAPPENED */
+
+.happened { gap: .7rem; margin-top: .4rem; padding-top: 1rem; border-top: 3px solid var(--navy); position: relative; }
+.happened::before { content: ""; position: absolute; inset: 3px 0 auto 0; border-top: 1px solid var(--navy); }
+.tag {                    /* the verdict on the outcome, as a rubber stamp */
+  align-self: flex-start;
+  margin: .2rem 0 .1rem .2rem; padding: .42rem .7rem .3rem;
+  border: 2.5px solid var(--navy); outline: 1px solid var(--navy); outline-offset: 2px;
+  font: 400 1.6rem/1 var(--display); letter-spacing: .06em; text-transform: uppercase;
+  transform: rotate(-2.5deg);
+  -webkit-mask: var(--tx-wear) 30px 50px / 180px; mask: var(--tx-wear) 30px 50px / 180px;
+}
+.headline { font-size: 1.125rem; font-weight: 700; line-height: 1.32; }
+.result-text, .club-after { font-size: var(--t-body); line-height: 1.42; }
+.happened .deal { margin-top: .5rem; }
+.happened .side { gap: .8rem; }
+
+
+/* ============================================================================ 16 · END SCREEN
+   Your own card back. Band, score, your title printed on in pink like a revealed name, the line
+   score of the ten answers, and the luck line as the blurb. These five pieces sit flush to read
+   as one card. */
+
+.screen-end { gap: 0; padding-top: .9rem; }
+.screen-end > .eyebrow { align-self: stretch; padding: .5rem var(--pad) .38rem; text-align: left; font-size: 1.2rem; }
+.score, .squares, .luck { background: var(--tx-grain) var(--face); }
+.score { padding: 1.1rem var(--pad) .3rem; line-height: 1; }
+.score-n { font: 400 9rem/.8 var(--display); letter-spacing: .01em; text-shadow: .03em .022em 0 var(--pink); }
+.score-of { font: 400 1.9rem/1 var(--display); letter-spacing: .04em; }
+.title {
+  padding: .5rem var(--pad) .3rem;
+  background: var(--face) linear-gradient(var(--pink), var(--pink)) 4px 0 / 100% calc(100% - 2px) no-repeat;
+  border-block: 2px solid var(--navy);
+  font: 400 3rem/.95 var(--display); letter-spacing: .03em; text-transform: uppercase; text-wrap: balance;
+}
+.screen-end[data-title="Executive of the Year"] .title { font-stretch: 88%; }
+.squares {                /* the day's line score: inning numbers over ten squares */
+  gap: 0; padding: 2.2rem var(--pad) .8rem;
+  counter-reset: inning;
+}
+.sq {
+  position: relative;
+  flex: 1 1 0; width: auto; max-width: 2.9rem; height: auto; aspect-ratio: 1;
+  display: grid; place-items: center;
+  background: var(--grade);
+  border: 1.5px solid var(--navy);
+  counter-increment: inning;
+}
+.sq + .sq { border-left: 0; }
+.sq::before {
+  content: ""; width: 46%; height: 46%;
+  background: var(--navy);
+  -webkit-mask: var(--mark) center / contain no-repeat; mask: var(--mark) center / contain no-repeat;
+}
+.sq::after {
+  content: counter(inning); position: absolute; inset: auto 0 calc(100% + .3rem) 0;
+  color: var(--navy-soft); font: 400 1rem/1 var(--display); text-align: center;
+}
+.luck { padding: 0 var(--pad) 1rem; font-size: var(--t-body); font-weight: 600; line-height: 1.4; }
+.luck-note { display: block; font-weight: 400; font-style: italic; color: var(--navy-soft); }
+
+.screen-end > .btn { margin-top: 1.1rem; }
+.share-status { min-height: 1.4rem; padding-top: .5rem; font-size: var(--t-body); font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+
+.stats-row { gap: 0; margin-top: .9rem; border-block: 2px solid var(--navy); }
+.stats-row > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: .5rem .15rem .4rem; }
+.stats-row > div + div { border-left: 1px solid var(--rule); }
+.stats-row dt { font: 700 var(--t-label)/1.15 var(--text); letter-spacing: .06em; text-transform: uppercase; color: var(--navy-soft); }
+.stats-row dd { font: 400 2.1rem/1 var(--display); }
+
+.recap { margin-top: 1.6rem; }
+.recap-list { gap: 0; margin-top: .6rem; border-top: 2px solid var(--navy); }
+.recap-item { grid-template-columns: 2.3rem 1fr; gap: .7rem; padding: .6rem 0; border-bottom: 1px solid var(--rule); }
+.recap-points {
+  display: grid; place-items: center; height: 2.3rem; padding-top: .15rem;
+  background: var(--grade); color: var(--navy);
+  border: 1.5px solid var(--navy);
+  font: 400 1.7rem/1 var(--display);
+}
+.recap-body { gap: .15rem; }
+.recap-tag { font: 400 1.15rem/1.1 var(--display); letter-spacing: .05em; text-transform: uppercase; }
+.recap-head { font-size: var(--t-body); line-height: 1.38; }
+
+.next-set { margin-top: 1.4rem; font: 400 1.3rem/1.2 var(--display); letter-spacing: .06em; text-transform: uppercase; }
+.countdown { font: 700 1.25rem/1 var(--text); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+
+
+/* ============================================================================ 17 · INTRO AND NOTICES */
+
+.screen-intro, .screen-notice { gap: 1.2rem; padding-top: 1.3rem; }
+.intro-title, .screen-notice h1 {
+  font: 400 clamp(3rem, 15.2vw, 5.4rem)/.9 var(--display);
+  letter-spacing: .01em; text-transform: uppercase; text-wrap: balance;
+  text-shadow: var(--misprint);
+}
+.how { display: flex; flex-direction: column; counter-reset: step; background: var(--tx-grain) var(--face); }
+.how li {
+  position: relative; counter-increment: step;
+  min-height: 4.4rem; padding: .7rem var(--pad) .7rem 4.2rem;
+  font-size: var(--t-body); line-height: 1.42;
+}
+.how li + li { border-top: 1px solid var(--rule); }
+.how li::before {         /* step number in the card-number corner */
+  content: counter(step); position: absolute; left: 0; top: 0; bottom: 0; width: 3.5rem;
+  display: grid; place-items: center; padding-top: .2rem;
+  background: var(--navy); color: var(--face);
+  font: 400 2.4rem/1 var(--display);
+}
+.how li + li::before { border-top: 1px solid var(--face); }
+.how strong { display: block; margin-bottom: .1rem; font: 400 1.45rem/1.05 var(--display); letter-spacing: .04em; text-transform: uppercase; }
+.screen-notice p { font-size: 1.0625rem; line-height: 1.45; }
+
+
+/* ============================================================================ 18 · DIALOG ("How it works") */
+
+dialog {
+  padding: 0 1.1rem 1.4rem;
+  border: 0; outline: 2px solid var(--navy); outline-offset: -8px;
+  background: var(--tx-grain) var(--face);
+  color: var(--navy);
+}
+dialog::backdrop {
+  background:
+    radial-gradient(circle, rgba(240, 129, 154, .5) 1px, transparent 1.4px) 0 0 / 7px 7px,
+    rgba(26, 33, 66, .86);
+}
+dialog form { position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; margin-inline: -1.1rem; padding: 8px 8px 0; pointer-events: none; }
+.dialog-close {
+  pointer-events: auto;
+  min-height: 2.75rem; padding: .35rem .9rem .25rem;
+  border: 0; border-radius: 0;
+  background: var(--navy); color: var(--face);
+  font: 400 1.2rem/1 var(--display); letter-spacing: .08em; text-transform: uppercase;
+}
+dialog h2 { margin-top: -.6rem; padding-right: 5rem; font: 400 2.5rem/.95 var(--display); letter-spacing: .02em; text-transform: uppercase; text-shadow: var(--misprint); }
+dialog h3 { margin-top: 1.3rem; padding-bottom: .2rem; border-bottom: 2px solid var(--navy); font: 400 1.5rem/1 var(--display); letter-spacing: .05em; text-transform: uppercase; }
+dialog p, dialog li { font-size: var(--t-body); line-height: 1.48; }
+dialog ul { list-style: square; }
+dialog li + li { margin-top: .35rem; }
+
+
+/* ============================================================================ 19 · FOOTER
+   The imprint line at the foot of the card. Carries the required Retrosheet notice. */
+
+.credits {
+  margin-top: .5rem; padding-block: .9rem 1.6rem;
+  border-top: 3px solid var(--navy);
+  color: var(--navy);
+  font-size: .8125rem; line-height: 1.5;
+}
+.credits p + p { margin-top: .2rem; }
+
+
+/* ============================================================================ 20 · FOCUS
+   A thick ring in the ink that contrasts with the ground: navy on board and cards, pink on navy.
+   Ticket buttons are masked, so their ring is drawn inside the edge. */
+
+:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
+.call:focus-visible { outline: 3px solid var(--navy); outline-offset: -7px; }
+.chip:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+.btn:focus-visible { outline: 3px solid var(--pink); outline-offset: -8px; }
+.next-bar .btn:focus-visible { outline-color: var(--navy); }
+.dialog-close:focus-visible { outline: 3px solid var(--pink); outline-offset: -6px; }
+
+
+/* ============================================================================ 21 · MOTION
+   One signature moment: the grade is stamped onto the reveal. The stamp comes down, the lines
+   beside it jump, and the inning in the line score takes its ink. Nothing is ever hidden while
+   it moves (no fades from nothing), so the page reads correctly at every instant, and base.css
+   turns all of it off for anyone who asks for reduced motion.                                 */
+
+@keyframes stamp-down {            /* comes down fast, lands a little hard, settles */
+  0% { transform: rotate(-9deg) scale(1.22); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  45% { transform: rotate(-3deg) scale(.93); animation-timing-function: ease-out; }
+  70% { transform: rotate(-4.5deg) scale(1.03); }
+  100% { transform: rotate(-4deg) scale(1); }
+}
+@keyframes jolt {                  /* what is on the table jumps when the stamp lands */
+  0%, 40% { transform: none; }
+  52% { transform: translate(.2rem, .12rem); }
+  100% { transform: none; }
+}
+@keyframes inked {                 /* the freshly graded inning swells and settles */
+  0%, 40% { transform: none; }
+  55% { transform: scale(1.3); }
+  100% { transform: none; }
+}
+@keyframes slide-up { from { transform: translateY(.4rem); } }
+
+.points { animation: stamp-down .38s both; }
+.grade-lines, .scale { animation: jolt .4s ease-out both; }
+.screen-reveal .pip[class*="pip-"]:not(:has(~ .pip[class*="pip-"]))::before { animation: inked .5s ease-out both; }   /* the last graded inning */
+.chips:not([hidden]) { animation: slide-up .16s ease-out both; }
+.call, .chip, .btn { transition: background-color .12s ease-out, color .12s ease-out; }
+
+
+/* ============================================================================ 22 · WIDER SCREENS */
+
+/* Between phone and tablet a trade's two piles stay stacked: side by side they would squeeze the tables. */
+@media (min-width: 40rem) and (max-width: 47.99rem) {
+  .deal-trade { flex-direction: column; align-items: stretch; }
+}
+
+/* Tablet: a wider column; a trade's piles sit side by side (base.css does that from 40rem). */
+@media (min-width: 48rem) {
+  :root { --column: 46rem; --gutter: 1.5rem; --pad: .8rem; }
+  .top, #app, .credits { padding-inline: var(--gutter); }
+  .deal-trade .gives { padding-top: 0; border-top: 0; }
+  .screen-intro, .screen-notice { max-width: 34rem; }
+}
+
+/* Desktop: two panes. The left rail holds what you decide with (club, question and answer panel,
+   or the grade); the cards get the wide pane on the right. Document order is unchanged, only
+   the placement: the rail's last row is flexible, so a tall right pane never stretches the rail. */
+@media (min-width: 72rem) {
+  :root { --column: 72rem; --gutter: 2rem; --rail: 23rem; }
+
+  .screen-question, .screen-reveal {
+    display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); column-gap: 2.75rem; align-items: start;
+  }
+  .screen-question { grid-template-rows: auto auto auto 1fr; }     /* count, club, ask, answer panel */
+  .screen-reveal { grid-template-rows: auto auto 1fr; }            /* count, grade, next button */
+  .screen-question > *, .screen-reveal > * { grid-column: 1; }
+  .screen-question > .deal, .screen-reveal > .happened { grid-column: 2; grid-row: 1 / -1; margin-top: .55rem; }
+  .answer-bar, .next-bar { margin-inline: 0; padding-inline: .8rem; }
+  .answer-bar { grid-row: 4; top: 1.25rem; bottom: auto; }         /* follows you down a long pile of cards */
+  .next-bar { grid-row: 3; align-self: end; bottom: 1.25rem; }
+  .call { font-size: 1.2rem; }
+
+  /* End: your card, sharing and lifetime numbers in the rail; today's ten beside them. */
+  .screen-end {
+    display: grid; grid-template-columns: 25rem minmax(0, 1fr); column-gap: 2.75rem; align-items: start;
+    grid-template-rows: repeat(9, auto) 1fr;
+  }
+  .screen-end > * { grid-column: 1; }
+  .screen-end > .recap { grid-column: 2; grid-row: 1 / -1; margin-top: 0; }
+
+  /* Intro: the headline as a poster on the left, the three steps and the button on the right. */
+  .screen-intro {
+    max-width: none;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; column-gap: 3rem; align-items: start;
+  }
+  .screen-intro > .eyebrow { grid-column: 1; grid-row: 1; }
+  .screen-intro > .intro-title { grid-column: 1; grid-row: 2 / span 2; font-size: 5.6rem; }
+  .screen-intro > .how { grid-column: 2; grid-row: 1 / span 2; }
+  .screen-intro > .btn { grid-column: 2; grid-row: 3; }
+}

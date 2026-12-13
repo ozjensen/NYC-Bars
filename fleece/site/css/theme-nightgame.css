@@ -30,7 +30,9 @@
   /* palette */
   --night: #060e0b;         /* the sky: page background, sticky rails, the grade and final boards */
   --wall: #10271d;          /* enamel green steel */
+  --wall-lit: #153224;      /* the same steel where the floodlights catch it, at the top */
   --wall-hi: #19382a;       /* a raised plate on the wall (anything you can press) */
+  --wall-hover: #21483a;    /* the same plate under a mouse */
   --slot: #050b09;          /* a window in the wall where a number plate hangs */
   --rule: #45655a;          /* painted rule, full strength */
   --rule-soft: #264236;     /* painted rule, quiet */
@@ -49,8 +51,8 @@
 
   /* type */
   --f-read: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --f-paint: "Big Shoulders", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
-  --f-stencil: "Big Shoulders Stencil", "Big Shoulders", "Roboto Condensed", "Arial Narrow", Arial, sans-serif;
+  --f-paint: "Big Shoulders", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;     /* labels and every numeral on a plate */
+  --f-stencil: "Big Shoulders Stencil", "Big Shoulders", "Roboto Condensed", "Arial Narrow", Arial, sans-serif;  /* sign-writing: words only (a stencilled 4 reads as "4.") */
   --f-lamp: "Doto", "Courier New", ui-monospace, monospace;
   --fs-label: .8125rem;     /* 13px painted capitals (never below 12px) */
   --fs-fine: .875rem;       /* 14px footnotes */
@@ -61,13 +63,18 @@
 
   /* space */
   --edge: max(1rem, env(safe-area-inset-left));   /* the wall's side padding (same sum as base.css) */
-  --gap: .75rem;
   --seam: 2px;              /* the strip of wall between two neighbouring slots */
 
   /* strike lamps: every tile carries three, and yellow lights one, orange two, red three,
      so a grade never depends on colour alone */
   --strike-on: radial-gradient(circle closest-side, var(--ink) 0 84%, transparent 100%);
   --strike-off: radial-gradient(circle closest-side, transparent 0 46%, rgb(7 17 13 / .55) 54% 84%, transparent 100%);
+  /* a covered slot: diagonal hatching where there is no plate to hang */
+  --covered: repeating-linear-gradient(135deg, var(--slot) 0 6px, #0d1a14 6px 12px);
+  /* four bolt heads, one in each corner of a dark board */
+  --bolt: radial-gradient(circle closest-side, var(--rule) 0 80%, transparent 100%);
+  --bolts: var(--bolt) 5px 5px / 5px 5px no-repeat, var(--bolt) calc(100% - 5px) 5px / 5px 5px no-repeat,
+           var(--bolt) 5px calc(100% - 5px) / 5px 5px no-repeat, var(--bolt) calc(100% - 5px) calc(100% - 5px) / 5px 5px no-repeat;
   /* a faint grain so the wall reads as paint on steel rather than a flat fill */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
@@ -83,9 +90,10 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-/* the header and the game area together are the wall */
-.top, #app { background: var(--wall) var(--grain); }
-#app { padding-block: .9rem 2.25rem; }
+/* The header and the game area together are the wall. The floodlights catch its top edge:
+   a slightly lighter green that settles to the wall colour within a screen's height. */
+.top { background: var(--wall-lit) var(--grain); }
+#app { background: var(--grain), linear-gradient(var(--wall-lit), var(--wall) 26rem) var(--wall); padding-block: .9rem 2.25rem; border-bottom: 4px solid var(--slot); }
 .screen { gap: 1.1rem; }
 
 ::selection { background: var(--lamp); color: var(--ink); }
@@ -168,7 +176,7 @@ body {
   place-items: center;
   background: var(--slot);
   box-shadow: inset 0 2px 0 #000, inset 0 -1px 0 var(--rule-soft);
-  font-family: var(--f-stencil);
+  font-family: var(--f-paint);
   font-weight: 800;
   line-height: 1;
   color: var(--paint);
@@ -301,7 +309,9 @@ body {
 .club-payroll { font-size: var(--fs-note); line-height: 1.35; color: var(--paint-dim); }
 .club:not(:has(.club-wl)) > * { grid-column: 1 / -1; }
 
-/* Standings bulbs: one bulb per club in the division, the lit one is yours (from data-of / data-place). */
+/* Standings bulbs: one bulb per club in the division, the lit one is yours (from data-of / data-place).
+   The data holds divisions of four to seven clubs and the old ten-club leagues; any other size
+   simply shows no bulbs. */
 .club::after {
   content: "";
   position: absolute;
@@ -313,10 +323,9 @@ body {
     radial-gradient(circle closest-side, var(--lamp) 0 88%, transparent 100%) calc((var(--place, 1) - 1) * 13px) 0 / 13px 9px no-repeat,
     radial-gradient(circle closest-side, var(--wall) 0 52%, var(--paint-dim) 56% 88%, transparent 100%) 0 0 / 13px 9px repeat-x;
 }
-.club:not([data-place]), .club[data-place=""], .club[data-of=""] { --of: 0; }
-.club[data-of="2"] { --of: 2; }   .club[data-of="3"] { --of: 3; }   .club[data-of="4"] { --of: 4; }
-.club[data-of="5"] { --of: 5; }   .club[data-of="6"] { --of: 6; }   .club[data-of="7"] { --of: 7; }
-.club[data-of="8"] { --of: 8; }   .club[data-of="9"] { --of: 9; }   .club[data-of="10"] { --of: 10; }
+.club[data-place=""] { --of: 0; }      /* place unknown: no bulbs */
+.club[data-of="4"] { --of: 4; }   .club[data-of="5"] { --of: 5; }   .club[data-of="6"] { --of: 6; }
+.club[data-of="7"] { --of: 7; }   .club[data-of="10"] { --of: 10; }
 .club[data-place="2"] { --place: 2; }   .club[data-place="3"] { --place: 3; }   .club[data-place="4"] { --place: 4; }
 .club[data-place="5"] { --place: 5; }   .club[data-place="6"] { --place: 6; }   .club[data-place="7"] { --place: 7; }
 .club[data-place="8"] { --place: 8; }   .club[data-place="9"] { --place: 9; }   .club[data-place="10"] { --place: 10; }
@@ -361,8 +370,7 @@ body {
   text-transform: uppercase;
   color: var(--paint);
 }
-/* position letters use the plain face: a stencilled L reads as "I." at this size */
-.card-title .pos { min-width: 3rem; height: 2.125rem; padding-inline: .45rem; font-family: var(--f-paint); font-size: 1.5rem; letter-spacing: .04em; }
+.card-title .pos { min-width: 3rem; height: 2.125rem; padding-inline: .45rem; font-size: 1.5rem; letter-spacing: .04em; }
 .card-title .role { margin-inline-start: auto; font-size: var(--fs-label); font-weight: 700; letter-spacing: var(--track); color: var(--paint-dim); }
 
 /* The stat table is a block of hand-hung plates: season labels painted on the wall at the left,
@@ -390,7 +398,7 @@ body {
 .stats .war[data-sign="neg"] { color: var(--neg); }
 /* a season with no plates to hang: the slot is covered */
 .stats .idle td {
-  background: repeating-linear-gradient(135deg, var(--slot) 0 6px, #0d1a14 6px 12px);
+  background: var(--covered);
   font-weight: 400;
   font-size: var(--fs-note);
   color: var(--paint-dim);
@@ -409,7 +417,7 @@ body {
   content: "";
   grid-area: 1 / 1;
   height: 2.125rem;
-  background: repeating-linear-gradient(135deg, var(--slot) 0 6px, #0d1a14 6px 12px);
+  background: var(--covered);
   box-shadow: inset 0 2px 0 #000;
 }
 .card-minor .card-title, .card-ptbnl .card-title { grid-area: 1 / 2; }
@@ -422,7 +430,7 @@ body {
 /* Rule 5 prospect: no table, so his one known line sits in a covered slot of its own. */
 .card-prospect .card-note {
   padding: .5rem .6rem;
-  background: repeating-linear-gradient(135deg, var(--slot) 0 6px, #0d1a14 6px 12px);
+  background: var(--covered);
   box-shadow: inset 0 2px 0 #000;
   text-align: center;
 }
@@ -515,21 +523,21 @@ body {
 .chip:active::before { border-color: var(--lamp); background: var(--lamp); }
 
 
-/* ---------- 11. The reveal, part one: the grade plate drops in ---------- */
+/* ---------- 11. The reveal, part one: the grade plate goes up ---------- */
 
 .grade {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: .9rem 1rem;
   padding: 1rem .9rem 1.1rem;
-  background: var(--night);
+  background: var(--bolts), var(--night);
   border: 1px solid var(--rule);
   border-top: 3px solid var(--paint);
 }
 .grade > * { grid-column: 1 / -1; }
 .grade > .eyebrow { grid-area: 1 / 2; align-self: end; }
 .points { display: contents; }
-/* the plate: a big tile in the grade's colour, hook holes at the top, strike dots at the foot */
+/* the plate: a big tile in the grade's colour, two hook holes at the top, the three strike lamps at the foot */
 .points-n {
   grid-area: 1 / 1 / 3 / 2;
   display: grid;
@@ -545,7 +553,7 @@ body {
     var(--s3, var(--strike-off)) calc(50% + 15px) calc(100% - 8px) / 9px 9px no-repeat,
     var(--tile, var(--paint));
   box-shadow: inset 0 3px 0 rgb(255 255 255 / .28), inset 0 -3px 0 rgb(0 0 0 / .22);
-  font: 800 4.25rem/1 var(--f-stencil);
+  font: 800 4.25rem/1 var(--f-paint);
   color: var(--ink);
   transform-origin: 12px 10px;      /* its left hook */
 }
@@ -565,11 +573,10 @@ body {
 }
 .scale-step:first-child { border-inline-start-width: 1px; }
 .scale-label { font: 800 1rem/1 var(--f-paint); letter-spacing: .05em; text-transform: uppercase; }
-.scale-mark { padding: .2rem .4rem; font: 800 .75rem/1 var(--f-paint); letter-spacing: .12em; text-transform: uppercase; }
+.scale-mark { padding: .2rem .4rem; background: var(--ink); font: 800 .75rem/1 var(--f-paint); letter-spacing: .12em; text-transform: uppercase; }
 .scale-step.is-sharp { background: var(--paint); border-color: var(--paint); color: var(--ink); }
 .scale-step.is-yours { background: var(--lamp); border-color: var(--lamp); color: var(--ink); }
 .scale-step.is-sharp.is-yours { box-shadow: inset 0 0 0 4px var(--paint); }      /* lit and framed: you had it */
-.scale-mark { background: var(--ink); }
 .mark-sharp { color: var(--paint); }
 .mark-yours { color: var(--lamp); }
 
@@ -588,6 +595,7 @@ body {
   border-radius: 50%;
 }
 .grade-lines > .hit::before, .why .why-key::before { border-color: var(--lamp); background: var(--lamp); }
+.grade-lines > div:last-child { padding-bottom: 0; }
 .grade-lines dt { margin-bottom: .25rem; }
 .grade-lines dd { font-size: 1.125rem; font-weight: 700; line-height: 1.25; color: var(--paint); }
 .grade-lines .yours { margin-top: .15rem; font-size: var(--fs-note); font-weight: 400; color: var(--paint-dim); }
@@ -648,7 +656,7 @@ body {
 .screen-end::before {
   content: "";
   grid-area: 1 / 1 / 6 / 2;
-  background: var(--night);
+  background: var(--bolts), var(--night);
   border: 1px solid var(--rule);
   border-top: 3px solid var(--paint);
 }
@@ -691,10 +699,10 @@ body {
   text-transform: uppercase;
   text-wrap: balance;
   color: var(--ink);
+  transform-origin: 10px 9px;       /* its left hook */
 }
 /* top of the ladder: the plate is lit. bottom: it hangs by one hook. */
 .screen-end[data-title="Executive of the Year"] .title { background-color: var(--lamp); }
-.title { transform-origin: 10px 9px; }
 .screen-end[data-title="Fired"] .title { transform: rotate(-4deg); }
 
 /* the day's line score: ten numbered frames */
@@ -745,7 +753,7 @@ body {
   place-items: center;
   height: 2.75rem;
   background: var(--tile, var(--slot));
-  font: 800 1.75rem/1 var(--f-stencil);
+  font: 800 1.75rem/1 var(--f-paint);
   color: var(--ink);
 }
 .recap-body { gap: .25rem; }
@@ -798,7 +806,7 @@ body {
   height: 2.5rem;
   background: var(--slot);
   box-shadow: inset 0 2px 0 #000, inset 0 -1px 0 var(--rule-soft);
-  font: 800 1.75rem/1 var(--f-stencil);
+  font: 800 1.75rem/1 var(--f-paint);
   color: var(--paint);
 }
 .how strong { display: block; font: 800 1.1875rem/1.1 var(--f-paint); letter-spacing: .06em; text-transform: uppercase; color: var(--paint); }
@@ -923,13 +931,18 @@ dialog strong { font-weight: 700; }
 @keyframes step-up { from { transform: translateY(6px); } }
 .chips { animation: step-up .16s ease-out; }
 
-.btn, .call, .chip, .top-about { transition: background-color .12s ease-out, border-color .12s ease-out, transform .08s ease-out; }
+/* Colours ease in under a mouse or a press. The transition is declared on the hovered or pressed
+   state only, so nothing fades in from the browser's own button colours while this file is loading,
+   and a call that has just been lit shows its lamp at once. */
+:is(.btn, .chip, .top-about, .call:not([aria-pressed="true"])):is(:hover, :active) {
+  transition: background-color .12s ease-out, border-color .12s ease-out, transform .08s ease-out;
+}
 
 /* Hover, for mice only. On a touch screen "hover" sticks to whatever appears under the finger,
    which would make a factor look chosen before it is. */
 @media (hover: hover) and (pointer: fine) {
   .btn-primary:hover { background: var(--lamp-hi); }
-  .call:not([aria-pressed="true"]):hover, .chip:hover { background: #21483a; }
+  .call:not([aria-pressed="true"]):hover, .chip:hover { background: var(--wall-hover); }
   .chip:hover, .top-about:hover { border-color: var(--lamp); }
   .chip:hover::before { border-color: var(--lamp); }
   .linklike:hover, .wordmark:hover { color: var(--lamp); }

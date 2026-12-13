@@ -1,0 +1,266 @@
+"""Download what was publicly on record about minor leaguers: who they are, how they
+were drafted, and their minor-league seasons.
+
+Run:  python -m pipeline.fetch_prospects            (skips files already present)
+      python -m pipeline.fetch_prospects --force    (re-download everything)
+      python -m pipeline.fetch_prospects --limit 500   (stop after 500 new player files; run again to resume)
+
+Why this exists: the transaction file gives nothing but a name for a player who never
+reached the majors, so a traded prospect could only be shown as an "unknown". These two
+sources cover every professional player, whether or not he later made it:
+
+  data/raw/chadwick/people-0.csv ... people-f.csv
+      The Chadwick Baseball Bureau register: one row per person in professional baseball,
+      with date of birth, first and last professional season, and identifiers in other
+      systems. Open Data Commons Attribution License (credit required).
+      https://github.com/chadwickbureau/register
+
+  data/raw/mlbam/draft/<year>.json           every amateur draft pick, 1965 on
+  data/raw/mlbam/teams/<season>.json         minor-league clubs and their parent club
+  data/raw/mlbam/people/<id>_person.json     one player's record (position, bats/throws)
+  data/raw/mlbam/people/<id>_hitting.json    his minor-league seasons, by club and level
+  data/raw/mlbam/people/<id>_pitching.json
+      MLB's public stats service (statsapi.mlb.com). Every response carries MLB Advanced
+      Media's copyright notice and a pointer to its terms of use. This is a LAUNCH RISK
+      of the same kind as the WAR files: see README.md. Everything read from these files
+      goes through pipeline/prospects.py, so another source can be swapped in.
+
+Only players the game can ask about are fetched: minor leaguers in a trade, and Rule 5
+picks. Requests are spaced out and the script can be stopped and resumed.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import functools
+import json
+import re
+import sys
+import time
+import unicodedata
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+RAW = Path(__file__).resolve().parent.parent / "data" / "raw"
+CHADWICK = RAW / "chadwick"
+MLBAM = RAW / "mlbam"
+
+REGISTER_URL = "https://raw.githubusercontent.com/chadwickbureau/register/{ref}/data/people-{h}.csv"
+REGISTER_REF = "master"          # the copy fetched is fingerprinted in data/raw/MANIFEST.json
+API = "https://statsapi.mlb.com/api/v1"
+FIRST_DRAFT, LAST_DRAFT = 1965, 2020
+FIRST_TEAMS, LAST_TEAMS = 1969, 2021
+UA = {"User-Agent": "Mozilla/5.0 (compatible; baseball-research-fetch/1.0)"}
+WORKERS = 4                      # a few requests a second: this is somebody else's server
+PAUSE = 0.2
+
+
+def _get(url: str, tries: int = 4) -> bytes:
+    last = None
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=90) as resp:
+                return resp.read()
+        except Exception as exc:
+            last = exc
+            time.sleep(2 * (attempt + 1))
+    raise RuntimeError(f"DOWNLOAD BLOCKED OR FAILED: {url}\n  {last}")
+
+
+def _save(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".part")
+    tmp.write_bytes(data)
+    tmp.replace(path)
+
+
+# ------------------------------------------------------------------ the register
+def fetch_register(force: bool) -> None:
+    for h in "0123456789abcdef":
+        out = CHADWICK / f"people-{h}.csv"
+        if out.exists() and not force:
+            continue
+        print(f"Chadwick register people-{h}.csv")
+        _save(out, _get(REGISTER_URL.format(ref=REGISTER_REF, h=h)))
+
+
+@functools.lru_cache(maxsize=None)
+def register() -> list:
+    """Every row of the register as a dict (about half a million people)."""
+    rows = []
+    for path in sorted(CHADWICK.glob("people-*.csv")):
+        with open(path, encoding="utf-8", newline="") as fh:
+            rows.extend(csv.DictReader(fh))
+    if not rows:
+        raise SystemExit("The Chadwick register is missing: run python -m pipeline.fetch_prospects")
+    return rows
+
+
+def norm_name(s: str) -> str:
+    """A name with accents, case, punctuation and Jr./III removed, for matching only."""
+    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"\b(jr|sr|ii|iii|iv)\b\.?", " ", s)
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z ]", "", s)).strip()
+
+
+@functools.lru_cache(maxsize=None)
+def _register_index() -> tuple:
+    by_bbref, by_name = {}, {}
+    for x in register():
+        if x["key_bbref"]:
+            by_bbref[x["key_bbref"]] = x
+        if not x["pro_played_first"]:
+            continue
+        last = norm_name(x["name_last"])
+        given = norm_name(x["name_given"]).split(" ")[0] if x["name_given"] else ""
+        for first in {norm_name(x["name_first"]), norm_name(x["name_nick"]), given}:
+            if first:
+                by_name.setdefault((first, last), []).append(x)
+    return by_bbref, by_name
+
+
+def candidates(name: str, bbref_id: str | None, year: int) -> list:
+    """Register rows that could be this minor leaguer in `year`.
+
+    With a Baseball-Reference id (a player who later reached the majors) the answer is
+    exact. With only a name: everyone of that name who was a professional that year and
+    had not yet played in the majors. Several rows = the name is ambiguous; the caller
+    settles it (pipeline/prospects.py checks which candidate played for the right club).
+    """
+    by_bbref, by_name = _register_index()
+    if bbref_id:
+        x = by_bbref.get(bbref_id)
+        return [x] if x else []
+    parts = norm_name(name).split(" ")
+    if len(parts) < 2:
+        return []
+    found = by_name.get((parts[0], " ".join(parts[1:])), [])
+    out = {}
+    for x in found:
+        first, last = int(x["pro_played_first"]), int(x["pro_played_last"])
+        if first <= year <= last + 1 and not (x["mlb_played_first"] and int(x["mlb_played_first"]) < year):
+            out[x["key_uuid"]] = x
+    return list(out.values())
+
+
+# ------------------------------------------------------------------ who to fetch
+def universe() -> list:
+    """Every minor leaguer the game could show: [{name, pid, date, from_team, to_team, why}].
+
+    pid is the Lahman id for a player who later reached the majors, else None."""
+    from . import market, moves
+    out = []
+    for tr in moves.trades():
+        for a in tr.assets:
+            if a.kind == "minor":
+                out.append(dict(name=a.name, pid=a.pid, date=tr.date, from_team=a.from_team, to_team=a.to_team,
+                                why=f"trade {tr.tid}"))
+    picks = market.rule5_picks()
+    picks = picks[(picks.date.dt.year >= 1969) & (picks.date.dt.year <= 2020)]
+    from . import players
+    book = players.book()
+    for r in picks.itertuples(index=False):
+        out.append(dict(name=book.name(r.pid), pid=r.pid, date=r.date, from_team=r.from_team, to_team=r.team,
+                        why=f"rule 5 {r.tid}"))
+    return out
+
+
+def wanted_ids() -> list:
+    """MLB ids of every register row that could be one of the universe's players."""
+    from . import sources
+    people = sources.people()
+    bbref = dict(zip(people.pid, people.bbref_id))
+    ids = set()
+    for u in universe():
+        for x in candidates(u["name"], bbref.get(u["pid"]) if u["pid"] else None, u["date"].year):
+            if x["key_mlbam"]:
+                ids.add(int(x["key_mlbam"]))
+    return sorted(ids)
+
+
+# ------------------------------------------------------------------ MLB's stats service
+def fetch_drafts(force: bool) -> None:
+    for year in range(FIRST_DRAFT, LAST_DRAFT + 1):
+        out = MLBAM / "draft" / f"{year}.json"
+        if out.exists() and not force:
+            continue
+        print(f"draft {year}")
+        _save(out, _get(f"{API}/draft/{year}"))
+        time.sleep(PAUSE)
+
+
+def fetch_teams(force: bool) -> None:
+    for season in range(FIRST_TEAMS, LAST_TEAMS + 1):
+        out = MLBAM / "teams" / f"{season}.json"
+        if out.exists() and not force:
+            continue
+        print(f"minor-league clubs {season}")
+        _save(out, _get(f"{API}/teams?sportIds=11,12,13,14,15,16&season={season}"))
+        time.sleep(PAUSE)
+
+
+def _player_files(pid: int) -> dict:
+    base = MLBAM / "people"
+    return {
+        base / f"{pid}_person.json": f"{API}/people/{pid}",
+        base / f"{pid}_hitting.json": f"{API}/people/{pid}/stats?stats=yearByYear&leagueListId=milb_all&group=hitting",
+        base / f"{pid}_pitching.json": f"{API}/people/{pid}/stats?stats=yearByYear&leagueListId=milb_all&group=pitching",
+    }
+
+
+def _fetch_player(pid: int) -> str | None:
+    try:
+        for path, url in _player_files(pid).items():
+            if not path.exists():
+                _save(path, _get(url))
+                time.sleep(PAUSE)
+        return None
+    except Exception as exc:          # one bad player must not stop the run; it is reported at the end
+        return f"{pid}: {exc}"
+
+
+def fetch_people(ids: list, force: bool, limit: int | None) -> None:
+    todo = [p for p in ids if force or any(not f.exists() for f in _player_files(p))]
+    if limit:
+        todo = todo[:limit]
+    print(f"players: {len(ids)} wanted, {len(todo)} to fetch")
+    if force:
+        for p in todo:
+            for f in _player_files(p):
+                f.unlink(missing_ok=True)
+    failed, done = [], 0
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        for err in pool.map(_fetch_player, todo):
+            done += 1
+            if err:
+                failed.append(err)
+            if done % 250 == 0:
+                print(f"  {done} of {len(todo)}", flush=True)
+    if failed:
+        print(f"{len(failed)} players failed (run again to retry):")
+        for f in failed[:20]:
+            print("  ", f)
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--force", action="store_true", help="re-download files that already exist")
+    ap.add_argument("--limit", type=int, default=None, help="fetch at most this many players, then stop")
+    args = ap.parse_args(argv)
+    try:
+        fetch_register(args.force)
+        fetch_drafts(args.force)
+        fetch_teams(args.force)
+        fetch_people(wanted_ids(), args.force, args.limit)
+    except RuntimeError as exc:
+        raise SystemExit(
+            f"\n{exc}\nFetch this file by hand and place it as described in README.md "
+            "('If a download is blocked'), then re-run.")
+    from . import fetch
+    fetch.write_manifest()
+    print("done")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

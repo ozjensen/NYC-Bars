@@ -27,13 +27,21 @@ sources cover every professional player, whether or not he later made it:
       16 Rookie), 1988 to 2019. The service has nothing before 1988, and there was no
       minor-league season in 2020. These are what the prospect ratings are fitted on:
       every minor leaguer, not only the ones who were traded.
+      In 2019 only, the service files the Appalachian and Pioneer leagues under a seventh
+      level code, 5442 ("Rookie Advanced"); those three files and that level's clubs
+      (teams/rookie_advanced_2019.json, _2020.json) are fetched too.
+  data/raw/mlbam/people_bulk/<n>.json.gz
+      the same one-player record as <id>_person.json, 500 players to a request, for EVERY
+      minor leaguer in the season files and every draft pick (about 82,000 people). Needed
+      so that any minor leaguer, traded or not, can be described the same way (position,
+      bats/throws, birth date) when the ratings are fitted.
       MLB's public stats service (statsapi.mlb.com). Every response carries MLB Advanced
       Media's copyright notice and a pointer to its terms of use. This is a LAUNCH RISK
       of the same kind as the WAR files: see README.md. Everything read from these files
       goes through pipeline/prospects.py, so another source can be swapped in.
 
-Only players the game can ask about are fetched: minor leaguers in a trade, and Rule 5
-picks. Requests are spaced out and the script can be stopped and resumed.
+Season-by-club files are fetched only for players the game can ask about: minor leaguers
+in a trade, and Rule 5 picks. Requests are spaced out and the script can be stopped and resumed.
 """
 from __future__ import annotations
 
@@ -62,6 +70,10 @@ FIRST_TEAMS, LAST_TEAMS = 1969, 2021
 FIRST_STATS, LAST_STATS = 1988, 2019     # the service holds minor-league seasons from 1988; none was played in 2020
 LEVELS = (11, 12, 13, 14, 15, 16)        # Triple-A, Double-A, High-A, Single-A, short-season, Rookie
 GROUPS = ("hitting", "pitching", "fielding")
+ROOKIE_ADVANCED = 5442                   # in 2019 only, the Appalachian and Pioneer leagues sit under this code
+EXTRA_SEASONS = ((ROOKIE_ADVANCED, 2019),)          # (level, season) files beyond LEVELS x FIRST_STATS..LAST_STATS
+EXTRA_TEAMS = ((ROOKIE_ADVANCED, 2019), (ROOKIE_ADVANCED, 2020))
+BULK = 500                               # people per request in the everybody-at-once person files
 PAGE = 5000                              # rows per request; bigger answers are fetched in pages and joined
 UA = {"User-Agent": "Mozilla/5.0 (compatible; baseball-research-fetch/1.0)"}
 WORKERS = 4                      # a few requests a second: this is somebody else's server
@@ -179,7 +191,9 @@ def universe() -> list:
 
 
 def wanted_ids() -> list:
-    """MLB ids of every register row that could be one of the universe's players."""
+    """MLB ids of every register row that could be one of the universe's players, plus the
+    players pipeline/prospects.py identified some other way (a name the register could not
+    settle, found on the roster of the right club's affiliates or in its draft lists)."""
     from . import sources
     people = sources.people()
     bbref = dict(zip(people.pid, people.bbref_id))
@@ -188,6 +202,8 @@ def wanted_ids() -> list:
         for x in candidates(u["name"], bbref.get(u["pid"]) if u["pid"] else None, u["date"].year):
             if x["key_mlbam"]:
                 ids.add(int(x["key_mlbam"]))
+    from . import prospects
+    ids.update(prospects.found_ids())
     return sorted(ids)
 
 
@@ -210,6 +226,19 @@ def fetch_teams(force: bool) -> None:
         print(f"minor-league clubs {season}")
         _save(out, _get(f"{API}/teams?sportIds=11,12,13,14,15,16&season={season}"))
         time.sleep(PAUSE)
+    for level, season in EXTRA_TEAMS:
+        out = extra_teams_file(level, season)
+        if out.exists() and not force:
+            continue
+        print(f"minor-league clubs {season}, level {level}")
+        _save(out, _get(f"{API}/teams?sportIds={level}&season={season}"))
+        time.sleep(PAUSE)
+
+
+def extra_teams_file(level: int, season: int) -> Path:
+    if level != ROOKIE_ADVANCED:
+        raise ValueError(level)
+    return MLBAM / "teams" / f"rookie_advanced_{season}.json"
 
 
 def _player_files(pid: int) -> dict:
@@ -261,10 +290,49 @@ def season_file(group: str, level: int, season: int) -> Path:
     return MLBAM / "seasons" / f"{group}_{level}_{season}.json.gz"
 
 
+def season_keys() -> list:
+    """(group, level, season) of every whole-season file there should be."""
+    keys = [(g, lv, yr) for yr in range(FIRST_STATS, LAST_STATS + 1) for lv in LEVELS for g in GROUPS]
+    return keys + [(g, lv, yr) for lv, yr in EXTRA_SEASONS for g in GROUPS]
+
+
+def bulk_file(bucket: int) -> Path:
+    return MLBAM / "people_bulk" / f"{bucket:05d}.json.gz"
+
+
+def fetch_roster(force: bool) -> None:
+    """One-player records for every minor leaguer and every draft pick, BULK ids to a request.
+
+    Each file holds the ids whose number // BULK is the file's name, the service's answer, and
+    the list of ids that were asked for (so a later run can tell when a new id is missing)."""
+    from . import prospects
+    buckets: dict = {}
+    for pid in prospects.roster_ids():
+        buckets.setdefault(pid // BULK, []).append(pid)
+    todo = []
+    for b, ids in sorted(buckets.items()):
+        out = bulk_file(b)
+        if out.exists() and not force:
+            try:
+                asked = set(json.loads(gzip.decompress(out.read_bytes())).get("asked", []))
+            except Exception:
+                asked = set()
+            if set(ids) <= asked:
+                continue
+        todo.append((b, sorted(ids)))
+    print(f"person records: {sum(len(v) for v in buckets.values())} people in {len(buckets)} files, {len(todo)} files to fetch")
+    for n, (b, ids) in enumerate(todo, 1):
+        page = json.loads(_get(f"{API}/people?personIds={','.join(str(i) for i in ids)}"))
+        page["asked"] = ids
+        _save(bulk_file(b), gzip.compress(json.dumps(page).encode("utf-8"), mtime=0))
+        if n % 100 == 0:
+            print(f"  {n} of {len(todo)}", flush=True)
+        time.sleep(PAUSE)
+
+
 def fetch_seasons(force: bool) -> None:
     """One file per group, level and season: every player's totals at that level that year."""
-    todo = [(g, lv, yr) for yr in range(FIRST_STATS, LAST_STATS + 1) for lv in LEVELS for g in GROUPS
-            if force or not season_file(g, lv, yr).exists()]
+    todo = [(g, lv, yr) for g, lv, yr in season_keys() if force or not season_file(g, lv, yr).exists()]
     print(f"season files: {len(todo)} to fetch")
     for n, (g, lv, yr) in enumerate(todo, 1):
         url = f"{API}/stats?stats=season&group={g}&sportId={lv}&season={yr}&playerPool=ALL&limit={PAGE}"
@@ -296,7 +364,7 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--force", action="store_true", help="re-download files that already exist")
     ap.add_argument("--limit", type=int, default=None, help="fetch at most this many players, then stop")
-    ap.add_argument("--only", choices=("register", "drafts", "teams", "people", "seasons"), default=None,
+    ap.add_argument("--only", choices=("register", "drafts", "teams", "people", "seasons", "roster"), default=None,
                     help="fetch just one part")
     args = ap.parse_args(argv)
     want = lambda part: args.only in (None, part)
@@ -309,6 +377,8 @@ def main(argv=None) -> None:
             fetch_teams(args.force)
         if want("seasons"):
             fetch_seasons(args.force)
+        if want("roster"):
+            fetch_roster(args.force)
         if want("people"):
             fetch_people(wanted_ids(), args.force, args.limit)
     except RuntimeError as exc:

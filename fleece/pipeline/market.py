@@ -171,6 +171,26 @@ def salary_to_wins(dollars: float, season: int, consts: dict) -> float:
     return float(dollars) / price_per_win(season, consts)
 
 
+def today_season(consts: dict) -> int:
+    """The latest season whose signing winter is complete in the data: the yardstick for "today's money"."""
+    return int(consts["market"]["today"])
+
+
+def todays_money(wins: float, consts: dict) -> float:
+    """Pay worth `wins` at some winter's going rate, restated at the latest full winter's going rate.
+    This is baseball inflation, not consumer prices: what the same share of the market costs now."""
+    return float(wins) * price_per_win(today_season(consts), consts)
+
+
+def money_text(dollars: float) -> str:
+    """'$14 million', '$6.3 million', '$600,000'."""
+    if dollars >= 9.95e6:
+        return f"${dollars / 1e6:.0f} million"
+    if dollars >= 1e6:
+        return f"${dollars / 1e6:.1f} million"
+    return f"${round(dollars, -5):,.0f}" if dollars >= 1e5 else f"${dollars:,.0f}"
+
+
 # ------------------------------------------------------------------ Rule 5 helpers (constants fitted in fit_market)
 R5_AGE_MID, R5_AGE_LO, R5_AGE_HI = 24, 20, 30
 

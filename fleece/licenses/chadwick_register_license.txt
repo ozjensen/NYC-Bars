@@ -1,0 +1,12 @@
+# Chadwick Baseball Bureau Persons Register
+
+The Chadwick Register is the most comprehensive [authority file](https://en.wikipedia.org/wiki/Authority_control)
+for identities of people involved in baseball.
+
+## License
+
+This dataset is made available under the Open Data Commons Attribution License: 
+http://opendatacommons.org/licenses/by/1.0/
+
+This public version of the Register is an extract of the full Chadwick register:
+* Revisions and updates are provided at a delay relative to the full version.

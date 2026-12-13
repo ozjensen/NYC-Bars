@@ -15,7 +15,7 @@ import math
 
 import pandas as pd
 
-from . import explain, grade, outcomes
+from . import explain, grade, market, outcomes
 
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
           "November", "December"]
@@ -164,8 +164,11 @@ def answer(d, consts: dict) -> dict:
     elif d.kind == "fa":
         av, r = g.gets[0], res["gets"][0]
         yrs = int(g.extra["years"])
+        then = market.money_text(g.extra["aav"])
+        now = market.money_text(market.todays_money(g.extra["paid_wins"], consts))
         out["headline"] = (f"{date_text(g.date)}: {av.asset.name} signed with the {me} as a free agent. Rebuilt from "
-                           f"salary records: {yrs} year{'s' if yrs != 1 else ''} at about {money(g.extra['aav'])} a year.")
+                           f"salary records: {yrs} year{'s' if yrs != 1 else ''} at about {then} a year "
+                           f"(about {now} a year in today's money).")
         career = outcomes.career_after(av.asset.pid, g.date, None, g.team)
         out["player"] = {"name": av.asset.name, "type": "mlb", "proj": round(r["projected"], 1),
                          "actual": round(r["war_window"], 1), "n": yrs, "career": round(career, 1),

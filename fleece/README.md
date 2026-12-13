@@ -28,6 +28,7 @@ your streak or stats).
 
 ```
 python -m pipeline.fetch      # download the sources into data/raw/      (minutes, once)
+python -m pipeline.fetch_prospects   # minor-league records and draft lists (about 20 minutes, once)
 python -m pipeline.fit        # fit every constant on league history     (a few minutes)
 python -m pipeline.pool       # grade every move; pick the fair questions (about a minute)
 python -m pipeline.days       # deal the questions into days             (seconds)
@@ -59,6 +60,8 @@ revisions). To refresh:
 
 1. `python -m pipeline.fetch --force` (re-downloads everything; writes `data/raw/MANIFEST.json`
    with a fingerprint of every file so you can see what changed).
+   Then `python -m pipeline.fetch_prospects --force` for the minor-league records (it adds to
+   the same manifest). `--only register|drafts|teams|seasons|people` re-fetches one part.
 2. Run the rest of the list above, with `--lock N` on the `days` step, N being the last day
    already played. Locked days are rewritten from the ledger exactly as they were.
 3. `python -m pipeline.validate --deep` and `python -m pytest tests` must both pass before you
@@ -80,6 +83,12 @@ do not move the pin without reading its readme and re-running the tests.
 | `notice.txt` | https://www.retrosheet.org/notice.txt | `data/raw/retrosheet/` |
 | `war_daily_bat.txt`, `war_daily_pitch.txt` | https://www.baseball-reference.com/data/ | `data/raw/bref/` |
 | The 27 CSV files and `readme2025.txt` of Lahman **version 2025**, comma-delimited | https://sabr.org/lahman-database/ | `data/raw/lahman/` (also create a file named `VERSION` containing `2025`) |
+| `people-0.csv` ... `people-f.csv` (16 files) | https://github.com/chadwickbureau/register (folder `data/`) | `data/raw/chadwick/` |
+
+The minor-league records come from MLB's stats service (`statsapi.mlb.com`) as about 15,000
+small files, too many to fetch by hand. If that host is blocked, `pipeline.fetch_prospects`
+stops and prints the address that failed: allow the host and run it again (it resumes where it
+stopped). Without those files the game still builds, but no question may include a minor leaguer.
 
 Nothing in `data/` is committed to the repository (see the licences below).
 
@@ -124,10 +133,13 @@ accounts and nothing is sent anywhere.
 | **Retrosheet** transaction database and game logs | Every trade, signing and Rule 5 pick; standings on any date | Free to use, including commercially, on one condition: the notice at right must appear **prominently** | "The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org"." |
 | **Lahman Baseball Database**, version 2025 (SABR) | People, teams, salaries, positions, awards | Creative Commons Attribution-ShareAlike 3.0 Unported | Credit to SABR and Sean Lahman with the licence named. Share-alike applies if the data itself is redistributed |
 | **Baseball-Reference** WAR files | WAR, OPS+, ERA+ | **No licence stated.** The site footer says "All rights reserved" | A credit is shown, but a credit is not permission (see below) |
+| **Chadwick Baseball Bureau** register | Who a minor leaguer is: date of birth, first professional season, his id in other systems | Open Data Commons Attribution License (opendatacommons.org/licenses/by/1.0), as stated in the register's own README | Credit to the Chadwick Baseball Bureau |
+| **MLB stats service** (`statsapi.mlb.com`) | Minor leaguers only: draft lists, minor-league clubs and their parent clubs, minor-league season lines | **No open licence.** Every response carries "Copyright MLB Advanced Media, L.P." and points to terms of use | See launch blockers |
 
 Where the credits appear: the Retrosheet notice is in the footer of every screen and again in
 "How it works", with the Lahman and Baseball-Reference credits beside it. The page each notice
-was copied from is saved in `licenses/`.
+was copied from is saved in `licenses/`. **To do before launch:** add the Chadwick Bureau credit
+to the same footer (it is in the README and `licenses/` now, not yet on the page).
 
 The game shows no MLB logos, team marks or player photos, and says it is not affiliated with
 Major League Baseball or any club. Club names appear only as plain text in the reveal.
@@ -139,15 +151,22 @@ Major League Baseball or any club. Club names appear only as plain text in the r
    block a public launch. Either get written permission from Sports Reference, or switch the
    value metric. All WAR access is in one module, `pipeline/metric.py`, so a swap is contained:
    replace that module, re-run the pipeline, and every grade and card follows.
-2. **Lahman share-alike.** The day files contain facts drawn from Lahman (ages, positions,
+2. **Minor-league records come from MLB's own stats service.** It is public, but every response says the content is MLB Advanced Media's copyright
+   and that use means accepting its terms (the terms page could not be opened from the build
+   machine, so they have not been read). Treat it like the WAR files: fine for building and a
+   private test, an open question for a public launch. The alternatives are written permission
+   or a licensed minor-league data set. All of it is read in one module,
+   `pipeline/prospects.py`, so a swap is contained. Without it, minor leaguers cannot be shown
+   as anything but a name, which the owner has ruled out.
+3. **Lahman share-alike.** The day files contain facts drawn from Lahman (ages, positions,
    awards, payroll ranks). Crediting it as above is the safe reading for a game; if you ever
    publish the tables themselves, they must carry the same licence. Worth a second opinion
    before any paid version.
-3. **Contract lengths are rebuilt, not sourced.** Free-agent deal lengths are inferred from the
+4. **Contract lengths are rebuilt, not sourced.** Free-agent deal lengths are inferred from the
    player's next free agency plus salary records, and are right about nine times in ten for the
    deals the game uses. The reveal says "rebuilt from salary records". A licensed contract
    source would remove the caveat and bring back the famous long deals.
-4. **Player names and real results** are facts about public figures and are fine to state; the
+5. **Player names and real results** are facts about public figures and are fine to state; the
    game never uses a likeness.
 
 None of these stops a private test with friends.

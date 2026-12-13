@@ -246,6 +246,11 @@ async function boot() {
   S.cfg = { ...core.DEFAULT_CONFIG, ...cfg };
   const index = await getJSON('days/index.json');
   S.count = index.days;
+  // "today's money" is defined in How it works; the season and rate come with the day files
+  const todayNote = document.getElementById('today-note');
+  if (todayNote && index.money) {
+    todayNote.textContent = ` (${index.money.season}: about $${(index.money.per_win / 1e6).toFixed(1)} million a win)`;
+  }
   S.today = core.easternDate(new Date(), S.cfg.timezone);
   S.liveDay = S.cfg.launch_date ? core.daysBetween(S.cfg.launch_date, S.today) + 1 : 1;
   // ?day=12 (or #day-12, for hosts that drop the part after the question mark) plays a set as practice

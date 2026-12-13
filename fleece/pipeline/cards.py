@@ -103,20 +103,28 @@ def _stat_block(st) -> dict:
             "honours": _honours(st)}
 
 
+def _today(wins: float, consts: dict) -> str:
+    """'about $14 million a year in today's money': the same pay at the latest winter's going rate."""
+    return f"about {market.money_text(market.todays_money(wins, consts))} a year in today's money"
+
+
 def _salary_note(av, consts: dict) -> str | None:
+    """One line on what he costs. Always in the same two units: wins at the going rate, and today's money."""
     c = av.ctrl
     if c is None:
         return None
+    st = av.state
     if c.basis == "reserve":
-        return "No free agency yet, so no market salary to weigh against him"
-    if c.basis == "pre_arb":
-        return "Paid near the minimum for now; raises come with arbitration"
-    if c.basis == "arb":
-        return "Arbitration years: paid well under the open-market rate"
+        return "Pay: no free agency yet, so there is no open-market salary to weigh against him"
+    if c.basis in ("pre_arb", "arb"):
+        share = round(100 * control.cost_share(c.service, st.season, consts))
+        stage = "arbitration years" if c.basis == "arb" else "not yet eligible for arbitration"
+        return (f"Pay: about {share}% of his open-market value this season ({stage}); "
+                "the share rises each year until free agency")
     if c.salary is not None and c.salary > 0:
-        wins = market.salary_to_wins(c.salary, av.state.season, consts)
-        return f"Salary: paid like a {wins:.1f}-win player"
-    return "Salary not on record: assume he is paid about what he is worth"
+        wins = market.salary_to_wins(c.salary, st.season, consts)
+        return f"Pay: like a {wins:.1f}-win player on the open market ({_today(wins, consts)})"
+    return "Pay: salary not on record, so the grade assumes he is paid what he is worth"
 
 
 def player_card(av, consts: dict) -> dict:
@@ -188,8 +196,10 @@ def fa_question(d, consts: dict) -> dict:
     paid = float(g.extra["paid_wins"])
     share = float(d.source["salary_share"])
     contract = {"years": years, "paid_wins": round(paid, 1), "payroll_share": round(share * 100),
+                "today": market.money_text(market.todays_money(paid, consts)),
                 "text": (f"{years} year{'s' if years != 1 else ''}, paid like a {paid:.1f}-win player"
-                         f"{' each year' if years != 1 else ''} at this winter's going rate. "
+                         f"{' each year' if years != 1 else ''} at this winter's going rate: "
+                         f"{_today(paid, consts)}. "
                          f"That is {round(share * 100)}% of your payroll last season.")}
     return {"kind": "fa", "club": club_block(g),
             "ask": "A free agent will sign for this. Do you sign him?",

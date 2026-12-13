@@ -17,6 +17,8 @@ from . import control, fit, market, metric, moves, players, projection, seasons,
 
 DISCOUNT = 0.92   # keep equal to grade.DISCOUNT (grade.py is not imported here to keep fit independent of grading)
 
+FULL_WINTER_DEALS = 60     # a winter with fewer clean signings than this is incomplete in the file
+
 
 # ------------------------------------------------------------------ price of a win
 def clean_fa_deals() -> pd.DataFrame:
@@ -65,7 +67,11 @@ def fit_price(consts: dict) -> dict:
     by = pd.DataFrame({"n": pd.Series(cnt)})
     raw = pd.Series(raw)
     growth = float(np.exp(np.polyfit(seasons_, np.log([smooth[int(s)] for s in seasons_]), 1)[0]) - 1)
+    # "today's money": the latest season with a full winter of signings behind its rate (the transaction
+    # file stops part-way through the last winter, which leaves that season with a thin sample)
+    full = [int(y) for y in seasons_ if cnt[y] >= FULL_WINTER_DEALS]
     return {"market": {"price": {str(k): round(v) for k, v in smooth.items()},
+                       "today": max(full),
                        "growth": 0.0,       # see note in market.py: the rate is per win over the whole deal
                        "trend_growth_per_year": round(growth, 4)},
             "_market_report": {"deals_used": int(len(df)),

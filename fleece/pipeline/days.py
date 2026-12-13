@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import cards, fit, pool, reveal, scoring, sources
+from . import cards, fit, market, pool, reveal, scoring, sources
 
 ROOT = sources.ROOT
 OUT = ROOT / "site" / "days"
@@ -208,7 +208,9 @@ def build(out_dir: Path = OUT, ledger_path: Path = LEDGER, quiet: bool = False, 
         old.unlink()
     for day, decisions in sorted(days.items()):
         _write(out_dir / f"{day:04d}.json", render_day(day, decisions, consts))
-    _write(out_dir / "index.json", {"v": VERSION, "days": len(days)})
+    today = market.today_season(consts)      # the yardstick for "today's money", named in How it works
+    _write(out_dir / "index.json", {"v": VERSION, "days": len(days),
+                                    "money": {"season": today, "per_win": round(market.price_per_win(today, consts))}})
     new_ledger = {"seed": SEED, "locked_through": locked_n,
                   "days": {str(day): [d.id for d in decisions] for day, decisions in sorted(days.items())}}
     ledger_path.write_text(json.dumps(new_ledger, indent=0) + "\n", encoding="utf-8")

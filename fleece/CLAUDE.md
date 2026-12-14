@@ -229,24 +229,39 @@ Decisions:
   in `metric.py` so another metric can be swapped in. Ask Sports Reference or switch before a
   public launch.
 
-## Where things stand
+## Where things stand (14 December 2026)
 
 - Checkpoint 1 delivered (pipeline, `reports/famous_moves.md`, `reports/backtest.md`,
-  `reports/checkpoint1.md`).
-- Checkpoint 2 built: scoring + tests, no-future-data test, cards, day builder, validator,
-  a working game in a plain placeholder look, README, Netlify config. Standings and playoff
-  odds were then rebuilt from a validated study (`research/standings.md`, `pipeline/odds.py`).
-- In progress: (a) real scouting records for minor leaguers (rule 3), which changes the pool,
-  the cards and the grade, so day files must be rebuilt after it lands; (b) two visual
-  directions as theme stylesheets (`site/css/theme-cardboard.css`, `theme-nightgame.css`,
-  chosen with `#cardboard` / `#nightgame` or `?theme=`), awaiting the owner's pick.
+  `reports/checkpoint1.md`). Checkpoint 2 built on the OLD logic: scoring + tests,
+  no-future-data test, cards, day builder, validator, a working game in a plain placeholder
+  look, README, Netlify config. The 146 day files in `site/days/` are that old build.
+- **The grade is being rebuilt** (section "Grade v2" above). Each stage is built, then checked
+  by an independent reviewer, then fixed. The briefs for every stage are in `research/briefs/`.
+
+  | Stage | State |
+  |---|---|
+  | Standings and playoff odds | Built, reviewed, fixed. Done. |
+  | Prospect records (`pipeline/prospects.py`) | Built. **Independent review not yet done.** |
+  | Club depth charts (`pipeline/roster.py`) | Built. **Independent review not yet done.** |
+  | Prospect rating (`pipeline/prospect_value.py`) | Not built. Brief ready. |
+  | New grade (`pipeline/grade.py`) | Not built. Brief ready; needs the two above. |
+  | New reasons, write-up, cards, screens; days rebuilt | Not built. Brief ready. |
+  | Two visual directions, redone on the new screens | Held until the screens exist. |
+
+  The usage limit has cut work off three times; a stage cut off mid-build is partly redone.
+  To pick up: run the reviews of the two built stages, then the rating, then the grade, then
+  the words and screens, in that order (the rating can run beside the reviews).
+- Two visual directions exist as theme stylesheets (`site/css/theme-cardboard.css`,
+  `theme-nightgame.css`, chosen with `#cardboard` / `#nightgame` or `?theme=`); the owner has
+  not yet seen them side by side.
 - **Repositories.** The game's home is the private repo `ozjensen/fleece` (branch `main`).
   Sessions work in the `fleece/` folder of NYC-Bars on branch `claude/confident-thompson-2li7jf`
   and mirror that folder to `fleece` `main` with `git subtree split --prefix=fleece`.
   Netlify should be connected to `ozjensen/fleece`.
 - Owner decisions still open (none block building): WAR licence; MLB stats-service terms;
   which visual direction; whether to keep the "deep-run" term in the win multiplier
-  (`context.DEEP_RUN`); a paid contract-length source.
+  (`context.DEEP_RUN`); a paid contract-length source; a source for minor-league seasons
+  before 1990 (would let earlier trades with minor leaguers back in).
 
 ## Later (design so these fit, do not build yet)
 

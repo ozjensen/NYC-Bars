@@ -256,7 +256,8 @@ def acquisitions(first: int = FIT_FIRST, last: int = FIT_LAST, consts: dict | No
             continue
         if roster.where(r.pid, date) == fr:
             continue                                   # his own club: a re-signing, or a paper move
-        piece = roster.Piece(pid=r.pid, from_team=r.from_team or None, to_team=r.to_team)
+        # a man with no club on file to leave (a signing, a purchase from outside) is read from completed seasons
+        piece = roster.Piece(pid=r.pid, from_team=r.from_team or None, to_team=r.to_team, moving=bool(r.from_team))
         got = roster._piece_entry(piece, date, consts, "added", None, r.to_team)
         if got is None:
             continue
@@ -354,7 +355,8 @@ def departures(first: int = FIT_FIRST, last: int = FIT_LAST, consts: dict | None
             came = []
             for r in grp:
                 if r.to_team and roster.franchise(r.to_team) == fr and tl["debut"].get(r.pid, 99999999) < D:
-                    got = roster._piece_entry(roster.Piece(pid=r.pid, from_team=r.from_team, to_team=r.to_team),
+                    got = roster._piece_entry(roster.Piece(pid=r.pid, from_team=r.from_team, to_team=r.to_team,
+                                                           moving=bool(r.from_team and r.to_team)),
                                               date, consts, "added", None, r.to_team)
                     if got is not None:
                         came.append(got[0])
@@ -386,13 +388,18 @@ def departures(first: int = FIT_FIRST, last: int = FIT_LAST, consts: dict | None
 EST = {"H": 1.0, "SP": 1.0, "RP": 0.4}      # an "established" acquisition: projected wins that season, by role
 UNIT_OF = {"H": "lineup", "SP": "rotation", "RP": "bullpen"}
 SQUEEZE_RULE = (
-    "Two readings of the acquisition test, by unit, each the wins lost per win of cost the chart predicted (0 = "
-    "none of it, 1 = all of it; kept between 0 and 1). The first counts what the club itself got from the "
-    "newcomer and the man he pushed aside. The second counts what the two men did wherever they played: a man "
-    "pushed aside and traded on is not a pure loss to a club that got something for him. The first overstates "
-    "the cost, the second understates it, so the share is the middle of the two. It is used only where the cost "
-    "is FOUND: the first reading's 95% interval, out of sample, lies wholly below zero. Anywhere else the unit "
-    "counts the old way. This rule was written after seeing the results.")
+    "LINEUP: the acquisition test read the way that counts both men (the newcomer and the man he pushed aside) "
+    "wherever they played that season: wins lost per win of cost the chart predicted, kept between 0 and 1 and "
+    "rounded to the nearest 0.05. An incumbent who is moved on and plays elsewhere is not lost wins; that is "
+    "trading from surplus. The honest range runs from the newcomer's own line alone (the low end) to the reading "
+    "that counts only what the club itself got from the two men (the high end). ROTATION and BULLPEN: 0, stated "
+    "and not fitted. The cost of crowding a staff cannot be tested with this design (the cost the chart predicts "
+    "follows the projection of the man pushed aside so closely that it measures how deep the staff is, not "
+    "crowding), so pitchers are counted the old way. That is not a finding that crowding pitchers costs nothing. "
+    "IN SEASON: every share is multiplied by in_season_share, stated at 0.5: the test needs whole seasons and "
+    "cannot be run for a move inside one, and an in-season chart cannot see injuries or this season's form. "
+    "A judgment call.")
+SQUEEZE_STEP = 0.05
 
 
 def established(d: pd.DataFrame, kind: str) -> pd.DataFrame:
@@ -471,8 +478,9 @@ def squeeze_test(AO: pd.DataFrame, place_rate: dict) -> dict:
         own = coef_spread(d, ["p0", "cost"], "here0", 1)
         own_any = coef_spread(d, ["p0", "cost"], "any0", 1)
         held = coef_spread(d, ["p0", "cost", "inc_p0"], "G", 1)
-        found = club[3] < 0
-        mid = (min(max(-club[0], 0.0), 1.0) + min(max(-anyw[0], 0.0), 1.0)) / 2.0
+        found = club[3] < 0                      # the sign is established: the for-the-club interval is below zero
+        clip = lambda v: min(max(-v, 0.0), 1.0)
+        both = round(round(clip(anyw[0]) / SQUEEZE_STEP) * SQUEEZE_STEP, 2)
         key = lambda t: {"coefficient": round(t[0], 3), "se": round(t[1], 3), "lo": round(t[2], 3), "hi": round(t[3], 3)}
         out[UNIT_OF[kind]] = {
             "cases": club[4], "average_projection": round(float(d.p0.mean()), 3),
@@ -484,7 +492,10 @@ def squeeze_test(AO: pd.DataFrame, place_rate: dict) -> dict:
             "cost_follows_incumbent_projection": round(float(np.corrcoef(d.cost, d.inc_p0)[0, 1]), 3),
             # kept under the old names for readers of earlier reports
             "pair_coefficient": round(club[0], 3), "se": round(club[1], 3), "lo": round(club[2], 3), "hi": round(club[3], 3),
-            "found": bool(found), "share": round(float(mid), 2) if found else 0.0}
+            "found": bool(found), "testable": kind == "H",
+            "range": {"low_newcomer_alone": round(clip(own[0]), 2), "both_men_wherever_they_played": round(clip(anyw[0]), 2),
+                      "high_for_the_club_only": round(clip(club[0]), 2)},
+            "share": float(both) if kind == "H" else 0.0}
     return out
 
 
@@ -868,6 +879,7 @@ def fit(first: int = FIT_FIRST, last: int = FIT_LAST, verbose: bool = True, keep
     AO = acquisitions_out_of_sample(rc, halves, first, last)
     sq = squeeze_test(AO, place_rates(spread))
     rc["squeeze"] = {u: v["share"] for u, v in sq.items()}
+    rc["in_season_share"] = roster.IN_SEASON_SHARE          # stated, not fitted (SQUEEZE_RULE)
     say(f"    squeeze {rc['squeeze']}")
     if keep is not None:
         keep.update({"F": F, "P": P, "U": U, "compare": cmp_, "acq_oos": AO})

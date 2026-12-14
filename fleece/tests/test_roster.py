@@ -14,13 +14,15 @@ Six groups of checks.
 
 3. WHAT A CHANGE IS WORTH. Adding and removing the same man is worth nothing; the same star is
    worth less where the club is strong than where it is weak; the numbers add up; the blend
-   follows the fitted shares unit by unit; a player to be named later is never looked up; in
-   season a bare player id is read from completed seasons only, and a man said to be moving
-   without both clubs is an error; the club's earlier moves of the same day can be applied.
+   follows the fitted shares unit by unit (halved in season by one stated number); a player to
+   be named later is never looked up; in season a bare player id is an ERROR and a what-if
+   must say moving=False; the club's earlier moves of the same day can be applied (also=).
 
 4. IN SEASON THE LINEUPS DECIDE. The first string is who has been starting; a man who has not
-   started lately holds no place; a man who debuted this season gets his role from the games
-   he has started, or is left off the chart.
+   started lately holds no place; a man who debuted this season holds no place at all (the
+   decision after the review) and is listed as a debutant. The review's own cases are tests:
+   Cubs 1969, Blue Jays 1992, Braves 1993, Mets 1974, Houston 1998. Names carry `printable`,
+   in-season flags are soft, and real playing time last season is the floor for a regular place.
 
 5. RANKS AND FLAGS. Every position and unit is ranked 1..n across the league with no gaps or
    ties; flags are the top and bottom quarter unless one is withheld for a stated reason; an
@@ -501,34 +503,39 @@ def test_years_of_control_limit_the_seasons_counted(R):
     assert rental.chart[0] == pytest.approx(full.chart[0])
 
 
-def test_in_season_a_bare_id_is_read_from_completed_seasons_only(R):
+def test_in_season_a_bare_id_is_an_error_and_a_what_if_must_say_so(R):
     """Rickey Henderson, traded NYA -> OAK on 21 June 1989 (transaction row 19890621 T).
 
     Given with the club he is leaving, he is a man changing clubs: his line with the Yankees ended that
-    day, so it is read, exactly as mover_projection() gives it. Given as a bare id, nothing says he is
-    moving, so he is read like any roster member, from completed seasons only (the number the Yankees'
-    chart has for him that morning), and the Marginal says so in a note. The two differ; before this
-    rule a bare id was silently read a third way."""
+    day, so it is read, exactly as mover_projection() gives it. Given as a bare id in season he cannot
+    be valued: it is an error that says what to do (the review found a bare id silently read 29% low).
+    A what-if about a man who is not moving must say moving=False; he is then read like any roster
+    member, from completed seasons only (the number the Yankees' chart has for him that morning)."""
     day = T("1989-06-21")
     yankees = {e.pid: e for e in R.chart("NYA", day).entries}
     with_club = R.marginal("OAK", day, add=[R.Piece(pid="henderi01", from_team="NYA")])
-    bare = R.marginal("OAK", day, add=["henderi01"])
-    told = R.marginal("OAK", day, add=[R.Piece(pid="henderi01", moving=False)])
     assert with_club.added[0]["proj"][:3] == pytest.approx(R.mover_projection("henderi01", day, "NYA", "OAK")[:3])
     assert with_club.notes == []
-    assert bare.added[0]["proj"][:3] == pytest.approx(list(yankees["henderi01"].proj[:3]))
-    assert bare.old == pytest.approx(told.old) and bare.chart == pytest.approx(told.chart)
-    assert any("henderi01" in n and "completed seasons only" in n for n in bare.notes)
-    assert told.notes == []                               # the caller said so himself: nothing to point out
-    assert abs(with_club.old[0] - bare.old[0]) > 0.05     # the two readings really are different numbers
+    for call in (lambda: R.marginal("OAK", day, add=["henderi01"]),
+                 lambda: R.marginal("OAK", day, add=[{"pid": "henderi01"}]),
+                 lambda: R.marginal("NYA", day, remove=["mattido01"]),
+                 lambda: R.marginal("OAK", day, earlier_add=["henderi01"])):
+        with pytest.raises(ValueError, match="both clubs"):
+            call()
+    told = R.marginal("OAK", day, add=[R.Piece(pid="henderi01", moving=False)])
+    assert told.added[0]["proj"][:3] == pytest.approx(list(yankees["henderi01"].proj[:3]))
+    assert told.notes == []
+    assert abs(with_club.old[0] - told.old[0]) > 0.05     # the two readings really are different numbers
     # a moves.Asset carries both clubs, so it is read as a mover without more ado
     from pipeline import moves
     asset = moves.Asset(kind="mlb", pid="henderi01", name="Rickey Henderson", from_team="NYA", to_team="OAK")
     assert R.marginal("OAK", day, add=[asset]).old == pytest.approx(with_club.old)
-    # Don Mattingly did not move that day: a bare id on the club's own side is the chart's own number
-    m = R.marginal("NYA", day, remove=["mattido01"])
+    # Don Mattingly did not move that day: said so, he is the chart's own number
+    m = R.marginal("NYA", day, remove=[R.Piece(pid="mattido01", moving=False)])
     assert m.removed[0]["proj"][:3] == pytest.approx(list(yankees["mattido01"].proj[:3]))
     assert m.before.units["club"].value == pytest.approx(R.chart("NYA", day).units["club"].value)
+    # out of season nothing of a season in progress exists to be misread, so a bare id is fine
+    assert R.marginal("OAK", T("1988-12-10"), add=["henderi01"]).added[0]["pid"] == "henderi01"
 
 
 def test_in_season_a_mover_without_both_clubs_is_an_error(R):
@@ -631,59 +638,98 @@ def test_the_first_string_is_who_has_been_starting(R, lg, day):
                 continue
             for e in c.entries:
                 if e.kind == "H" and not e.idle and e.started(s) > 0:
-                    assert e.pid in holds and e.started(holds[e.pid]) > 0, (c.team, s, e.name)
+                    # he is first string somewhere: where he has started, or filling a position that none
+                    # of the club's men has started lately (Baltimore's shortstop two days after Machado left)
+                    assert e.pid in holds, (c.team, s, e.name)
+                    t = holds[e.pid]
+                    assert e.started(t) > 0 or not any(x.started(t) > 0 for x in c.entries
+                                                       if x.kind == "H" and not R._sidelined(x, True)), (c.team, s, e.name)
         for h, cd in enumerate(c.cards):
             placed = {e.pid for men in cd.strings.values() for e, _ in men}
-            assert not any(e.idle and e.pid in placed for e in c.entries), (c.team, h)
-            idle = [e.idle for e, _ in cd.rotation]
-            assert idle == sorted(idle), (c.team, h)                 # idle starters at the back of the queue
+            assert not any(R._sidelined(e, True) and e.pid in placed for e in c.entries), (c.team, h)
+            side = [R._sidelined(e, True) for e, _ in cd.rotation]
+            assert side == sorted(side), (c.team, h)                 # idle starters at the back of the queue
+            assert all(R._sidelined(e, True) for e in c.entries if e.idle)
         for e in c.entries:
             if e.idle and e.kind == "H":
                 assert not any(p in R.POS_LABELS for p, _ in e.recent)
             if e.idle and e.kind == "SP":
                 assert e.started(R.STARTER) == 0
-        for m in c.unplaced:
+        assert not any(e.rookie for e in c.entries)              # a debutant holds no place (the decision)
+        assert [d["pid"] for d in c.debutants] == [m.pid for m in c.unplaced]
+        for m, d in zip(c.unplaced, c.debutants):
             assert m.last_played == 0 and m.pid not in {e.pid for e in c.entries}
-            assert not {k for k in R._count(m.pid, c.season, 0, int(T(day).strftime("%Y%m%d")))}
+            assert d["flag"] == "debuted this season" and d["printable"] is False
     assert checked >= 8 * 10
 
 
-def test_a_star_rookie_plays_and_a_man_who_has_stopped_playing_does_not(R):
+def _reseat(R):
+    for f in (R._roster, R._chart, R._league):
+        f.cache_clear()
+
+
+def test_a_debutant_holds_no_place_and_a_man_who_has_stopped_playing_does_not_either(R, monkeypatch):
     """Seattle, 1 July 2001. The game log: Ichiro Suzuki (debut 2 April 2001) started 18 of Seattle's
     last 20 games in right field; Jay Buhner, last year's right fielder, had not started a game all
-    season. The chart has Suzuki first string in right and Buhner idle. Suzuki has no completed season,
-    so his projection is the one any man with no record gets, right field ranks last in the league on
-    it, and the weakness flag is WITHHELD ('no record') rather than shown."""
+    season. THE DECISION after the review: a man with no big-league game before this season holds no
+    place and adds nothing (nothing dated says how good he is). So Suzuki is listed as a debutant,
+    flagged, with his dated starts, and is on no card; Buhner is idle and holds no place either; and
+    because a debutant has been starting in right field, the flag there is WITHHELD rather than shown.
+    With roster.DEBUTANTS_HOLD_PLACES switched on (not the decided behaviour) the dated lineups seat him."""
     day = T("2001-07-01")
     c = R.chart("SEA", day)
     assert c.games_played == 79 and c.window == 20
-    rf = c.men("RF")[0][0]
-    assert rf.pid == "suzukic01" and rf.rookie and rf.started("RF") == 18 and not rf.idle
+    assert "suzukic01" not in {e.pid for e in c.entries} and c.card.place("suzukic01") is None
+    ich = next(d for d in c.debutants if d["pid"] == "suzukic01")
+    assert ich["flag"] == "debuted this season" and ich["starts"] == {"RF": 18} and ich["printable"] is False
     buhner = next(e for e in c.entries if e.pid == "buhneja01")
     assert buhner.idle and buhner.recent == () and R._count("buhneja01", 2001, 0, 20010701) == {}
     assert c.card.place("buhneja01") is None and any(e.pid == "buhneja01" for e in c.card.bench)
     assert R.chart("SEA", T("2001-03-01")).men("RF")[0][0].pid == "buhneja01"       # in spring it was still his
     s = c.slots["RF"]
-    assert s.rank == s.of and s.flag == "" and s.held == R.HELD_NO_RECORD
-    assert "RF" not in c.weaknesses and c.held["RF"] == R.HELD_NO_RECORD
+    assert s.flag == "" and s.held == R.HELD_DEBUTANT and s.soft
+    assert "RF" not in c.weaknesses + c.strengths and c.held["RF"] == R.HELD_DEBUTANT
+    # a man added to this club is never said to displace the debutant
+    m = R.marginal("SEA", day, add=[R.Piece(proj=[2.0, 3.0, 3.0], kind="H", pos="RF", name="New Man")])
+    assert (m.added[0]["displaces"] or {}).get("pid") != "suzukic01"
+    assert "suzukic01" in {d["pid"] for d in m.before.debutants}
+    monkeypatch.setattr(R, "DEBUTANTS_HOLD_PLACES", True)
+    _reseat(R)
+    try:
+        alt = R.chart("SEA", day)
+        rf = alt.men("RF")[0][0]
+        assert rf.pid == "suzukic01" and rf.rookie and rf.started("RF") == 18 and not rf.idle and not rf.printable
+        assert alt.slots["RF"].held == R.HELD_NO_RECORD
+    finally:
+        monkeypatch.undo()
+        _reseat(R)
 
 
-def test_a_debutant_gets_his_role_from_the_games_he_has_started(R):
+def test_a_debutants_role_is_never_read_from_his_season_row(R, monkeypatch):
     """Derek Jeter debuted on 29 May 1995 and started 13 games at shortstop before 1 July (game log).
-    His role comes from those dated starts, never from his season's games-by-position row. A man who
-    debuted but has started nothing (Jermaine Clark, back with Seattle on 19 April 2001 after a Rule 5
-    return, no start by 1 July) is left off the chart and listed as unplaced."""
+    By the decision he holds no place on the Yankees' 1 July chart: he is listed and flagged. Where a
+    role is needed for a debutant (a man in a move, or with DEBUTANTS_HOLD_PLACES on) it comes from those
+    dated starts, never from his season's games-by-position row."""
     assert R._dated_role("jeterde01", 1995, 19950529) is None            # the morning of his debut: nothing yet
     assert R._dated_role("jeterde01", 1995, 19950601) == ("H", "SS")
     assert R._count("jeterde01", 1995, 0, 19950701) == {"SS": 13}
     c = R.chart("NYA", T("1995-07-01"))
-    jeter = next(e for e in c.entries if e.pid == "jeterde01")
-    assert (jeter.kind, jeter.pos, jeter.rookie) == ("H", "SS", True)
-    assert c.men("SS")[0][0].started("SS") > jeter.started("SS") > 0     # the regular has started more lately
+    assert "jeterde01" not in {e.pid for e in c.entries}
+    assert "jeterde01" in {d["pid"] for d in c.debutants}
     sea = R.chart("SEA", T("2001-07-01"))
-    assert [m.pid for m in sea.unplaced] == ["clarkje02"] and R._count("clarkje02", 2001, 0, 20010701) == {}
-    assert "clarkje02" not in {e.pid for e in sea.entries}
+    assert {m.pid for m in sea.unplaced} >= {"clarkje02", "suzukic01"}
+    assert next(d for d in sea.debutants if d["pid"] == "clarkje02")["starts"] == {}
     assert not hasattr(R, "_debut_role")                                 # the old reader of the season row is gone
+    monkeypatch.setattr(R, "DEBUTANTS_HOLD_PLACES", True)
+    _reseat(R)
+    try:
+        alt = R.chart("NYA", T("1995-07-01"))
+        jeter = next(e for e in alt.entries if e.pid == "jeterde01")
+        assert (jeter.kind, jeter.pos, jeter.rookie) == ("H", "SS", True)
+        assert [m.pid for m in R.chart("SEA", T("2001-07-01")).unplaced] == ["clarkje02"]
+    finally:
+        monkeypatch.undo()
+        _reseat(R)
 
 
 def test_the_rotation_in_season_is_the_men_who_are_starting(R):
@@ -703,30 +749,168 @@ def test_the_rotation_in_season_is_the_men_who_are_starting(R):
     assert story["slot"] == "SP1" and story["regular"]
     assert story["displaces"]["pid"] in {e.pid for e in five} and story["displaces"]["recent"] == {"P": 4}
     assert story["displaced_to"] == "spare starter 6"
-    assert m.blend == pytest.approx(m.old)                 # starters count the old way (squeeze not found)
+    assert m.blend == pytest.approx(m.old)                 # pitchers are counted the old way (it cannot be tested)
+    # the review's case: Johnson must not 'displace Sid Fernandez', and Fernandez's name is not for printing
+    assert story["displaces"]["pid"] != "fernasi01" and story["displaces"]["printable"]
+    assert not sid.real and not sid.printable and sid.printable_why == ""
+    assert story["printable"] and story["printable_why"] == "in the move"
 
 
-def test_out_of_season_a_man_who_did_not_play_last_season_holds_no_regular_place(R):
-    """The planned deal, for every club of both leagues on a winter date: no hitter without a big-league
-    game last season is in the first three strings, and such starters queue behind every other starter.
-    A man ARRIVING in a move is exempt: the club is getting him to play."""
+def test_out_of_season_a_man_without_real_time_last_season_holds_no_regular_place(R):
+    """The planned deal, for every club of both leagues on a winter date: no hitter without real playing
+    time in the majors last season (50 PA or 20 innings; 200 or 60 from the age of 40) is in the first
+    three strings, and such starters queue behind every other starter. A man ARRIVING in a move is exempt:
+    the club is getting him to play."""
     day = T("1997-12-15")
     seen = None
     for lg in ("AL", "NL"):
         for c in R.league(lg, day).values():
-            assert c.window == 0 and not c.in_season
+            assert c.window == 0 and not c.in_season and c.debutants == []
             for card in c.cards:
-                assert not any(e.absent for men in card.strings.values() for e, _ in men), c.team
-                absent = [e.absent for e, _ in card.rotation]
-                assert absent == sorted(absent), c.team
+                assert not any(not e.real for men in card.strings.values() for e, _ in men), c.team
+                thin = [not e.real for e, _ in card.rotation]
+                assert thin == sorted(thin), c.team
             for e in c.entries:
-                if e.absent and e.kind == "H" and (seen is None or e.proj[0] > seen[1].proj[0]):
+                assert not (e.absent and e.real)
+                if not e.real and e.kind == "H" and (seen is None or e.proj[0] > seen[1].proj[0]):
                     seen = (c.team, e)
     team, man = seen
     other = next(code for code in R.league(R.league_of(team, 1998), day) if code != team)
     m = R.marginal(other, day, add=[man.pid])
     assert m.added[0]["string"] is not None                # as a newcomer he is dealt a place
     assert R.chart(team, day).card.place(man.pid) is None  # on his own club's chart he has none
+
+
+def test_real_time_last_season_is_the_floor_and_it_is_higher_from_forty(R):
+    """Willie Mays going into 1974 (aged 43): his 1973 line in the WAR file is real time even on the
+    stricter floor, so the WINTER chart still has him (his retirement is not dated anywhere in the data).
+    The same line cut to 150 plate appearances would not be enough at 43 and would be at 30."""
+    import dataclasses
+    from pipeline import players
+    st = players.book().state("mayswi01", T("1974-01-15"))
+    line = st.past[0]
+    assert st.age >= R.OLD_AGE and line.pa >= R.OLD_REAL_PA and R._real_time(st)
+
+    def with_pa(pa, age):
+        past = list(st.past)
+        past[0] = dataclasses.replace(line, pa=float(pa), ipouts=0.0)
+        return dataclasses.replace(st, age=age, past=type(st.past)(past))
+    assert not R._real_time(with_pa(150, st.age)) and R._real_time(with_pa(150, 30))
+    assert not R._real_time(with_pa(20, 30)) and R._real_time(with_pa(R.REAL_PA, 30))
+
+
+def test_the_reviews_flag_cases(R):
+    """Three charts the independent review found wrong.
+    Cubs, 1 July 1969: Billy Williams is first string, and left field is not called a weakness because
+      the chart has him at another position he had also been starting at.
+    Blue Jays, 27 August 1992: John Olerud is the first baseman (the old chart had him at DH and first
+      base ranked last of 14).
+    Braves, 18 July 1993: David Justice is in right field, not at first base (he played there in 1990,
+      not since); first base is not a strength beforehand; Fred McGriff (traded SDN -> ATL that day) takes
+      first base from the man who had been starting there, and the position's rank gets better."""
+    c = R.chart("CHN", T("1969-07-01"))
+    assert c.card.place("willibi01")[1] == 1 and "LF" not in c.weaknesses
+    if c.card.place("willibi01")[0] != "LF":
+        assert c.slots["LF"].held == R.HELD_OWN_MAN and c.alt["LF"][1].pid == "willibi01"
+    c = R.chart("TOR", T("1992-08-27"))
+    assert c.card.place("olerujo01") == ("1B", 1) and c.slots["1B"].rank < c.slots["1B"].of
+    day = T("1993-07-18")
+    c = R.chart("ATL", day)
+    assert c.card.place("justida01") == ("RF", 1)
+    assert "1B" not in c.strengths and c.men("1B")[0][0].started("1B") > 0
+    assert R._played_there("justida01", 1990, "1B") and not R._played_there("justida01", 1992, "1B")
+    m = R.marginal("ATL", day, add=[R.Piece(pid="mcgrifr01", from_team="SDN")])
+    story = m.added[0]
+    assert story["slot"] == "1B" and story["regular"]
+    assert story["displaces"]["pid"] != "justida01" and story["displaces"]["recent"].get("1B", 0) > 0
+    assert story["displaces"]["printable"]
+    assert m.after.slots["1B"].rank < m.before.slots["1B"].rank
+
+
+def test_a_man_who_has_stopped_playing_is_idle_on_no_card_and_never_named(R):
+    """Mets, 1 July 1974: Willie Mays (last game 1973) has not started a game all season: idle, on no
+    card, so no newcomer can be said to displace him. (Houston 1998 and Sid Fernandez: the rotation test
+    above.)"""
+    day = T("1974-07-01")
+    c = R.chart("NYN", day)
+    mays = next(e for e in c.entries if e.pid == "mayswi01")
+    assert mays.idle and c.card.place("mayswi01") is None and R._count("mayswi01", 1974, 0, 19740701) == {}
+    first = c.men("CF")[0][0]
+    assert first.pid != "mayswi01" and first.started("CF") > 0
+    m = R.marginal("NYN", day, add=[R.Piece(proj=[1.5, 3.0, 3.0], kind="H", pos="CF", name="New Man")])
+    assert m.added[0]["slot"] == "CF" and m.added[0]["displaces"]["pid"] == first.pid
+
+
+def test_flags_in_season_are_soft_and_names_say_whether_they_can_be_printed(R):
+    summer, winter = R.chart("BOS", T("1988-07-10")), R.chart("BOS", T("1988-12-10"))
+    assert summer.in_season and not winter.in_season
+    assert all(s.soft for s in list(summer.slots.values()) + list(summer.units.values()))
+    assert summer.solid_strengths == [] and summer.solid_weaknesses == []
+    assert {k for k, s in {**winter.slots, **winter.units}.items() if s.soft} == set(R.SOFT_FLAGS)
+    assert set(winter.solid_strengths) == set(winter.strengths) - set(R.SOFT_FLAGS)
+    for c in (summer, winter):
+        for e in c.entries:
+            assert e.printable == (e.acquired or e.real)
+            assert e.printable_why in ("", "acquired on a dated move", "played real time last season")
+        assert any(e.acquired for e in c.entries) and any(not e.printable for e in c.entries)
+
+
+def test_in_season_the_fit_is_scaled_by_one_stated_share(R):
+    """constants.json: roster.in_season_share = 0.5, stated and not fitted. Every share of an in-season move
+    is squeeze x fade x 0.5; out of season squeeze x fade. Pitchers are counted the old way in both."""
+    _, rc, _ = R._resolve(None)
+    assert rc["in_season_share"] == R.IN_SEASON_SHARE == 0.5
+    assert rc["squeeze"]["rotation"] == 0.0 and rc["squeeze"]["bullpen"] == 0.0 and 0.0 < rc["squeeze"]["lineup"] <= 1.0
+    star = [R.Piece(proj=[3.0, 5.0, 5.0], kind="H", pos="1B", name="Star")]
+    summer, winter = R.marginal("SLN", T("2001-07-01"), add=star), R.marginal("SLN", T("2001-12-10"), add=star)
+    assert summer.in_season_share == 0.5 and winter.in_season_share == 1.0
+    for h in range(3):
+        for u in ("lineup", "rotation", "bullpen"):
+            assert summer.share[h][u] == pytest.approx(R.share_at(rc, h)[u] * 0.5) == pytest.approx(R.share_at(rc, h, True)[u])
+            assert winter.share[h][u] == pytest.approx(R.share_at(rc, h)[u])
+        want = sum(summer.share[h][u] * summer.by_unit[h][u] + (1 - summer.share[h][u]) * summer.old_by_unit[h][u]
+                   for u in summer.share[h])
+        assert summer.blend[h] == pytest.approx(want)
+
+
+def test_the_units_breakdown_is_the_thing_to_quote(R):
+    """The old number, the chart number and the blend, unit by unit. Within a unit and a season the blend
+    always lies between the other two; the three TOTALS of a move that mixes hitters and pitchers need not
+    (the review counted 12% of trade sides), which is why a write-up quotes Marginal.units."""
+    for team, day, add, rem in (("CAL", "1971-12-10", ["ryanno01"], ["fregoji01"]), ("SLN", "1980-12-12", [], ["simmote01"])):
+        m = R.marginal(team, T(day), add=add, remove=rem)
+        u = m.units
+        assert set(u) == {"lineup", "rotation", "bullpen"}
+        for k, total in (("blend", m.total_blend), ("old", m.total_old), ("chart", m.total_chart)):
+            assert sum(v[k] for v in u.values()) == pytest.approx(total)
+        for v in u.values():
+            assert v["fit"] == pytest.approx(v["blend"] - v["old"]) and len(v["seasons"]) == 3
+            for r in v["seasons"]:
+                assert min(r["old"], r["chart"]) - 1e-9 <= r["blend"] <= max(r["old"], r["chart"]) + 1e-9
+        assert u["rotation"]["blend"] == pytest.approx(u["rotation"]["old"])      # pitchers: the old way
+        assert u["lineup"]["moved"]
+
+
+def test_also_applies_the_clubs_other_moves_of_the_day(R):
+    date = T("2011-02-10")
+    star = [5.0, 5.0, 5.0]
+    first = R.Piece(proj=star, kind="H", pos="3B", name="Signed First")
+    second = R.Piece(proj=star, kind="H", pos="3B", name="Signed Second")
+    a = R.marginal("SLN", date, add=[second], earlier_add=[first])
+    b = R.marginal("SLN", date, add=[second], also=[("in", first)])
+    assert a.chart == pytest.approx(b.chart) and a.blend == pytest.approx(b.blend)
+    regular = R.chart("SLN", date).men("C")[0][0]
+    m = R.marginal("SLN", date, add=[second], also=[("out", regular.pid)])
+    assert regular.pid not in {e.pid for e in m.before.entries} | {e.pid for e in m.after.entries}
+    # rows from same_day() are accepted as they come (in season too)
+    day = T("1989-06-21")
+    rows = R.same_day("OAK", day)
+    assert any(r["pid"] == "henderi01" and r["way"] == "in" for r in rows)
+    m = R.marginal("OAK", day, add=[R.Piece(proj=[1.0, 1.0, 1.0], kind="H", pos="LF", name="Another")], also=rows)
+    rickey = next(e for e in m.before.entries if e.pid == "henderi01")
+    assert rickey.acquired and rickey.printable and rickey.origin == "roster"
+    with pytest.raises(ValueError, match="neither"):
+        R.marginal("OAK", day, also=[("sideways", "henderi01")])
 
 
 # ====================================================================== 5. ranks and flags
@@ -741,7 +925,7 @@ def test_league_ranks_are_a_permutation_and_flags_are_the_quarters(R, lg, day):
     assert n >= 10
     cut = math.ceil(n * R.FLAG_SHARE)
     one = next(iter(charts.values()))
-    reasons = {R.HELD_OWN_MAN, R.HELD_BORROWED, R.HELD_NO_RECORD}
+    reasons = {R.HELD_OWN_MAN, R.HELD_BORROWED, R.HELD_NO_RECORD, R.HELD_DEBUTANT}
     for group, keys in (("slots", list(one.slots)), ("units", list(R.UNITS))):
         for k in keys:
             got = [getattr(c, group)[k] for c in charts.values()]
@@ -762,10 +946,13 @@ def test_league_ranks_are_a_permutation_and_flags_are_the_quarters(R, lg, day):
         for k, why in c.held.items():
             men = c.men(k)
             first = men[0][0] if men else None
-            if why == R.HELD_NO_RECORD:
+            if why == R.HELD_DEBUTANT:
+                assert c.window and 2 * max(d["starts"].get(k, 0) for d in c.debutants) >= c.window
+            elif why == R.HELD_NO_RECORD:
                 assert first.rookie
             elif why == R.HELD_BORROWED:
                 assert first.pos != k and first.started(k) == 0 and c.slots[k].rank <= cut
+                assert not R._played_there(first.pid, c.season - 1, k)
             elif why == R.HELD_OWN_MAN:
                 proj, own = c.alt[k]
                 assert own.pos == k and own is not first and proj > c.slots[k].value and c.slots[k].rank > n - cut
@@ -985,7 +1172,7 @@ class Wrecked:
 
 
 def _standing(s) -> tuple:
-    return (round(s.value, 10), s.rank, s.of, s.flag, s.held)
+    return (round(s.value, 10), s.rank, s.of, s.flag, s.held, s.soft)
 
 
 def _chart_snapshot(charts: dict) -> dict:
@@ -994,8 +1181,8 @@ def _chart_snapshot(charts: dict) -> dict:
         out[code] = {
             "season": (c.season, c.in_season, round(c.frac_left, 12), c.league, c.dh, c.games_played, c.window),
             "men": sorted((e.pid, e.kind, e.pos, e.age, tuple(round(x, 10) for x in e.proj), e.elig, e.reach,
-                           e.recent, e.idle, e.rookie, e.absent) for e in c.entries),
-            "unplaced": [m.pid for m in c.unplaced],
+                           e.recent, e.idle, e.rookie, e.absent, e.real, e.acquired, e.printable_why) for e in c.entries),
+            "unplaced": [(d["pid"], d["how"], d["since"], tuple(sorted(d["starts"].items()))) for d in c.debutants],
             "slots": {k: _standing(s) for k, s in c.slots.items()},
             "units": {k: _standing(s) for k, s in c.units.items()},
             "deal": [{s: [e.pid for e, _ in men] for s, men in card.strings.items()} for card in c.cards],
@@ -1006,11 +1193,23 @@ def _chart_snapshot(charts: dict) -> dict:
     return out
 
 
+def _bare_snapshot(call):
+    """A bare id: valued out of season, an error in season. Either way the same in both worlds."""
+    try:
+        return _marginal_snapshot(call())
+    except ValueError as err:
+        return ("error", str(err)[:60])
+
+
 def _marginal_snapshot(m) -> dict:
     return {"chart": [round(x, 10) for x in m.chart], "old": [round(x, 10) for x in m.old],
             "blend": [round(x, 10) for x in m.blend],
             "by_unit": [{k: round(v, 10) for k, v in d.items()} for d in m.by_unit],
             "blend_by_unit": [{k: round(v, 10) for k, v in d.items()} for d in m.blend_by_unit],
+            "share": [{k: round(v, 10) for k, v in d.items()} for d in m.share],
+            "printable": [(d["printable"], (d.get("displaces") or d.get("next_up") or {}).get("printable"))
+                          for d in list(m.added) + list(m.removed)],
+            "debutants": [[(d["pid"], tuple(sorted(d["starts"].items()))) for d in c.debutants] for c in (m.before, m.after)],
             "added": [(d["pid"], d["pos"], d["slot"], (d["displaces"] or {}).get("pid"), d["displaced_to"],
                        tuple(round(x, 10) for x in d["proj"])) for d in m.added],
             "removed": [(d["pid"], d["pos"], d["slot"], (d["next_up"] or {}).get("pid"), d["next_up_from"],
@@ -1054,8 +1253,9 @@ def _run(world: Wrecked, date: pd.Timestamp) -> tuple:
         vals = [_marginal_snapshot(roster.marginal(side, date, add=add, remove=rem)) for side, add, rem in deals]
         for code, other, pid in probes:
             vals.append(_marginal_snapshot(roster.marginal(code, date, remove=[roster.Piece(pid=pid, moving=False)])))
-            vals.append(_marginal_snapshot(roster.marginal(code, date, remove=[pid])))
-            vals.append(_marginal_snapshot(roster.marginal(other, date, add=[pid])))
+            vals.append(_bare_snapshot(lambda: roster.marginal(code, date, remove=[pid])))
+            vals.append(_bare_snapshot(lambda: roster.marginal(other, date, add=[pid])))
+            vals.append(_marginal_snapshot(roster.marginal(other, date, add=[roster.Piece(pid=pid, moving=False)])))
         cal = roster.season_point(date)
         return charts, vals, cal
 

@@ -19,18 +19,26 @@ destroyed and checks they do not change. What a chart for date D is built from:
     season is under way, how many games the clubs have played, how many are still to
     come. Games to come are an estimate from earlier seasons (the day of the year the
     last five seasons ended, their games per day), never read off the season itself, so
-    a strike that had not happened yet (1981, 1994) cannot reach a chart;
+    a strike that had not happened yet (1981, 1994) cannot reach a chart. (seasons.py
+    and projection.py, which this module may not change, still read a season's length
+    off the whole game log, so grade.py's OWN numbers for a move dated inside 1981
+    before play resumed, or inside 1994, know about the strike. The project's decision:
+    the pool stage keeps those in-season decisions out of the game. Nothing fitted here
+    depends on them: every constant is fitted on Opening Day charts and winter moves);
   * the STARTING LINEUPS of games played before D this season (Retrosheet game logs,
     which are daily): who started where for each club, and who started on the mound.
     This is the only thing a chart knows about the season in progress, and every line of
     it is dated. It tells the chart who the regulars are right now, which men have not
-    started a game lately (hurt, retired, sent down: 'idle'), and what a man who debuted
-    this season plays. It says nothing about how WELL anybody has played: the WAR and
+    started a game lately (hurt, retired, sent down: 'idle'). It says nothing about how WELL anybody has played: the WAR and
     appearance tables are season totals and cannot be dated, so they are never read for
     a season in progress. One exception, the same one grade.py makes:
       - a player who is part of the move being valued and really changes clubs that day:
         his line with the club he is leaving ended that day, so it is dated, and it is
-        read through players.py exactly as grade.py reads it. Both clubs must be given.
+        read through players.py exactly as grade.py reads it. Both clubs must be given:
+        in season a bare player id is an ERROR (it was once silently misread), and a
+        what-if about a man who is not moving must say so with Piece(moving=False).
+    No season-total row of the season in progress is read for anybody else, a man who
+    debuted this season included (see step 3).
 
 Public API (full signatures in research/roster.md, section 11)
 ----------
@@ -39,7 +47,7 @@ Public API (full signatures in research/roster.md, section 11)
   where(pid, date)                         -> str | None     the franchise holding a player that morning
   chart(team, date, consts=None)           -> DepthChart     slots, units, league ranks, strengths, weaknesses
   league(team_or_league, date, consts=None)-> dict           every club of that league on that date: code -> DepthChart
-  marginal(team, date, add=(), remove=(), consts=None, earlier_add=(), earlier_remove=()) -> Marginal
+  marginal(team, date, add=(), remove=(), consts=None, earlier_add=(), earlier_remove=(), also=()) -> Marginal
                                                              what a change is worth to this club, the new way
                                                              and the old way, with who displaces whom
   Piece(...)                               a player in a move when more than his id is needed
@@ -64,8 +72,11 @@ for every choice is research/roster.md, written by research/roster.py)
      unless moving him gains the club more than a fitted margin. A man may play, at full
      value, any position where he has at least 15 games and a tenth of his games in the
      field over the last three completed seasons (and his main position); at a discount,
-     a position down the defensive spectrum from one of those; and DH at a discount
-     unless he is a DH already.
+     a position down the defensive spectrum from one of those (never up it); and DH at
+     a discount unless he is a DH already. A man who did not play real time in the
+     majors last season (50 plate appearances or 20 innings; 200 or 60 for a man of 40
+     or more) holds no regular place: a hitter counts with the end of the bench, a
+     starter queues behind every starter who did.
      IN SEASON: the lineups decide. The first string is the lineup that accounts for the
      most starts over the club's last twenty games, each man at a position he started in
      them; where two lineups account for equally many, the better projection wins; a
@@ -73,6 +84,11 @@ for every choice is research/roster.md, written by research/roster.py)
      in a move claims his own position as if he had started all twenty. A man who has
      been with the club all through those twenty games and has not started one is
      'idle': he holds no place and counts with the end of the bench.
+     A DEBUTANT (no big-league game before the season in progress) holds no place at
+     all and adds nothing: he is listed in DepthChart.debutants, flagged 'debuted this
+     season', never first string, never named as displaced or next up. (The project's
+     decision after the independent review: nothing dated says how good he is. A flag
+     at a position he has been starting at is withheld.)
   4. What each place is worth:
        a position    its first-string man. (History: what a club gets AT a position
                      follows the first man; the backup dealt there adds nothing that can
@@ -94,17 +110,33 @@ for every choice is research/roster.md, written by research/roster.py)
      the chart itself is the reason: the club has a better man of that position who is
      not the one the chart has there (he is dealt to another position, or the lineups
      show another man starting ahead of him) and who would not be weak; the man holding
-     a 'strong' position is not at his usual position; or the man there has no completed
-     season to judge him by.
+     a 'strong' position is not at his usual position (it is neither his main position
+     nor one he played twenty games at last season nor one he has been starting at);
+     the man there has no completed season to judge him by; or a debutant has been
+     starting there. Every flag of a chart drawn IN SEASON carries soft=True (the chart
+     cannot see injuries or how anybody is playing this season), and so do the bullpen,
+     bench and DH flags at any time: show soft flags quietly.
   6. marginal() builds the club twice, without the change and with it, and reports the
      difference by unit and season, next to the old way (the players' own projections
      added up). How much of each unit's change should be believed is fitted too:
-       squeeze   the share of the chart's cost of crowding that the record shows clubs
-                 really paying. For hitters it is found, and its size is uncertain; for
-                 pitchers the test cannot find it, so they count the old way;
-       fade      how much of a chart's edge is still there one and two seasons on.
-     share = squeeze x fade, and the blend is share x chart + (1 - share) x old, unit
-     by unit. `chart` is always reported unblended as well.
+       squeeze   the share of the chart's cost of crowding that the record shows being
+                 paid, counting both men (the newcomer and the man he pushes aside)
+                 wherever they went on to play: an incumbent who is moved on is not
+                 lost wins. For hitters the sign is established and the size is not
+                 (research/roster.md gives the range); for pitchers it cannot be tested
+                 with this design, so pitchers are counted the old way;
+       fade      how much of a chart's edge is still there one and two seasons on;
+       in_season_share   one stated number (0.5: a judgment call, not fitted) that
+                 scales the share for a move made IN SEASON, where the test cannot be
+                 run and the chart cannot see injuries or this season's form.
+     share = squeeze x fade (x in_season_share in season), and the blend is
+     share x chart + (1 - share) x old, unit by unit. `chart` is always reported
+     unblended as well. Marginal.units gives the old number, the chart number and the
+     blend unit by unit: quote those, never the three totals side by side.
+  7. Names. Every man a story can name carries `printable`: True only if he is in the
+     move, or was acquired on a dated move, or played real time in the majors last
+     season. A screen should print no other name (he may be retired, hurt or in the
+     minors: the data cannot say).
 """
 from __future__ import annotations
 
@@ -145,6 +177,13 @@ ELIG_MIN_GAMES = 15  # games at a position over those seasons to be trusted ther
 ELIG_MIN_SHARE = 0.10   # ... and at least this share of his games in the field
 HOME_MIN_GAMES = 20  # a man's own position is where he played most LAST season, if he played this many games
 #                      in the field; otherwise where he played most over the last two seasons (players.py)
+
+# ---- real playing time (see _real_time(); the evidence is research/roster.md, section 1g) ----
+REAL_PA = 50         # 'real time' in the majors in the last completed season: this many plate appearances ...
+REAL_OUTS = 60       # ... or this many outs pitched (20 innings). Below it a man holds no regular place
+OLD_AGE = 40         # from this age (in the chart's season) the floor is higher:
+OLD_REAL_PA = 200    # ... this many plate appearances ...
+OLD_REAL_OUTS = 180  # ... or 60 innings
 # The defensive spectrum: a man trusted at the key may cover the listed positions without having played
 # them, at a discount (constants: off_position). These are the moves the record shows clubs really make
 # (research/roster.md, section 2, lists how often each happens, and shows that the chart predicts no better
@@ -199,6 +238,15 @@ HELD_OWN_MAN = "better man of his own"      # weakness: the club's best man OF t
 HELD_BORROWED = "not his usual position"    # strength: the man there is not at the position he plays
 HELD_NO_RECORD = "no record"                # either: the man there has no completed season to judge him by
 HELD_THIN = "thin roster"                   # the club has too few men to rank (an expansion club before its draft)
+HELD_DEBUTANT = "a debutant is starting there"   # either: a man who debuted this season (he holds no place on the
+#                                             chart) has started at least half of the club's last games at the position
+DEBUT_FLAG = "debuted this season"
+# The project's decision after the review: in an in-season chart a man with no big-league game before the
+# season in progress holds no place and adds nothing. True would seat such a man from the dated lineups
+# (role and position from the games he has started, the projection of a man with no record); that path is
+# kept and tested, but it is not the decided behaviour.
+DEBUTANTS_HOLD_PLACES = False
+IN_SEASON_SHARE = 0.5    # stated, not fitted: see share_at()
 
 # ---- the fitted constants, with stand-ins used only until roster_fit has run ----
 DEFAULTS = {
@@ -208,7 +256,8 @@ DEFAULTS = {
     "off_position": 0.85,
     "home_margin": 0.5,
     "fade": {"lineup": [1.0, 0.8, 0.65], "rotation": [1.0, 0.75, 0.6], "bullpen": [1.0, 0.55, 0.45]},
-    "squeeze": {"lineup": 0.8, "rotation": 0.0, "bullpen": 0.0},
+    "squeeze": {"lineup": 0.65, "rotation": 0.0, "bullpen": 0.0},
+    "in_season_share": IN_SEASON_SHARE,
 }
 _CONSTS_FILE = Path(__file__).resolve().parent / "constants.json"
 
@@ -752,6 +801,27 @@ class Entry:
     absent: bool = False       # no big-league game in the last completed season. Out of season such a man holds no
     #                            regular place (the record: over half of them never play for the club; roster.md 1g)
     newcomer: bool = False     # arriving in the move being valued
+    real: bool = True          # played real time in the majors in the last completed season (REAL_PA / REAL_OUTS,
+    #                            more from OLD_AGE on). A man who did not holds no regular place unless the lineups
+    #                            show him starting. (True for a man whose projection is supplied: nothing to judge by.)
+    acquired: bool = False     # the club got him on a dated move since his last completed season
+
+    @property
+    def printable_why(self) -> str:
+        """Why a screen may print this man's name ('' = it may not): he is in the move, or was acquired on a
+        dated move, or played real time in the majors last season. Anybody else on a chart may be retired,
+        hurt or in the minors, and the data cannot say."""
+        if self.origin != "roster" or self.newcomer:
+            return "in the move"
+        if self.acquired:
+            return "acquired on a dated move"
+        if self.real:
+            return "played real time last season"
+        return ""
+
+    @property
+    def printable(self) -> bool:
+        return bool(self.printable_why)
 
     def label(self, h: int = 0) -> str:
         return f"{self.name} ({self.pos}, {self.age}, {self.proj[h]:.1f})"
@@ -812,13 +882,31 @@ def _spring(season: int) -> pd.Timestamp:
     return pd.Timestamp(year=season, month=1, day=15)
 
 
+def _real_time(st: players.PlayerState) -> bool:
+    """Did he play real time in the majors in the last completed season? 50 plate appearances or 20 innings;
+    200 or 60 for a man of 40 or more. (15 December charts 1968-2018: a first-string hitter under 50 PA the
+    season before never played for the club in 30 to 60% of cases and delivered 0.6 to 0.8 of his projection,
+    one over it 4 to 21% and all of it; of the 13 regulars aged 40 or more under 200 PA or 60 innings, 10
+    never played for the club. research/roster.md, section 1g.)"""
+    if st.mlb_seasons == 0 or not st.past or not st.past[0].played:
+        return False
+    line, old = st.past[0], st.age >= OLD_AGE
+    return bool(line.pa >= (OLD_REAL_PA if old else REAL_PA) or line.ipouts >= (OLD_REAL_OUTS if old else REAL_OUTS))
+
+
+def _played_there(pid: str | None, season: int, pos: str) -> bool:
+    """Did he play HOME_MIN_GAMES games at the position in a (completed) season?"""
+    v = _games().get((pid, season)) if pid else None
+    return v is not None and pos in POS_LABELS and float(v[POS_LABELS.index(pos)]) >= HOME_MIN_GAMES
+
+
 def _entry_from_state(st: players.PlayerState, proj: list, origin: str) -> Entry:
     kind = st.kind
     pos = _home(st.pid, st.season, st.pos) if kind == "H" else kind
     elig, reach = _eligibility(st.pid, st.season, pos) if kind == "H" else ((), ())
     return Entry(pid=st.pid, name=st.name, kind=kind, pos=pos, age=int(st.age), proj=tuple(float(x) for x in proj),
                  elig=elig, reach=reach, origin=origin, rookie=st.mlb_seasons == 0,
-                 absent=st.mlb_seasons > 0 and not st.past[0].played)
+                 absent=st.mlb_seasons > 0 and not st.past[0].played, real=_real_time(st))
 
 
 @functools.lru_cache(maxsize=None)
@@ -968,11 +1056,14 @@ def _sidelined(e: Entry, lineups_read: bool) -> bool:
     """Does this man hold no regular place on a card?
     A chart drawn with the lineups read (in season): he is idle, on this season's card and the later ones
     (the record: a man idle on 1 July gives his club 0.4 wins next season per win projected, a man who is
-    playing 0.9: roster.md 7). A chart drawn without them (out of season): he played no big-league game last
-    season. A man arriving in the move is never sidelined: the club is getting him to play."""
+    playing 0.9: roster.md 7), or he did not play real time last season and has not started a game in the
+    window either. A chart drawn without them (out of season): he did not play real time in the majors last
+    season (Entry.real). A man arriving in the move is never sidelined: the club is getting him to play."""
     if e.newcomer:
         return False
-    return e.idle if lineups_read else e.absent
+    if lineups_read:
+        return e.idle or (not e.real and not any(n > 0 for _, n in e.recent))
+    return not e.real
 
 
 def _deploy(entries: list, dh: bool, rc: dict, h: int, window: int = 0, lineups_read: bool | None = None) -> Deployment:
@@ -987,7 +1078,7 @@ def _deploy(entries: list, dh: bool, rc: dict, h: int, window: int = 0, lineups_
     lineups_read (default: window > 0): the chart is drawn in season from the lineups, so idle men hold no
     place on this card (hitters count with the end of the bench, starters go to the back of the queue);
     give True with window 0 for the later seasons of such a chart. Otherwise (a chart drawn out of season)
-    the same is done to men who played no big-league game last season."""
+    the same is done to men who did not play real time in the majors last season."""
     if lineups_read is None:
         lineups_read = window > 0
     slots = FIELD + (("DH",) if dh else ())
@@ -1026,6 +1117,8 @@ class Standing:
     of: int | None = None        # clubs ranked
     flag: str = ""               # "strength", "weakness" or "": the flag to show
     held: str = ""               # why a flag the rank would give is NOT shown (one of the HELD_ reasons), else ""
+    soft: bool = False           # show this flag quietly: True for every slot and unit of a chart drawn IN SEASON
+    #                              (it cannot see injuries or this season's form) and for SOFT_FLAGS at any time
 
 
 @dataclass
@@ -1044,8 +1137,10 @@ class DepthChart:
     units: dict = field(default_factory=dict)     # lineup / bench / rotation / bullpen / club -> Standing (this season)
     games_played: int = 0        # games the club has played this season before the date
     window: int = 0              # games in the lineup window (0: lineups not read; the deal is the planned one)
-    unplaced: list = field(default_factory=list)  # Members who debuted this season and have started no game:
-    #                              nothing dated says what they play, so they are on no card and count for nothing
+    unplaced: list = field(default_factory=list)  # Members who debuted this season: they are on no card and count
+    #                              for nothing (see .debutants). (With DEBUTANTS_HOLD_PLACES on: only those who have
+    #                              started no game.)
+    debut_recent: dict = field(default_factory=dict)   # pid of an unplaced debutant -> {position: starts in the window}
     alt: dict = field(default_factory=dict)       # position -> (projection, Entry): the club's best man OF that
     #                              position when he is worth more than the man the chart has there
 
@@ -1056,7 +1151,7 @@ class DepthChart:
     def _flagged(self, flag: str, solid: bool) -> list:
         # the slot "RP" and the unit "bullpen" are the same number: it is listed once, as the unit
         return [k for k, s in {**self.units, **self.slots}.items()
-                if s.flag == flag and k != "RP" and not (solid and k in SOFT_FLAGS)]
+                if s.flag == flag and k != "RP" and not (solid and s.soft)]
 
     @property
     def strengths(self) -> list:
@@ -1070,7 +1165,8 @@ class DepthChart:
 
     @property
     def solid_strengths(self) -> list:
-        """strengths without the flags the study found too weak to lean on (SOFT_FLAGS)."""
+        """strengths without the soft flags (Standing.soft): none at all on a chart drawn in season, and never
+        the bullpen, the bench or the DH (SOFT_FLAGS)."""
         return self._flagged("strength", True)
 
     @property
@@ -1081,6 +1177,14 @@ class DepthChart:
     def held(self) -> dict:
         """slot -> why its flag was withheld."""
         return {k: s.held for k, s in self.slots.items() if s.held}
+
+    @property
+    def debutants(self) -> list:
+        """The club's men with no big-league game before the season in progress: listed, flagged, on no card,
+        counted for nothing, never named in a story. [{pid, name, flag, how, since, starts, printable}];
+        starts = the games he has started over the club's lineup window, by position (dated)."""
+        return [{"pid": m.pid, "name": m.name, "flag": DEBUT_FLAG, "how": m.how, "since": m.since,
+                 "starts": dict(self.debut_recent.get(m.pid, {})), "printable": False} for m in self.unplaced]
 
     def slot_names(self) -> list:
         return list(FIELD) + (["DH"] if self.dh else []) + [f"SP{k + 1}" for k in range(ROTATION_SLOTS)] + ["RP"]
@@ -1103,13 +1207,16 @@ class DepthChart:
         if k in card.strings:
             men = card.strings[k]
             first = men[0][0] if men else None
+            if self.window and 2 * max((d.get(k, 0) for d in self.debut_recent.values()), default=0) >= self.window:
+                return HELD_DEBUTANT
             if first is not None and first.rookie:
                 return HELD_NO_RECORD
             if raw == "weakness":
                 a = self.alt.get(k)
                 if a is not None and floor is not None and a[0] >= floor:
                     return HELD_OWN_MAN
-            if raw == "strength" and first is not None and k != first.pos and first.started(k) == 0:
+            if raw == "strength" and first is not None and k != first.pos and first.started(k) == 0 \
+                    and not _played_there(first.pid, self.season - 1, k):
                 return HELD_BORROWED
         elif k.startswith("SP"):
             men = self.men(k)
@@ -1123,14 +1230,20 @@ def _roster(fr: str, D: int, key: str) -> tuple:
     """(entries the chart can place, Members it cannot) for a club on the morning of D."""
     cal = _cal(D)
     mem = _members(fr, D)
+
+    def tag(e: Entry, m: Member) -> Entry:
+        got = m.since > 9999 and m.how not in ("played here", "debuted here this season")
+        return dataclasses.replace(e, acquired=True) if got else e
+
     if not cal.in_season:
-        return tuple(_base(m.pid, cal.season, key) for m in mem), ()
+        return tuple(tag(_base(m.pid, cal.season, key), m) for m in mem), ()
     _, window, lo = _window(fr, D, cal)
     out, unplaced = [], []
     for m in mem:
         role = None
         if m.last_played == 0:
-            role = _dated_role(m.pid, cal.season, D)
+            # a debutant: by decision he holds no place (see DEBUTANTS_HOLD_PLACES)
+            role = _dated_role(m.pid, cal.season, D) if DEBUTANTS_HOLD_PLACES else None
             if role is None:
                 unplaced.append(m)
                 continue
@@ -1138,7 +1251,7 @@ def _roster(fr: str, D: int, key: str) -> tuple:
         if window and e.kind == "RP" and _count(m.pid, cal.season, lo, D).get(STARTER, 0) >= SWING_STARTS:
             e = _base(m.pid, cal.season, key, ("SP", "SP"))       # the lineups show him in the rotation
         settled = m.how == "played here" or m.since < lo
-        out.append(_with_usage(_rest_of_season(e, cal.frac_left), cal.season, D, lo, window, settled))
+        out.append(_with_usage(_rest_of_season(tag(e, m), cal.frac_left), cal.season, D, lo, window, settled))
     return tuple(out), tuple(unplaced)
 
 
@@ -1150,14 +1263,21 @@ def _build(fr: str, date: pd.Timestamp, entries: list, rc: dict, unplaced=()) ->
     cal = season_point(date)
     lg = _clubs()["lg"].get((_season_key(cal.season), fr))
     dh = bool(lg) and has_dh(lg, cal.season)
-    played, window, _ = _window(fr, _ymd(date), cal)
+    played, window, lo = _window(fr, _ymd(date), cal)
     cards = [_deploy(entries, dh, rc, h, window if h == 0 else 0, lineups_read=window > 0) for h in range(HORIZONS)]
+    debut_recent = {}
+    if window:
+        for m in unplaced:
+            got = {q: n for q, n in _count(m.pid, cal.season, lo, _ymd(date)).items() if q != RELIEF}
+            if got:
+                debut_recent[m.pid] = got
     c = DepthChart(team=code_in(fr, cal.season) or fr, franchise=fr, date=date, season=cal.season,
                    in_season=bool(cal.in_season), frac_left=float(cal.frac_left), league=lg, dh=dh,
                    entries=list(entries), cards=cards, games_played=int(played), window=int(window),
-                   unplaced=list(unplaced))
-    c.slots = {s: Standing(cards[0].slot[s]) for s in c.slot_names()}
-    c.units = {u: Standing(v) for u, v in cards[0].unit.items()}
+                   unplaced=list(unplaced), debut_recent=debut_recent)
+    soft = bool(cal.in_season)
+    c.slots = {s: Standing(cards[0].slot[s], soft=soft or s in SOFT_FLAGS) for s in c.slot_names()}
+    c.units = {u: Standing(v, soft=soft or u in SOFT_FLAGS) for u, v in cards[0].unit.items()}
     for e in entries:
         if e.kind == "H" and e.pos in cards[0].strings and not _sidelined(e, window > 0):
             men = cards[0].strings[e.pos]
@@ -1259,11 +1379,14 @@ class Piece:
     moving     Does he really change clubs on this date? It matters only in season: a real mover's line
                with the club he is leaving ended that day, so it is dated and is read (as grade.py reads
                it); anybody else's season is a season total and is NOT read.
-                 None (default)  yes if both clubs are known (marginal() fills in its own club: so give
-                                 from_team for a man added, to_team for a man removed), otherwise no.
-                                 A bare id is therefore read from completed seasons only.
-                 True            yes; in season both clubs must then be known, or it is an error.
-                 False           no: a what-if about a man who did not move that day.
+                 None (default)  he is moving. IN SEASON both clubs must then be known (marginal() fills
+                                 in its own club: so give from_team for a man added, to_team for a man
+                                 removed); a bare id, or a Piece without the other club, is an ERROR.
+                 True            the same, said out loud.
+                 False           no: a what-if about a man who did not move that day, or a man with no
+                                 other club (a free agent signed in season). He is read from completed
+                                 seasons only, like any roster member. Must be said explicitly.
+               Out of season nothing of a season in progress exists, so a bare id is fine.
     """
     pid: str | None = None
     from_team: str | None = None
@@ -1300,7 +1423,9 @@ class Marginal:
     added: list                  # one dict per player added (see _story_added)
     removed: list                # one dict per player removed (see _story_removed)
     skipped: list                # players the chart cannot place (no big-league record and no projection given)
-    notes: list = field(default_factory=list)    # plain sentences about how a man was read (e.g. no clubs given)
+    notes: list = field(default_factory=list)    # plain sentences about how a man was read (normally empty)
+    in_season_share: float = 1.0                 # what the shares were scaled by: constants in_season_share for a
+    #                                              move made in season, 1.0 otherwise (already inside `share`)
     before: DepthChart = None    # the club without the change (removed players in, added players out) ...
     after: DepthChart = None     # ... and with it. Both are ranked against the league's other clubs as they
     #                              stood that morning, so before.weaknesses / after.weaknesses can be compared.
@@ -1327,6 +1452,26 @@ class Marginal:
     def fit_by_unit(self) -> list:
         """By season and unit: blend - old."""
         return [{u: float(b[u] - o[u]) for u in b} for b, o in zip(self.blend_by_unit, self.old_by_unit)]
+
+    @property
+    def units(self) -> dict:
+        """THE BREAKDOWN TO QUOTE in a write-up: for each of lineup / rotation / bullpen, the old number, the
+        chart number and the blend, as three-season totals and season by season.
+          {unit: {"old", "chart", "blend", "fit" (= blend - old), "moved" (anything changed in this unit),
+                  "between" (the blend total lies between the old total and the chart total),
+                  "seasons": [{"season", "old", "chart", "blend", "share"}, ...]}}
+        Within one unit and one season the blend always lies between the old number and the chart number.
+        Added up over units it need not (a move that mixes hitters and pitchers is blended unit by unit),
+        so never print total_old, total_chart and total_blend side by side."""
+        out = {}
+        for u in ("lineup", "rotation", "bullpen"):
+            rows = [{"season": int(y), "old": float(o[u]), "chart": float(c[u]), "blend": float(b[u]), "share": float(sh[u])}
+                    for y, o, c, b, sh in zip(self.seasons, self.old_by_unit, self.by_unit, self.blend_by_unit, self.share)]
+            old, cht, bl = (float(sum(r[k] for r in rows)) for k in ("old", "chart", "blend"))
+            out[u] = {"old": old, "chart": cht, "blend": bl, "fit": bl - old,
+                      "moved": any(abs(r["old"]) > 1e-9 or abs(r["chart"]) > 1e-9 for r in rows),
+                      "between": min(old, cht) - 1e-9 <= bl <= max(old, cht) + 1e-9, "seasons": rows}
+        return out
 
 
 def _as_piece(x) -> Piece:
@@ -1455,13 +1600,14 @@ def _piece_entry(p: Piece, date: pd.Timestamp, consts: dict, origin: str, frm: s
     st = None
     if p.pid:
         f, t = p.from_team or frm, p.to_team or to
-        moving = bool(f and t) if p.moving is None else bool(p.moving)
-        if cal.in_season and p.proj is None:
-            if moving and not (f and t):
-                raise ValueError(f"{p.pid}: in season a man who is moving needs both clubs (from_team and to_team); "
-                                 "give them, or use moving=False to read him from completed seasons only")
-            if not moving and p.moving is None and notes is not None:
-                notes.append(f"{p.pid}: read from completed seasons only (no club given for the other side of the move)")
+        moving = True if p.moving is None else bool(p.moving)
+        if cal.in_season and p.proj is None and moving and not (f and t):
+            raise ValueError(
+                f"{p.pid}: in season a player in a move needs both clubs. A bare id cannot be valued: if he changes "
+                "clubs today give the other club (Piece(pid=..., from_team=...) for a man added, to_team=... for a "
+                "man removed); if he is not moving (a what-if, or a free agent with no club) say so with "
+                "Piece(pid=..., moving=False), and he is read from completed seasons only")
+        moving = moving and bool(f and t)
         st = _mover_state(p.pid, date, f, t, cal, moving)
         if st is not None and st.debuted and st.kind == "RP" and window \
                 and _count(p.pid, cal.season, lo, D).get(STARTER, 0) >= SWING_STARTS:
@@ -1519,7 +1665,8 @@ def _man(e: Entry | None, h: int = 0) -> dict | None:
     """A man named in a story. recent: his starts by position over the club's lineup window (empty out of
     season); idle: with the club all through the window without a start; rookie: no completed season."""
     return None if e is None else {"pid": e.pid, "name": e.name, "pos": e.pos, "age": e.age, "proj": float(e.proj[h]),
-                                   "recent": dict(e.recent), "idle": e.idle, "rookie": e.rookie}
+                                   "recent": dict(e.recent), "idle": e.idle, "rookie": e.rookie,
+                                   "printable": e.printable, "printable_why": e.printable_why}
 
 
 def _in_move(x: Entry, moved: frozenset) -> bool:
@@ -1570,12 +1717,13 @@ def _story_added(e: Entry, before: Deployment, after: Deployment, rc: dict, gone
                   regular place (five starters, seven relievers): the man who held a regular place
                   before and no longer does. None when nobody gives way (the place was empty).
                   A dict from _man(): pid, name, pos, age, proj, recent (his starts over the club's last
-                  games, by position: a dated fact that can be printed), idle, rookie.
+                  games, by position: a dated fact), idle, rookie, printable (may a screen print his
+                  name: Entry.printable_why), printable_why.
     displaced_to  where that man is on the new card, or "leaves in the same move"."""
     place = _find(after, e)
     out = {"pid": e.pid, "name": e.name, "pos": e.pos, "age": e.age, "proj": [float(v) for v in e.proj],
            "slot": _slot_label(place), "string": place[1] if place else None, "displaces": None,
-           "displaced_to": None, "regular": False}
+           "displaced_to": None, "regular": False, "printable": True, "printable_why": "in the move"}
     if place is None:
         return out
     s, k = place
@@ -1610,7 +1758,7 @@ def _story_removed(e: Entry, before: Deployment, after: Deployment, rc: dict, ca
     place = _find(before, e)
     out = {"pid": e.pid, "name": e.name, "pos": e.pos, "age": e.age, "proj": [float(v) for v in e.proj],
            "slot": _slot_label(place), "string": place[1] if place else None, "next_up": None,
-           "next_up_from": None, "regular": False, "idle": e.idle}
+           "next_up_from": None, "regular": False, "idle": e.idle, "printable": True, "printable_why": "in the move"}
     if place is None:
         return out
     s, k = place
@@ -1633,8 +1781,29 @@ def _story_removed(e: Entry, before: Deployment, after: Deployment, rc: dict, ca
     return out
 
 
+def _split_also(also, team: str) -> tuple:
+    """also -> (pieces that came in first, pieces that went out first). An item is a dict from same_day()
+    (its 'way' says which) or a pair ('in' | 'out', player). These men are not being valued, so one without
+    the other club is simply read from completed seasons only."""
+    ins, outs = [], []
+    for x in also or ():
+        if isinstance(x, dict) and "way" in x:
+            way = x["way"]
+            q = Piece(pid=x.get("pid"), from_team=x.get("from_team") or None, to_team=x.get("to_team") or None,
+                      name=x.get("name"))
+        else:
+            way, q = x
+            q = _as_piece(q)
+        if way not in ("in", "out"):
+            raise ValueError(f"also: {way!r} is neither 'in' nor 'out'")
+        if q.moving is None:
+            q = dataclasses.replace(q, moving=bool(q.from_team if way == "in" else q.to_team))
+        (ins if way == "in" else outs).append(q)
+    return ins, outs
+
+
 def marginal(team: str, date: pd.Timestamp, add=(), remove=(), consts: dict | None = None,
-             earlier_add=(), earlier_remove=()) -> Marginal:
+             earlier_add=(), earlier_remove=(), also=()) -> Marginal:
     """What a change of personnel is worth to this club, with everything added and removed TOGETHER.
 
     add, remove   players, each one of: a Lahman id; a moves.Asset (or anything with pid, from_team,
@@ -1644,11 +1813,16 @@ def marginal(team: str, date: pd.Timestamp, add=(), remove=(), consts: dict | No
                   the club before the move is valued and are not part of its value. A chart knows nothing
                   dated on the day itself, so without these a second signing at the same position is valued
                   as if the first had not happened. same_day(team, date) lists the day's moves.
+    also          the same thing in one list: the club's other moves of the day that came first, each a
+                  dict from same_day() or a pair ('in' | 'out', player). Added to earlier_add / earlier_remove.
+                  THE LIMIT when none is given: each move of a day is valued as if it were the club's only
+                  move of that day (about a fifth of trade sides fall on such a day).
     The chart is the club's on the morning of `date`. A removed player is always part of the 'before'
     chart (that he is being traded is itself the proof he was there). Players in the move are read as
     grade.py reads them (players.py's reading of the stints finished before the move), on this module's
-    calendar. IN SEASON a man is read that way only if both his clubs are known: a bare id, or a Piece
-    without the other club, is read from completed seasons only, like any roster member (see Piece.moving).
+    calendar. IN SEASON that needs both his clubs: a bare id, or a Piece without the other club, raises
+    ValueError; a man who is not really moving must be given as Piece(pid=..., moving=False) and is then
+    read from completed seasons only, like any roster member (see Piece.moving).
 
     Returns a Marginal: by season (this one, the next, the one after) the change through the depth chart
     and the change the old way (the players' own projections added up), the fitted share of each unit's
@@ -1680,14 +1854,16 @@ def marginal(team: str, date: pd.Timestamp, add=(), remove=(), consts: dict | No
                 out.append(got[0])
         return out
 
+    also_in, also_out = _split_also(also, team)
     adds = read(add, "added", None, team, "add")
     rems = read(remove, "removed", team, None, "remove")
-    pre_in = [dataclasses.replace(e, origin="roster", newcomer=False)
-              for e in read(earlier_add, "added", None, team, "add", record=False)]
-    pre_out = {e.pid for e in read(earlier_remove, "removed", team, None, "remove", record=False) if e.pid}
+    pre_in = [dataclasses.replace(e, origin="roster", newcomer=False, acquired=True)
+              for e in read(list(earlier_add) + also_in, "added", None, team, "add", record=False)]
+    pre_out = {e.pid for e in read(list(earlier_remove) + also_out, "removed", team, None, "remove", record=False) if e.pid}
     base, unplaced = _roster(fr, D, key)
     moving = {e.pid for e in adds + rems + pre_in if e.pid} | pre_out
     stay = [e for e in base if e.pid not in moving] + pre_in
+    unplaced = tuple(m for m in unplaced if m.pid not in moving)      # a debutant in the move is read as a mover
     before = _build(fr, date, stay + rems, rc, unplaced)
     after = _build(fr, date, stay + adds, rc, unplaced)
     if before.league is not None:
@@ -1704,7 +1880,7 @@ def marginal(team: str, date: pd.Timestamp, add=(), remove=(), consts: dict | No
             ou[kind_unit[e.kind]] += e.proj[h]
         for e in rems:
             ou[kind_unit[e.kind]] -= e.proj[h]
-        f = share_at(rc, h)
+        f = share_at(rc, h, bool(cal.in_season))
         mix = {u: float(f[u] * bu[u] + (1.0 - f[u]) * ou[u]) for u in bu}
         by_unit.append(bu)
         old_by_unit.append({u: float(v) for u, v in ou.items()})
@@ -1722,7 +1898,8 @@ def marginal(team: str, date: pd.Timestamp, add=(), remove=(), consts: dict | No
                     old_by_unit=old_by_unit, blend_by_unit=blend_by_unit,
                     added=[_story_added(e, before.cards[0], after.cards[0], rc, gone) for e in adds],
                     removed=[_story_removed(e, before.cards[0], after.cards[0], rc, came) for e in rems],
-                    skipped=skipped, notes=notes, before=before, after=after)
+                    skipped=skipped, notes=notes, before=before, after=after,
+                    in_season_share=float(rc.get("in_season_share", IN_SEASON_SHARE)) if cal.in_season else 1.0)
 
 
 def fade_at(rc: dict, h: int) -> dict:
@@ -1737,13 +1914,18 @@ def fade_at(rc: dict, h: int) -> dict:
     return out
 
 
-def share_at(rc: dict, h: int) -> dict:
+def share_at(rc: dict, h: int, in_season: bool = False) -> dict:
     """The share of each unit's change that the blend takes from the chart, for the season h ahead:
-    squeeze x fade. squeeze is the share of the chart's cost of crowding that the acquisition test finds
-    clubs paying (research/roster.md, section 6): found for hitters, with a wide margin; for pitchers the
-    test cannot find it, and they count the old way. Constants without it mean 1."""
+    squeeze x fade, times in_season_share for a move made in season.
+    squeeze: the share of the chart's cost of crowding that the acquisition test finds being paid, counting
+    both men wherever they played (research/roster.md, section 6). Hitters: the sign is established, the
+    size is not. Pitchers: it cannot be tested with this design, so pitchers are counted the old way (0).
+    in_season_share: stated, not fitted (0.5). The test needs whole seasons and cannot be run for a move
+    inside one, and an in-season chart cannot see injuries or how anybody is playing; half is a judgment
+    call. Constants without a squeeze mean 1."""
     sq = rc.get("squeeze") or {}
-    return {u: float(sq.get(u, 1.0)) * v for u, v in fade_at(rc, h).items()}
+    k = float(rc.get("in_season_share", IN_SEASON_SHARE)) if in_season else 1.0
+    return {u: float(sq.get(u, 1.0)) * v * k for u, v in fade_at(rc, h).items()}
 
 
 def cache_clear() -> None:

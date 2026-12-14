@@ -267,7 +267,22 @@ research/prospects.md has the table and refits with the edge two years either si
 PEDIGREE_TRAIN = (1969, 1989)
 BLOCKS = ((1990, 1994), (1995, 1999), (2000, 2004), (2005, 2009), (2010, 2013))
 PEDIGREE_BLOCKS = ((1969, 1973), (1974, 1977), (1978, 1981), (1982, 1985), (1986, 1989))
+TRADED_BLOCKS = ((1991, 1995), (1996, 2000), (2001, 2005), (2006, 2010), (2011, 2014))
+PEDIGREE_TRADED_BLOCKS = ((1969, 1974), (1975, 1979), (1980, 1984), (1985, 2014))
 RIDGE = 1e-3
+CHANCE_EDGES = (0.01, 0.02, 0.035, 0.05, 0.075, 0.10, 0.15, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.875, 0.925,
+                0.96, 0.98)
+VALUE_EDGES = (0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0)
+CAL_MIN_PLAYERS = 100
+"""The bands of the two raw scores that the calibration tables are measured on (fit_calibration).
+A band with fewer than CAL_MIN_PLAYERS different players joins the one below it, so the last
+row of the value table (the cap) always rests on at least that many."""
+TRADED_CAP_SHARE = 0.10
+"""No traded minor leaguer is rated above what the best tenth of them delivered: of the traded
+players who arrived, the tenth with the highest value on the day (fit_traded_one)."""
+TRADED_COMP_EDGES = (0.0, 0.2, 0.35, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0)
+PEDIGREE_TRADED_COMP_EDGES = (0.0, 0.2, 0.35, 0.5, 0.75, 1.0)
+BAND_CUTS = ((0, 0.001), (0, 0.01), (0, 0.05), (0, 0.10), (0.01, 0.05), (0.05, 0.10), (0.10, 0.25), (0.25, 0.50), (0.50, 1.0))
 SPREAD_EDGES = (0.75, 1.25, 1.75, 2.25, 2.75, 3.25, 3.75, 4.5)       # bands of expected seasons until he arrives
 COMP_EDGES = (0.0, 0.02, 0.05, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 5.0)   # bands of war6
 PEDIGREE_COMP_EDGES = (0.0, 0.02, 0.05, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0, 1.5)
@@ -376,19 +391,33 @@ def predict_stats(x: dict, shape: dict, model: dict) -> tuple:
     return p, v, y
 
 
+def cohort_block(mornings: np.ndarray, who: np.ndarray, blocks: tuple) -> np.ndarray:
+    """The block each row belongs to: the one that holds its PLAYER'S first winter in the table.
+    Every row of a player is therefore in one block."""
+    first = pd.Series(np.asarray(mornings)).groupby(np.asarray(who)).transform("min").values
+    return np.clip(np.searchsorted(np.array([b for _, b in blocks]), first), 0, len(blocks) - 1)
+
+
 def folds(mornings: np.ndarray, who: np.ndarray, blocks: tuple):
-    """Blocks of seasons. A block is rated by a model that never saw any of its mornings NOR any
-    other morning of the players in it (the same man is in the table once a year)."""
-    for a, b in blocks:
-        test = (mornings >= a) & (mornings <= b)
-        held = pd.Index(who[test]).unique()
-        train = ~test & ~pd.Index(who).isin(held)
-        yield (a, b), test, train
+    """Blocks of seasons, BY COHORT: a player belongs to the block of his first winter in the
+    table, with every one of his rows (the same man is in the table once a year, so splitting
+    his rows would let a model see his career). A block is rated by a model fitted on the other
+    cohorts, whole.
+
+    Why not blocks of calendar winters with the test players' other rows dropped (the first
+    draft's design): that leaves, in the winters next to the test block, only the men who had
+    come up or quit by then - no one who was still in the minors a few years later. A model
+    fitted on such a sample rates the test block about 7% too high on average and more at the
+    top, which is a fault of the test, not of the model."""
+    which = cohort_block(mornings, who, blocks)
+    for i, (a, b) in enumerate(blocks):
+        test = which == i
+        yield (a, b), test, ~test
 
 
 def out_of_fold(rows: pd.DataFrame, x: dict, shape: dict, blocks: tuple = BLOCKS) -> tuple:
-    """Every training row rated by a model fitted without its block of seasons and without the
-    player: (chance, value if reached, seasons until, block index)."""
+    """Every training row scored by a model fitted without its player's block: the RAW scores
+    (chance, value if reached, seasons until, block index). See cross_calibrated()."""
     n = len(rows)
     p, v, y, which = np.zeros(n), np.zeros(n), np.zeros(n), np.full(n, -1)
     for i, (_, test, train) in enumerate(folds(rows.morning.values, rows.mlbam.values, blocks)):
@@ -398,19 +427,126 @@ def out_of_fold(rows: pd.DataFrame, x: dict, shape: dict, blocks: tuple = BLOCKS
     return p, v, y, which
 
 
+# ---------------------------------------------------------------- the tables: raw score -> rating
+def fit_curve(pred: np.ndarray, actual: np.ndarray, who: np.ndarray, edges: tuple,
+              min_players: int = CAL_MIN_PLAYERS) -> tuple:
+    """Bands of a raw score (cut at `edges`), each with the average score and the average of
+    what followed: (score, outcome, rows) per band, lowest first.
+    A band with fewer than `min_players` different players joins the one below it; two
+    neighbouring bands whose outcomes are out of order are read as one. So the outcomes rise
+    strictly from row to row and a table built from them never turns an order round."""
+    k = np.searchsorted(np.asarray(edges), pred, side="right")
+    groups = [np.where(k == i)[0] for i in range(len(edges) + 1)]
+    groups = [g for g in groups if len(g)]
+    j = len(groups) - 1
+    while j > 0:
+        if pd.unique(who[groups[j]]).size < min_players:
+            groups[j - 1] = np.concatenate([groups[j - 1], groups[j]])
+            del groups[j]
+        j -= 1
+    if len(groups) > 1 and pd.unique(who[groups[0]]).size < min_players:
+        groups[1] = np.concatenate([groups[0], groups[1]])
+        del groups[0]
+    x = [float(pred[g].mean()) for g in groups]
+    y = [float(actual[g].mean()) for g in groups]
+    n = [int(len(g)) for g in groups]
+    i = 0
+    while i < len(y) - 1:
+        if y[i + 1] <= y[i]:
+            tot = n[i] + n[i + 1]
+            x[i], y[i], n[i] = (x[i] * n[i] + x[i + 1] * n[i + 1]) / tot, (y[i] * n[i] + y[i + 1] * n[i + 1]) / tot, tot
+            del x[i + 1], y[i + 1], n[i + 1]
+            i = max(i - 1, 0)
+        else:
+            i += 1
+    return x, y, n
+
+
+def fit_calibration(p: np.ndarray, value: np.ndarray, reached: np.ndarray, war6: np.ndarray, who: np.ndarray) -> dict:
+    """The two tables prospect_value.calibrate() reads, from OUT-OF-FOLD raw scores:
+
+      chance   bands of the raw chance -> the share of those players who reached the majors
+               (the table runs from 0 -> 0 to 1 -> 1)
+      value    among the players who DID reach: bands of the raw value -> their average war6
+               (from 0 -> 0; the last row is the cap: a raw value beyond it is read as that row)"""
+    x, y, n = fit_curve(p, reached, who, CHANCE_EDGES)
+    y = [min(v, 1.0 - 1e-4) for v in y]
+    chance = {"raw": [0.0] + [round(v, 5) for v in x] + [1.0], "chance": [0.0] + [round(v, 5) for v in y] + [1.0],
+              "rows": [0] + n + [0]}
+    got = reached > 0
+    x, y, n = fit_curve(value[got], war6[got], who[got], VALUE_EDGES)
+    top = np.argsort(value[got], kind="stable")[-n[-1]:]           # the last band: the rows with the highest raw value
+    val = {"raw": [0.0] + [round(v, 5) for v in x], "value": [0.0] + [round(v, 5) for v in y], "rows": [0] + n,
+           "cap": round(y[-1], 5), "cap_rows": n[-1], "cap_players": int(pd.unique(who[got][top]).size)}
+    return {"chance": chance, "value": val}
+
+
+def cross_calibrated(p: np.ndarray, value: np.ndarray, which: np.ndarray, reached: np.ndarray, war6: np.ndarray,
+                     who: np.ndarray) -> tuple:
+    """Out-of-fold raw scores read through tables that never saw the player either: the rows of
+    block k are read with tables fitted on the out-of-fold scores of the OTHER blocks.
+    (chance, value, the tables: one per block)."""
+    pc, vc, cals = np.zeros(len(p)), np.zeros(len(p)), []
+    for i in range(int(which.max()) + 1):
+        test = which == i
+        cal = fit_calibration(p[~test], value[~test], reached[~test], war6[~test], who[~test])
+        pc[test], vc[test] = pv.calibrate(p[test], value[test], cal)
+        cals.append(cal)
+    return pc, vc, cals
+
+
+def cluster_se(resid: np.ndarray, who: np.ndarray) -> float:
+    """The standard error of an average when the same player is in the table several times."""
+    sums = pd.Series(resid).groupby(np.asarray(who)).sum().values
+    return float(np.sqrt((sums ** 2).sum()) / max(len(resid), 1))
+
+
+def top_bands(rating: np.ndarray, war6: np.ndarray, who: np.ndarray, cuts: tuple = BAND_CUTS, p=None, reached=None) -> list:
+    """Players sorted by rating, best first, and cut at shares of the list ((0, 0.01) = the
+    top-rated 1%): the average rating beside the average of what followed, its standard error
+    (players counted once) and how many standard errors apart the two are (z).
+
+    A band of a few dozen players cannot measure its own spread (most deliver nothing, one or
+    two deliver fifteen wins; a band that happens to hold no star looks far more certain than
+    it is). So each band inside the top tenth also gets se_pooled and z_pooled: the same
+    comparison with the spread of the WHOLE top tenth."""
+    order = np.argsort(-rating, kind="stable")
+    k = len(order)
+    tenth = order[:max(int(round(0.10 * k)), 2)]
+    spread = float(np.std(war6[tenth]))
+    rows_per_player = len(tenth) / max(pd.unique(who[tenth]).size, 1)
+    out = []
+    for a, b in cuts:
+        i = order[int(round(a * k)):int(round(b * k))]
+        if len(i) < 2:
+            continue
+        se = cluster_se(war6[i] - war6[i].mean(), who[i])
+        row = {"from": a, "to": b, "n": int(len(i)), "players": int(pd.unique(who[i]).size),
+               "rating": round(float(rating[i].mean()), 4), "war6": round(float(war6[i].mean()), 4), "se": round(se, 4),
+               "z": round(float((rating[i].mean() - war6[i].mean()) / se), 2) if se > 0 else 0.0}
+        if b <= 0.10 + 1e-9:
+            pooled = spread / np.sqrt(len(i) / rows_per_player)
+            row.update(se_pooled=round(float(pooled), 4), z_pooled=round(float((rating[i].mean() - war6[i].mean()) / pooled), 2))
+        if p is not None:
+            row.update(chance=round(float(p[i].mean()), 4), reached=round(float(reached[i].mean()), 4))
+        out.append(row)
+    return out
+
+
 # ---------------------------------------------------------------- in season
 IN_SEASON_GROUPS = ("triple_a", "double_a", "high_a", "single_a_and_below")
 IN_SEASON_DATES = ((4, 1), (5, 1), (6, 1), (7, 1), (8, 1), (9, 1))
 """The days of a season on which the in-season lift is measured (rate() interpolates between)."""
 
 
-def in_season_base(table: pd.DataFrame, shape: dict, model: dict) -> pd.DataFrame:
+def in_season_base(table: pd.DataFrame, shape: dict, model: dict, cal: dict) -> pd.DataFrame:
     """Everyone with a line in a training season who had not played in the majors BEFORE that
-    season, rated by the end-of-season model on his line of that season: the morning rows plus
-    the men who came up during the season (late)."""
+    season, rated by the end-of-season model (raw scores read through the tables `cal`) on his
+    line of that season: the morning rows plus the men who came up during the season (late)."""
     rows = training_rows(table, late=True)
     x = pv.inputs(rows, shape)
     p, v, y = predict_stats(x, shape, model)
+    p, v = pv.calibrate(p, v, cal)
     out = pd.DataFrame({
         "mlbam": rows.mlbam.values, "morning": rows.morning.values, "late": rows.late.values > 0,
         "debut_date": rows.debut_date.values, "level": x["level"],
@@ -515,6 +651,7 @@ def fit_comps(rating: np.ndarray, reached: np.ndarray, war6: np.ndarray, edges: 
     rows = []
     for i in range(len(e)):
         m = k == i
+        assert m.any(), f"no player rated in the band from {e[i]}: change the edges"
         rows.append({"from": float(e[i]), "to": None if i == len(e) - 1 else float(e[i + 1]), "n": int(m.sum()),
                      "reached": round(float(reached[m].mean()), 4), "regular": round(float((war6[m] >= pv.REGULAR_WAR6).mean()), 4),
                      "star": round(float((war6[m] >= pv.STAR_WAR6).mean()), 4),
@@ -563,13 +700,14 @@ def fit_pedigree(rows: pd.DataFrame, shape: dict, keep=None) -> dict:
 
 
 def pedigree_out_of_fold(rows: pd.DataFrame, shape: dict, who: np.ndarray, blocks: tuple = PEDIGREE_BLOCKS) -> tuple:
+    """The pedigree model's RAW scores out of fold: (chance, value, seasons until, block index)."""
     t = pv.pedigree_terms(pv.pedigree_inputs(rows, shape), shape)
     n = len(rows)
-    p, v, y = np.zeros(n), np.zeros(n), np.zeros(n)
-    for _, test, train in folds(rows.morning.values, who, blocks):
+    p, v, y, which = np.zeros(n), np.zeros(n), np.zeros(n), np.full(n, -1)
+    for i, (_, test, train) in enumerate(folds(rows.morning.values, who, blocks)):
         pp, vv, yy = pv.predict(t, fit_pedigree(rows, shape, train))
-        p[test], v[test], y[test] = pp[test], vv[test], yy[test]
-    return p, v, y
+        p[test], v[test], y[test], which[test] = pp[test], vv[test], yy[test], i
+    return p, v, y, which
 
 
 # ---------------------------------------------------------------- the players the rating is used on
@@ -623,41 +761,38 @@ def _block_of(morning: int, blocks: tuple) -> int:
 
 
 def rate_universe(records: pd.DataFrame, consts: dict, stats_folds: list, pedigree_folds: list) -> pd.DataFrame:
-    """Every universe player rated on his day by pipeline.prospect_value.rate(), OUT OF FOLD:
-    with the stats model, the in-season move and the pedigree model fitted without the block of
-    seasons his record belongs to and without any row of his own.
+    """Every universe player rated on his day by pipeline.prospect_value.rate(), OUT OF FOLD and
+    LEAGUE-WIDE (traded=False): with the stats model, its tables, the in-season move and the
+    pedigree model all fitted without him.
 
-    Which fold: the block that holds the morning his record stands for (the season in progress
-    for a record that shows this season's games, else the season before; mornings outside the
-    training span use the nearest block). If one of his other rows is still in that fold's
-    training rows (he has no row in that block), the fold that holds his latest row is used
-    instead, so no model that rates him ever saw him. `rating_all_data` is the shipped model's."""
+    Which fold: the one whose held-out cohort he belongs to (the only models that never saw a
+    row of his). A player who is in no training row at all (a record from after the training
+    winters, mostly) is rated by the fold of the nearest block of seasons. `rating_all_data` is
+    the shipped model's league-wide rating. The traded reading is added by read_universe()."""
     c = consts["prospects"]
+    s_holder = {m: k for k, f in enumerate(stats_folds) for m in f["held"]}
+    p_holder = {key: k for k, f in enumerate(pedigree_folds) for key in f["held"]}
     out = []
     for r in records.itertuples(index=False):
         st = r.state
-        folded = prospects.fold_current(st) if st.era == "stats" else st
-        showing_now = folded is not st
+        folded, showing_now = pv.as_rated(st)
         morning = st.season if showing_now else st.season - 1
         use = dict(c)
+        use["calibration"] = dict(c["calibration"])
         fold = None
         if st.era == "stats":
-            fold = _block_of(morning, BLOCKS)
             m = None if r.mlbam is None or pd.isna(r.mlbam) else int(r.mlbam)
-            if m is not None and m in stats_folds[fold]["trained_on"]:
-                fold = max(k for k, f in enumerate(stats_folds) if m in f["held"])
+            fold = s_holder.get(m, _block_of(morning, BLOCKS))
             use["stats"], use["in_season"] = stats_folds[fold]["stats"], stats_folds[fold]["in_season"]
-        key = r.register_key
-        holds = [k for k, f in enumerate(pedigree_folds) if key is not None and key in f["held"]]
-        if st.era != "stats":
+            use["calibration"]["stats"] = stats_folds[fold]["calibration"]
+        k = p_holder.get(r.register_key) if isinstance(r.register_key, str) else None
+        if k is None and st.era != "stats":
             k = _block_of(morning, PEDIGREE_BLOCKS)
-            if holds and key in pedigree_folds[k]["trained_on"]:
-                k = holds[-1]
+        if k is not None:
             use["pedigree"] = pedigree_folds[k]["pedigree"]
-        elif holds:
-            use["pedigree"] = pedigree_folds[holds[-1]]["pedigree"]
-        v = pv.rate(st, {"prospects": use})
-        full = pv.rate(st, consts)
+            use["calibration"]["pedigree"] = pedigree_folds[k]["calibration"]
+        v = pv.rate(st, {"prospects": use}, traded=False)
+        full = pv.rate(st, consts, traded=False)
         x = pv.inputs(pv._one(prospects.features(folded)), c["shape"])
         case = "off-season"
         if st.in_season:
@@ -667,43 +802,99 @@ def rate_universe(records: pd.DataFrame, consts: dict, stats_folds: list, pedigr
                     "age_last": float(x["age_last"][0]), "drafted": float(x["drafted"][0]),
                     "last_line_seasons_ago": float(x["last_ago"][0]),
                     "rating": v.war6, "p": v.p_reach, "value": v.war6_if_reached, "years": v.years_to,
-                    "rating_all_data": full.war6})
+                    "typical": v.typical_war6, "rating_all_data": full.war6})
     return pd.concat([records.drop(columns=["state"]).reset_index(drop=True), pd.DataFrame(out)], axis=1)
 
 
-TRADED_BLOCKS = ((1991, 1995), (1996, 2000), (2001, 2005), (2006, 2010), (2011, 2014))
+def traded_mask(rated: pd.DataFrame, model: str) -> np.ndarray:
+    """The trades the "traded" reading is measured on: identified, no big-league game yet, and
+    old enough for the outcome to be complete (decision season up to TRAIN_LAST + 1)."""
+    return ((rated.kind == "trade") & (rated.rule == model) & ~rated.prior_mlb & (rated.season <= TRAIN_LAST + 1)).values
 
 
 def traded_sample(rated: pd.DataFrame, model: str) -> pd.DataFrame:
-    """The trades a "traded" adjustment is measured on: identified, no big-league game yet, and
-    old enough for the outcome to be complete (decision season up to TRAIN_LAST + 1)."""
-    d = rated[(rated.kind == "trade") & (rated.rule == model) & ~rated.prior_mlb & (rated.season <= TRAIN_LAST + 1)]
-    return d.reset_index(drop=True)
+    return rated[traded_mask(rated, model)].reset_index(drop=True)
 
 
 def fit_traded_one(p: np.ndarray, value: np.ndarray, reached: np.ndarray, war6: np.ndarray) -> dict:
-    """Two numbers for the chance and two for the value: on the traded players, how the
-    league-wide rating has to be read. chance: logit(p') = a + b x logit(p);
-    value: log(v') = c + d x log(v). b and d below 1 mean traded players are more alike than
-    their records say."""
+    """How the league-wide rating has to be read on TRADED players (prospect_value.read_traded):
+
+      chance   score' = a + b x score (score = log of the odds). b below 1: traded players are
+               more alike than their records say
+      cap      of the traded players who arrived, the tenth with the highest value on the day
+               (TRADED_CAP_SHARE): what they delivered on average. Nobody is rated above it
+      value    log value' = c + d x log value, fitted on the arrived players BELOW that tenth
+               (the cap speaks for the rest)"""
     p = np.clip(p, 1e-6, 1 - 1e-6)
-    lp, lv = np.log(p / (1 - p)), np.log(np.maximum(value, 1e-6))
+    lp = np.log(p / (1 - p))
     a = glm(np.column_stack([np.ones(len(p)), lp]), reached, "logit", ridge=1e-9)
     got = reached > 0
-    b = glm(np.column_stack([np.ones(int(got.sum())), lv[got]]), war6[got], "log", ridge=1e-9)
-    return {"reach": [round(float(a[0]), 4), round(float(a[1]), 4)], "value": [round(float(b[0]), 4), round(float(b[1]), 4)]}
+    v, w = value[got], war6[got]
+    k = max(int(round(TRADED_CAP_SHARE * len(v))), 1)
+    order = np.argsort(-v, kind="stable")
+    top, rest = order[:k], order[k:]
+    b = glm(np.column_stack([np.ones(len(rest)), np.log(np.maximum(v[rest], 1e-6))]), w[rest], "log", ridge=1e-9)
+    return {"reach": [round(float(a[0]), 4), round(float(a[1]), 4)], "value": [round(float(b[0]), 4), round(float(b[1]), 4)],
+            "cap": round(float(w[top].mean()), 4), "cap_players": int(k), "cap_from_value": round(float(v[top].min()), 4)}
 
 
 def fit_traded(rated: pd.DataFrame) -> dict:
-    """The "traded" reading of a league-wide rating (prospect_value.as_traded()), one for each
-    model, fitted on every trade at once from OUT-OF-FOLD ratings. See research/prospects.md
-    for whether it should be used: it is the one thing here fitted on the traded players."""
+    """The "traded" reading, one for each model, fitted on every trade at once from OUT-OF-FOLD
+    league-wide ratings. It is the one thing here fitted on the traded players (five numbers
+    from some 1,800 trades); traded_influence() says how little any one trade moves it."""
     out = {}
     for model in ("stats", "pedigree"):
         d = traded_sample(rated, model)
         out[model] = fit_traded_one(d.p.values, d.value.values, d.reached.values, d.war6.values)
         out[model]["trades"] = int(len(d))
     return out
+
+
+def read_universe(rated: pd.DataFrame, shipped: dict) -> pd.DataFrame:
+    """Adds p_traded, value_traded, rating_traded and traded_block: every TRADE's league-wide
+    out-of-fold rating read as a traded player's, OUT OF FOLD again: with a reading fitted
+    without the trades of his block of decision seasons. Trades outside the sample (after the
+    training winters, or a man who had already played in the majors) use the reading fitted on
+    all; Rule 5 picks and unidentified players keep the league-wide numbers."""
+    out = rated.copy()
+    out["p_traded"], out["value_traded"], out["traded_block"] = out.p.values, out.value.values, -1
+    for model, blocks in (("stats", TRADED_BLOCKS), ("pedigree", PEDIGREE_TRADED_BLOCKS)):
+        sample = traded_mask(rated, model)
+        every = ((rated.kind == "trade") & (rated.rule == model)).values
+        blk = np.clip(np.searchsorted(np.array([b for _, b in blocks]), rated.season.values), 0, len(blocks) - 1)
+        cols = [rated[c].values.astype(float) for c in ("p", "value", "reached", "war6")]
+        for i in range(len(blocks)):
+            use = sample & (blk == i)
+            if not use.any():
+                continue
+            t = fit_traded_one(*[c[sample & (blk != i)] for c in cols])
+            out.loc[use, "p_traded"], out.loc[use, "value_traded"] = pv.read_traded(cols[0][use], cols[1][use], t)
+            out.loc[use, "traded_block"] = i
+        rest = every & ~sample
+        if rest.any():
+            out.loc[rest, "p_traded"], out.loc[rest, "value_traded"] = pv.read_traded(cols[0][rest], cols[1][rest], shipped[model])
+    out["rating_traded"] = out.p_traded * out.value_traded
+    return out
+
+
+def traded_influence(d: pd.DataFrame) -> dict:
+    """Leave one trade out, refit the reading, and see (a) how far ANY traded player's rating
+    moves and (b) how far the left-out player's OWN rating moves: how much a move's own future
+    can have to do with its grade."""
+    p, v, reached, war6 = (d[c].values.astype(float) for c in ("p", "value", "reached", "war6"))
+    bp, bv = pv.read_traded(p, v, fit_traded_one(p, v, reached, war6))
+    base = bp * bv
+    big = base >= 0.1
+    any_, own = 0.0, np.zeros(len(d))
+    for i in range(len(d)):
+        keep = np.ones(len(d), bool)
+        keep[i] = False
+        qp, qv = pv.read_traded(p, v, fit_traded_one(p[keep], v[keep], reached[keep], war6[keep]))
+        ratio = (qp * qv) / base
+        any_ = max(any_, float(np.max(np.abs(ratio[big] - 1.0))))
+        own[i] = abs(float(ratio[i]) - 1.0)
+    return {"trades": int(len(d)), "largest_change_any_rating": round(any_, 4),
+            "largest_change_own_rating": round(float(own.max()), 4), "typical_change_own_rating": round(float(np.median(own)), 5)}
 
 
 # ---------------------------------------------------------------- how much one player moves the fit
@@ -731,32 +922,35 @@ def influence(rows: pd.DataFrame, x: dict, shape: dict, model: dict, top: int = 
 
 
 # ================================================================== rating a player out of fold
-def fold_models(table: pd.DataFrame, shape: dict, blocks: tuple = BLOCKS) -> list:
-    """For each block of seasons: the stats model AND the in-season move fitted without that
-    block's mornings and without any player who has a row in it. Used to rate the traded
-    players (and anyone else) with a model that never saw them:
-    [{"block": (first, last), "held": set of MLB ids, "stats": ..., "in_season": ...}]."""
+def fold_models(table: pd.DataFrame, shape: dict, cals: list, blocks: tuple = BLOCKS) -> list:
+    """For each block: the stats model AND the in-season move fitted without that block's cohort
+    (the players whose first winter in the table falls in it), with the tables `cals[k]`
+    (cross_calibrated) that never saw them either. Used to rate the traded players, and anyone
+    else, with a model that never saw them:
+    [{"block": (first, last), "held": set of MLB ids, "stats", "in_season", "calibration"}].
+    `held` also counts the men whose only row is the season they came up in."""
     rows = training_rows(table)
     x = pv.inputs(rows, shape)
+    every = training_rows(table, late=True)
+    cohort = cohort_block(every.morning.values, every.mlbam.values, blocks)
     out = []
-    for block, test, train in folds(rows.morning.values, rows.mlbam.values, blocks):
-        held = set(int(m) for m in rows.mlbam.values[test])
+    for i, (block, _test, train) in enumerate(folds(rows.morning.values, rows.mlbam.values, blocks)):
+        held = set(int(m) for m in every.mlbam.values[cohort == i])
         model = fit_stats(rows, x, shape, train)
-        base = in_season_base(table, shape, model)
-        base = base[~((base.morning >= block[0]) & (base.morning <= block[1])) & ~base.mlbam.isin(held)]
-        lift, _ = fit_in_season(base.reset_index(drop=True))
-        out.append({"block": block, "held": held, "trained_on": set(int(m) for m in rows.mlbam.values[train]),
-                    "stats": {role: _rounded(model[role]) for role in ("hitter", "pitcher")}, "in_season": lift})
+        base = in_season_base(table, shape, model, cals[i])
+        lift, _ = fit_in_season(base[~base.mlbam.isin(held)].reset_index(drop=True))
+        out.append({"block": block, "held": held, "stats": {role: _rounded(model[role]) for role in ("hitter", "pitcher")},
+                    "in_season": lift, "calibration": cals[i]})
     return out
 
 
-def pedigree_fold_models(pedigree: pd.DataFrame, shape: dict, blocks: tuple = PEDIGREE_BLOCKS) -> list:
-    """The same for the pedigree model: [{"block", "held": set of register keys, "pedigree"}]."""
+def pedigree_fold_models(pedigree: pd.DataFrame, shape: dict, cals: list, blocks: tuple = PEDIGREE_BLOCKS) -> list:
+    """The same for the pedigree model: [{"block", "held": set of register keys, "pedigree", "calibration"}]."""
     rows = pedigree_rows(pedigree)
     out = []
-    for block, test, train in folds(rows.morning.values, rows.key.values, blocks):
-        out.append({"block": block, "held": set(rows.key.values[test]), "trained_on": set(rows.key.values[train]),
-                    "pedigree": _rounded(fit_pedigree(rows, shape, train))})
+    for i, (block, test, train) in enumerate(folds(rows.morning.values, rows.key.values, blocks)):
+        out.append({"block": block, "held": set(rows.key.values[test]),
+                    "pedigree": _rounded(fit_pedigree(rows, shape, train)), "calibration": cals[i]})
     return out
 
 
@@ -827,7 +1021,7 @@ def fit_all(rebuild: bool = False, say=lambda *a: None) -> dict:
     pedigree = pedigree_table(rebuild)
     say(f"  pedigree table: {len(pedigree):,} rows (mornings {PEDIGREE_FIRST}-{PEDIGREE_LAST})")
 
-    # ---- the stats model
+    # ---- the stats model: the two curves, then the tables that read them (fitted out of fold)
     rows = training_rows(table)
     shape = base_shape()
     x = pv.inputs(rows, shape)
@@ -836,14 +1030,18 @@ def fit_all(rebuild: bool = False, say=lambda *a: None) -> dict:
     shape["pedigree_typical_age"] = pedigree_typical_age(prow, shape)
     rated = x["has_line"] & ~np.isnan(x["is_pitcher"])
     model = fit_stats(rows, x, shape)
-    reached, war6 = rows.reached.values, rows.war6.values
+    reached, war6, who = rows.reached.values, rows.war6.values, rows.mlbam.values
     years_to = np.nan_to_num(rows.years_to.values)
-    p, v, y = predict_stats(x, shape, model)
-    po, vo, yo, _ = out_of_fold(rows, x, shape)
-    say(f"  stats model: {int(rated.sum()):,} rows, {rows.mlbam.nunique():,} players (mornings {TRAIN_FIRST}-{TRAIN_LAST})")
+    raw_p, raw_v, y = predict_stats(x, shape, model)
+    raw_po, raw_vo, yo, which = out_of_fold(rows, x, shape)
+    cal = fit_calibration(raw_po, raw_vo, reached, war6, who)
+    po, vo, fold_cals = cross_calibrated(raw_po, raw_vo, which, reached, war6, who)
+    p, v = pv.calibrate(raw_p, raw_v, cal)
+    say(f"  stats model: {int(rated.sum()):,} rows, {rows.mlbam.nunique():,} players (mornings {TRAIN_FIRST}-{TRAIN_LAST}); "
+        f"nobody is rated above {cal['value']['cap']:.1f} WAR if he arrives")
 
     # ---- in season
-    base = in_season_base(table, shape, model)
+    base = in_season_base(table, shape, model, cal)
     lift, lift_report = fit_in_season(base)
     W = rows[[f"w{k}" for k in range(SPREAD)]].values
     deadline = in_season_frame(base, "to_date", DEADLINE)
@@ -854,11 +1052,14 @@ def fit_all(rebuild: bool = False, say=lambda *a: None) -> dict:
 
     # ---- the pedigree model
     pmodel = fit_pedigree(prow, shape)
-    pp, pvv, pyy = pedigree_out_of_fold(prow, shape, prow.key.values)
+    pkey, preached, pwar6 = prow.key.values, prow.reached.values, prow.war6.values
+    raw_pp, raw_pv, _, pwhich = pedigree_out_of_fold(prow, shape, pkey)
+    pcal = fit_calibration(raw_pp, raw_pv, preached, pwar6, pkey)
+    pp, pvv, ped_cals = cross_calibrated(raw_pp, raw_pv, pwhich, preached, pwar6, pkey)
     say(f"  pedigree model: {len(prow):,} rows (mornings {PEDIGREE_TRAIN[0]}-{PEDIGREE_TRAIN[1]})")
 
     comps = {"stats": fit_comps((po * vo)[rated], reached[rated], war6[rated], COMP_EDGES),
-             "pedigree": fit_comps(pp * pvv, prow.reached.values, prow.war6.values, PEDIGREE_COMP_EDGES)}
+             "pedigree": fit_comps(pp * pvv, preached, pwar6, PEDIGREE_COMP_EDGES)}
     usual = fit_usual(x, shape)
     usual["pedigree"] = fit_usual_pedigree(prow, shape)
     say("  the players the rating is used on ...")
@@ -870,6 +1071,7 @@ def fit_all(rebuild: bool = False, say=lambda *a: None) -> dict:
     consts = {
         "shape": shape,
         "stats": {role: _rounded(model[role]) for role in ("hitter", "pitcher")},
+        "calibration": {"stats": cal, "pedigree": pcal},
         "in_season": lift,
         "spread": spread,
         "comps": comps,
@@ -879,18 +1081,31 @@ def fit_all(rebuild: bool = False, say=lambda *a: None) -> dict:
         "fitted_on": {"mornings": [TRAIN_FIRST, TRAIN_LAST], "pedigree_mornings": list(PEDIGREE_TRAIN),
                       "data_through": DATA_LAST, "full_season_war": FULL_SEASON_WAR},
     }
-    rated_universe = rate_universe(records, {"prospects": consts}, fold_models(table, shape),
-                                   pedigree_fold_models(pedigree, shape))
-    consts["traded"] = fit_traded(rated_universe)
-    say(f"  traded players: {consts['traded']['stats']['trades']:,} stats-era trades, "
-        f"{consts['traded']['pedigree']['trades']:,} on the pedigree model")
+    # ---- the traded players: rated league-wide out of fold, then the reading fitted on all of them at once
+    league = rate_universe(records, {"prospects": consts}, fold_models(table, shape, fold_cals),
+                           pedigree_fold_models(pedigree, shape, ped_cals))
+    consts["traded"] = fit_traded(league)
+    u = read_universe(league, consts["traded"])
+    S, SP = traded_sample(u, "stats"), traded_sample(u, "pedigree")
+    comps["traded"] = {
+        "stats": fit_comps(S.rating_traded.values, S.reached.values, S.war6.values, TRADED_COMP_EDGES),
+        "pedigree": fit_comps(SP.rating_traded.values, SP.reached.values, SP.war6.values, PEDIGREE_TRADED_COMP_EDGES)}
+    one_trade = traded_influence(S)
+    t = consts["traded"]["stats"]
+    say(f"  traded players: {t['trades']:,} stats-era trades (nobody above {t['cap']:.1f} WAR if he arrives), "
+        f"{consts['traded']['pedigree']['trades']:,} on the pedigree model; one trade removed at a time moves no "
+        f"traded rating by more than {100 * one_trade['largest_change_any_rating']:.1f}%")
     got = reached > 0
     decade = np.array([f"{a}-{b}" for a, b in BLOCKS], dtype=object)[
         np.searchsorted([b for _, b in BLOCKS], rows.morning.values)]
+    cohort = np.array([f"{a}-{b}" for a, b in BLOCKS], dtype=object)[which]
+    idx = np.arange(len(S))
     report = {
-        "what": ("war6 = chance he reaches the majors x WAR over his first six big-league seasons if he does; "
-                 "two generalised linear models per role (hitters, pitchers), fitted on every minor leaguer "
-                 "with a line in each season, never on the traded ones. research/prospects.md has the tables."),
+        "what": ("war6 = chance he reaches the majors x WAR over his first six big-league seasons if he does; two "
+                 "generalised linear models per role (hitters, pitchers) fitted on every minor leaguer with a line in "
+                 "each season, each read through a short table measured out of fold (the value table stops at what "
+                 "its best band delivered); for a minor leaguer in a trade, one more reading fitted on all trades at "
+                 "once. research/prospects.md has the tables."),
         "table": {"rows": int(rated.sum()), "players": int(rows.mlbam.nunique()), "mornings": [TRAIN_FIRST, TRAIN_LAST],
                   "reached": round(float(reached.mean()), 4), "war6": round(float(war6.mean()), 4),
                   "war6_if_reached": round(float(war6[got].mean()), 4),
@@ -898,28 +1113,44 @@ def fit_all(rebuild: bool = False, say=lambda *a: None) -> dict:
                   "star_if_reached": round(float((war6[got] >= pv.STAR_WAR6).mean()), 4)},
         "in_sample": accuracy(p * v, war6),
         "out_of_fold": {
-            "how": "five blocks of seasons; a block is rated by a model that saw none of its seasons and none of "
-                   "its players' other seasons",
+            "how": "five blocks of seasons by cohort: a player belongs to the block of his first winter in the table "
+                   "with all his rows, and is rated by curves and tables fitted on the other four blocks",
             **accuracy(po * vo, war6),
+            "raw_scores_before_the_tables": accuracy(raw_po * raw_vo, war6),
+            "highest_rating": round(float((po * vo).max()), 3), "highest_raw_score": round(float((raw_po * raw_vo).max()), 3),
             "reach_auc": round(auc(po, reached), 4), "reach_log_loss": round(log_loss(po, reached), 4),
             "years_to_mean_predicted_among_reached": round(float(yo[got].mean()), 3),
             "years_to_mean_actual_among_reached": round(float(years_to[got].mean()), 3),
             "years_to_correlation_among_reached": round(float(np.corrcoef(yo[got], years_to[got])[0, 1]), 4),
             "tenths": tenths(po * vo, war6, po, reached),
+            "bands": top_bands(po * vo, war6, who, p=po, reached=reached),
+            "bands_raw_scores": top_bands(raw_po * raw_vo, war6, who, p=raw_po, reached=reached),
+            "by_cohort": by_group(cohort, po * vo, war6, po, reached, [f"{a}-{b}" for a, b in BLOCKS]),
             "by_block_of_seasons": by_group(decade, po * vo, war6, po, reached, [f"{a}-{b}" for a, b in BLOCKS]),
+        },
+        "traded": {
+            "how": "stats-era trades for decision seasons to 2014, each rated by a fold that never saw the player and "
+                   "read with a traded reading fitted without his block of decision seasons",
+            "n": int(len(S)), "war6": round(float(S.war6.mean()), 4), "reached": round(float(S.reached.mean()), 4),
+            "league_reading": {**accuracy(S.rating.values, S.war6.values), "chance": round(float(S.p.mean()), 4),
+                               "bands": top_bands(S.rating.values, S.war6.values, idx, p=S.p.values, reached=S.reached.values)},
+            "traded_reading": {**accuracy(S.rating_traded.values, S.war6.values), "chance": round(float(S.p_traded.mean()), 4),
+                               "bands": top_bands(S.rating_traded.values, S.war6.values, idx, p=S.p_traded.values,
+                                                  reached=S.reached.values)},
+            "one_trade_removed": one_trade,
         },
         "in_season": {"days_measured": [f"{m:02d}-{d:02d}" for m, d in IN_SEASON_DATES],
                       "at_the_deadline": {k: lift_report[k]["08-01"] for k in lift_report},
                       "on_1_june": {k: lift_report[k]["06-01"] for k in lift_report}},
         "pedigree": {
             "table": {"rows": int(len(prow)), "players": int(prow.key.nunique()), "mornings": list(PEDIGREE_TRAIN),
-                      "reached": round(float(prow.reached.mean()), 4), "war6": round(float(prow.war6.mean()), 4)},
-            "out_of_fold": {**accuracy(pp * pvv, prow.war6.values),
-                            "reach_auc": round(auc(pp, prow.reached.values), 4),
-                            "tenths": tenths(pp * pvv, prow.war6.values, pp, prow.reached.values)}},
+                      "reached": round(float(preached.mean()), 4), "war6": round(float(pwar6.mean()), 4)},
+            "out_of_fold": {**accuracy(pp * pvv, pwar6), "reach_auc": round(auc(pp, preached), 4),
+                            "tenths": tenths(pp * pvv, pwar6, pp, preached),
+                            "bands": top_bands(pp * pvv, pwar6, pkey, p=pp, reached=preached)}},
         "influence": moved,
         "unknown": "a player who could not be identified is given the average over every traded minor leaguer "
-                   f"({unknown['n']} of them): the old flat value, and the only number here that comes from traded players",
+                   f"({unknown['n']} of them): the old flat value",
     }
     return {"prospects": consts, "_prospects_report": report}
 
@@ -932,6 +1163,16 @@ def main() -> None:
     r = out["_prospects_report"]["out_of_fold"]
     print(f"  out of fold: rated {r['mean_rating']:.3f} against {r['mean_war6']:.3f} WAR; correlation {r['correlation']:.3f}; "
           f"the top-rated tenth held {100 * r['top_tenth_share_of_war6']:.0f}% of the value; reach AUC {r['reach_auc']:.3f}")
+    head = f"  {'band':<16}{'n':>7}{'rated':>8}{'delivered':>11}{'+/-':>7}{'apart':>7}{'apart (spread of the top tenth)':>34}"
+    t = out["_prospects_report"]["traded"]
+    for title, rows in (("every minor leaguer, out of fold", r["bands"]),
+                        ("traded minor leaguers, league-wide reading", t["league_reading"]["bands"]),
+                        ("traded minor leaguers, read as traded (the default)", t["traded_reading"]["bands"])):
+        print(f"  {title}\n{head}")
+        for b in rows:
+            name = f"top {100 * b['to']:g}%" if b["from"] == 0 else f"{100 * b['from']:g}-{100 * b['to']:g}%"
+            print(f"  {name:<16}{b['n']:>7,}{b['rating']:>8.2f}{b['war6']:>11.2f}{b['se']:>7.2f}{b['z']:>+7.1f}"
+                  + (f"{b['z_pooled']:>+34.1f}" if "z_pooled" in b else ""))
     print(f"wrote 'prospects' and '_prospects_report' to {fit.OUT}")
 
 

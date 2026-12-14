@@ -5,8 +5,7 @@ constants, and nothing else: it never imports the modules that know how careers 
 The constants are fitted by pipeline/fit_prospects.py on EVERY minor leaguer (not on the
 traded ones) and live in constants.json under "prospects".
 
-    rate(state, consts, neutral=frozenset()) -> ProspectValue      the league-wide rating
-    as_traded(value, consts) -> ProspectValue                      the same, read as a traded player's
+    rate(state, consts, neutral=frozenset(), traded=True) -> ProspectValue
 
 How a player is rated (the fitted numbers are written out in research/prospects.md)
 -----------------------------------------------------------------------------------
@@ -28,6 +27,23 @@ Each is a score added up from the record, one line per fact, so a reader can do 
 
 The chance uses a logistic curve, the value an exponential one, so every line multiplies:
 "a year younger than usual for the level is worth x 1.6" is a statement the report can make.
+
+Those two curves are RAW SCORES, and two more steps turn them into the rating:
+
+  the tables   Multiplying a dozen lines runs away at the top (the raw value of the best
+               records reaches 25 WAR and more; the men it was given to delivered 16). So each
+               raw score is read through a short fitted table, raw chance -> chance and raw
+               value -> value, measured on players the curves had never seen, straight lines
+               between the rows. The value table ENDS at what its best band really delivered:
+               nobody is rated above that (consts["prospects"]["calibration"]).
+  traded       The players the game asks about were all picked out by two clubs, which the
+               record cannot see. Measured on every such trade at once, the league-wide rating
+               is too spread out for them: the low-rated ones reach the majors far more often
+               than their records say, and the very best deliver no more than the best tenth
+               does. traded=True (the default: the game's minor leaguers are in trades) reads
+               the rating that way: two numbers for the chance, two and a cap for the value
+               (consts["prospects"]["traded"]). traded=False is the league-wide rating: use it
+               for a Rule 5 pick, and for anyone who is not in a trade.
 
 Three cases beside the main one:
 
@@ -134,6 +150,8 @@ class ProspectValue:
     by_year: tuple            # war6 spread over the decision season and the eleven after it (adds up to war6)
     model: str                # "stats" | "pedigree"
     comps: dict               # the plain facts an explanation needs (see rate())
+    typical_war6: float = 0.0  # the same rating for the usual player of his kind (his role and level; pedigree
+    #                            model: the usual professional): what he would be worth with nothing special about him
 
 
 # ================================================================== from a record to model inputs
@@ -330,6 +348,29 @@ def predict(t: dict, model: dict) -> tuple:
     return _logistic(score(t, model["reach"])), _exp(score(t, model["value"])), _exp(score(t, model["years"]))
 
 
+def calibrate(p, value, cal: dict) -> tuple:
+    """The two raw scores read through the fitted tables (one of consts["prospects"]["calibration"]):
+    raw chance -> chance and raw value -> value, straight lines between the rows. The chance table
+    runs from 0 to 1. The value table starts at 0 and STOPS at its last row: a raw value beyond
+    it is read as that row, which is what the best band of players really delivered (the cap)."""
+    ch, va = cal["chance"], cal["value"]
+    return (np.interp(np.asarray(p, dtype=float), ch["raw"], ch["chance"]),
+            np.interp(np.asarray(value, dtype=float), va["raw"], va["value"]))
+
+
+def read_traded(p, value, t: dict) -> tuple:
+    """A league-wide (chance, value) read as a TRADED minor leaguer's, with the numbers of one
+    model in consts["prospects"]["traded"]:
+        chance   score' = a + b x score          (score = log of the odds; b below 1 pulls
+                                                  the chances together)
+        value    log value' = c + d x log value, and never more than `cap` (what the best tenth
+                                                  of traded players who arrived delivered)"""
+    p = np.clip(np.asarray(p, dtype=float), 1e-9, 1.0 - 1e-9)
+    value = np.maximum(np.asarray(value, dtype=float), 1e-9)
+    return (_logistic(t["reach"][0] + t["reach"][1] * np.log(p / (1.0 - p))),
+            np.minimum(_exp(t["value"][0] + t["value"][1] * np.log(value)), t["cap"]))
+
+
 def lift_in_season(p, value, years, level, table: dict, day_of_year: float, to_date: bool) -> tuple:
     """An end-of-season rating turned into an in-season one (see the module notes).
 
@@ -377,71 +418,114 @@ def band(war6: float, table: dict) -> dict:
 
 
 # ================================================================== the rating
+NOT_PLAYED = "has not played yet"
+PEDIGREE_WHY = {
+    NOT_PLAYED: "he has not played a professional game yet",
+    "first season under way": "his first professional season is under way and its games are not on record",
+}
+
+
+def as_rated(state: prospects.ProspectState) -> tuple:
+    """(the record the rating reads, True when this season to date is part of it).
+
+    A stats-era record that shows this season's games is folded the way prospects.fold_current()
+    says, with one exception the data layer asks for: when the to-date line is marked partial
+    (he also has games before the day for another club, so the line is only part of his
+    season) it is left out and he is rated on his record through last season."""
+    if state.era != "stats" or getattr(state, "todate_partial", False):
+        return state, False
+    folded = prospects.fold_current(state)
+    return folded, folded is not state
+
+
 def _one(f: dict) -> dict:
     return {k: np.array([v], dtype=float) for k, v in f.items()}
 
 
-def _movers(t: dict, model: dict, usual: dict, groups: dict, lift=None) -> list:
+def _as_usual(t: dict, names, usual: dict) -> dict:
+    alt = dict(t)
+    for n in names:
+        alt[n] = np.array([usual.get(n, 0.0)])
+    return alt
+
+
+def _movers(t: dict, finish, usual: dict, groups: dict, known) -> list:
     """How far each group of facts moves his rating from the usual player's (at his level):
     the rating as it is, over the rating with that group set to the usual values."""
     def war(tt):
-        p, v, _ = predict(tt, model)
+        p, v, _ = finish(tt)
         return float(p[0] * v[0])
     base = war(t)
     out = []
     for label, names in groups.items():
-        names = [n for n in names if n in t and n in model["reach"]]
+        names = [n for n in names if n in t and n in known]
         if not names:
             continue
-        alt = dict(t)
-        for n in names:
-            alt[n] = np.array([usual.get(n, 0.0)])
-        ref = war(alt)
+        ref = war(_as_usual(t, names, usual))
         times = base / ref if ref > 0 else 1.0
         out.append({"factor": label, "times": round(times, 2), "direction": "up" if times >= 1 else "down"})
     out.sort(key=lambda m: -abs(math.log(max(m["times"], 1e-6))))
     return out
 
 
-def _result(p, value, years, model, comps, spread_table, neutral) -> ProspectValue:
+def _result(p, value, years, model, comps, spread_table, neutral, typical=None) -> ProspectValue:
     p, value, years = float(min(max(p, 0.0), 1.0)), float(max(value, 0.0)), float(max(years, 0.0))
     if "risk" in neutral:
         p = 1.0
     war6 = p * value
+    if typical is None:                       # nothing to compare him with: he is his own usual player
+        usual = war6
+    else:
+        tp, tv = float(min(max(typical[0], 0.0), 1.0)), float(max(typical[1], 0.0))
+        usual = (1.0 if "risk" in neutral else tp) * tv
+        comps["typical"].update(war6=usual, p_reach=1.0 if "risk" in neutral else tp, war6_if_reached=tv)
     return ProspectValue(war6=war6, p_reach=p, war6_if_reached=value, years_to=years,
-                         by_year=spread(war6, years, spread_table), model=model, comps=comps)
+                         by_year=spread(war6, years, spread_table), model=model, comps=comps, typical_war6=usual)
 
 
-def rate(state: prospects.ProspectState, consts: dict, neutral: frozenset = frozenset()) -> ProspectValue:
+def rate(state: prospects.ProspectState, consts: dict, neutral: frozenset = frozenset(),
+         traded: bool = True) -> ProspectValue:
     """What this minor leaguer was worth on the morning of state.date, from his record alone.
 
     consts    the whole constants dict (fit.load()); this reads consts["prospects"]
     neutral   any of "age" (as if he were the usual age for his level; pedigree model: for his
               experience) and "risk" (as if he were certain to arrive)
+    traded    True (default): he is a minor leaguer in a trade, and the rating is read the way
+              traded players have turned out (see the module notes). False: the league-wide
+              rating, for a Rule 5 pick or anyone not in a trade.
+
+    typical_war6 is the same rating for the usual player of his kind: every line of the model
+    at its usual value for his role and level (pedigree model: for a professional), the same
+    day of the year, the same reading, the same switches. It is what the grade can put in his
+    place to ask "what if there were nothing special about this prospect".
 
     comps holds the plain facts for an explanation:
       rule         "stats" | "pedigree" | "unknown" (the average traded minor leaguer)
       basis        which rule rated him, in words
-      level        his level last season (stats model)
-      like_him     of the league's players rated like him: n, the range of ratings, and the
+      reading      "traded" | "league"
+      level, role  his level last season and hitter / pitcher (stats model)
+      like_him     of the players rated like him (traded minor leaguers for the traded reading,
+                   every minor leaguer for the league one): n, the range of ratings, and the
                    shares who reached the majors, became regulars (>= 6 WAR over the first six
                    seasons) and became stars (>= 15)
       movers       the groups of facts that move his rating furthest from the usual player's at
                    his level, largest first: factor, times (x 1.8 = up, x 0.6 = down), direction
+      typical      the usual player of his kind: what, war6, p_reach, war6_if_reached
       in_season    True when the decision fell during a season (the in-season move was applied)
     """
     c = consts["prospects"]
     shape = c["shape"]
     neutral = frozenset(neutral)
+    reading = "traded" if traded else "league"
     if not state.resolved:
         u = c["unknown"]
-        comps = {"rule": "unknown", "basis": "not identified: the average traded minor leaguer", "like_him": None,
-                 "movers": [], "in_season": False}
+        comps = {"rule": "unknown", "basis": "not identified: the average traded minor leaguer", "reading": "traded",
+                 "like_him": None, "movers": [], "typical": None, "in_season": False}
         return _result(u["p_reach"], u["war6_if_reached"], u["years_to"], "pedigree", comps, c["spread"]["morning"],
                        neutral)
 
-    folded = prospects.fold_current(state) if state.era == "stats" else state
-    is_folded = folded is not state
+    folded, is_folded = as_rated(state)
+    kind = getattr(state, "record_kind", "")
     pace = None
     if is_folded:
         top = folded.lines[0].top_level
@@ -449,71 +533,61 @@ def rate(state: prospects.ProspectState, consts: dict, neutral: frozenset = froz
     x = inputs(_one(prospects.features(folded)), shape, pace)
     if state.in_season and not is_folded and not np.isnan(x["pro"][0]):
         x["pro"] = x["pro"] - 1.0          # the season in progress is not yet a season behind him
+    if kind == NOT_PLAYED and not x["pro"][0] >= 1.0:
+        x["pro"] = np.ones(1)              # a complete record: his first professional season is still ahead
 
     if state.era == "stats" and x["has_line"][0] and not np.isnan(x["is_pitcher"][0]):
-        role = "pitcher" if x["is_pitcher"][0] > 0 else "hitter"
-        model = c["stats"][role]
+        rule, role = "stats", "pitcher" if x["is_pitcher"][0] > 0 else "hitter"
+        model, cal = c["stats"][role], c["calibration"]["stats"]
         t = terms(x, role, shape)
-        if "age" in neutral:
-            t["age"] = np.zeros(1)
-        p, value, years = predict(t, model)
         key = LEVEL_KEY[int(x["level"][0])]
-        table = c["spread"]["morning"]
-        if state.in_season:
-            p, value, years = lift_in_season(p, value, years, x["level"], c["in_season"],
-                                             float(state.date.dayofyear), is_folded)
-            if is_folded:
-                table = c["spread"]["in_season"]
-        like = band(float(p[0] * value[0]), c["comps"]["stats"])
+        usual, groups = c["usual"][role].get(key, {}), GROUPS
+        lines = [n for n in model["reach"] if not n.startswith("level:")]
+        in_season, day = bool(state.in_season), float(state.date.dayofyear)
+        table = c["spread"]["in_season"] if in_season and is_folded else c["spread"]["morning"]
         basis = "his minor-league record"
         if is_folded:
             basis += ", this season to date included"
-        elif state.in_season:
+        elif in_season:
             basis += " through last season (no dated games of this season on record)"
-        comps = {"rule": "stats", "basis": basis, "level": LEVEL_LABEL[key], "role": role, "like_him": like,
-                 "movers": _movers(t, model, c["usual"][role].get(key, {}), GROUPS)[:3],
-                 "in_season": bool(state.in_season)}
-        return _result(p[0], value[0], years[0], "stats", comps, table, neutral)
-
-    model = c["pedigree"]
-    t = pedigree_terms(x, shape)
+        what = f"the usual {role} at {LEVEL_LABEL[key]}"
+    else:
+        rule, role, key = "pedigree", None, None
+        model, cal = c["pedigree"], c["calibration"]["pedigree"]
+        t = pedigree_terms(x, shape)
+        usual, groups = c["usual"]["pedigree"], PEDIGREE_GROUPS
+        lines = [n for n in model["reach"] if n != "const"]
+        in_season, day, table = False, 0.0, c["spread"]["morning"]
+        why = "before minor-league season lines exist" if state.era != "stats" else PEDIGREE_WHY.get(
+            kind, "no season line in the last three seasons")
+        basis = f"age, experience and draft slot only ({why})"
+        what = "the usual professional without a big-league game"
     if "age" in neutral:
-        usual = shape["pedigree_typical_age"][str(int(t["pro_seasons"][0] + shape["pro_ref"]))]
-        knot = shape["pedigree_age_knot"]
-        t["age_young"], t["age_old"] = np.array([min(usual, knot) - knot]), np.array([max(usual, knot) - knot])
-    p, value, years = predict(t, model)
-    like = band(float(p[0] * value[0]), c["comps"]["pedigree"])
-    why = "before minor-league season lines exist" if state.era != "stats" else "no season line in the last three seasons"
-    comps = {"rule": "pedigree", "basis": f"age, experience and draft slot only ({why})", "like_him": like,
-             "movers": _movers(t, model, c["usual"]["pedigree"], PEDIGREE_GROUPS)[:3], "in_season": False}
-    return _result(p[0], value[0], years[0], "pedigree", comps, c["spread"]["morning"], neutral)
+        if rule == "stats":
+            t["age"] = np.zeros(1)
+        else:
+            ua = shape["pedigree_typical_age"][str(int(t["pro_seasons"][0] + shape["pro_ref"]))]
+            knot = shape["pedigree_age_knot"]
+            t["age_young"], t["age_old"] = np.array([min(ua, knot) - knot]), np.array([max(ua, knot) - knot])
 
+    def finish(tt: dict) -> tuple:
+        """Lines of the model -> (chance, value if he arrives, seasons until he does): the raw
+        scores, the tables, the in-season move, the traded reading."""
+        p, value, years = predict(tt, model)
+        p, value = calibrate(p, value, cal)
+        if in_season:
+            p, value, years = lift_in_season(p, value, years, x["level"], c["in_season"], day, is_folded)
+            value = np.minimum(value, cal["value"]["cap"])
+        if traded:
+            p, value = read_traded(p, value, c["traded"][rule])
+        return p, value, years
 
-def as_traded(value: ProspectValue, consts: dict) -> ProspectValue:
-    """The same rating read as a TRADED player's. Optional, and separate from rate() on purpose.
-
-    rate() says what a minor leaguer with this record was worth, league-wide. The players the
-    game asks about were all picked out by a club, and measured on every such trade the
-    league-wide rating is right on average but too spread out: the low-rated ones reach the
-    majors far more often than their records say, the top-rated ones do somewhat worse. This
-    applies the two fitted numbers for the chance and the two for the value
-    (consts["prospects"]["traded"], fitted on all trades at once from out-of-fold ratings;
-    research/prospects.md has the evidence and says who should decide whether to use it).
-
-    An unidentified player is returned unchanged (he is already the average traded player),
-    and so is a chance of exactly 1 (neutral "risk")."""
-    if value.comps.get("rule") not in ("stats", "pedigree"):
-        return value
-    t = consts["prospects"]["traded"][value.comps["rule"]]
-    p = value.p_reach
-    if 0.0 < p < 1.0:
-        p = float(_logistic(t["reach"][0] + t["reach"][1] * math.log(p / (1.0 - p))))
-    worth = value.war6_if_reached
-    if worth > 0.0:
-        worth = float(_exp(t["value"][0] + t["value"][1] * math.log(worth)))
-    war6 = p * worth
-    scale = war6 / value.war6 if value.war6 > 0 else 0.0
-    comps = dict(value.comps)
-    comps["read_as_traded"] = True
-    return ProspectValue(war6=war6, p_reach=p, war6_if_reached=worth, years_to=value.years_to,
-                         by_year=tuple(v * scale for v in value.by_year), model=value.model, comps=comps)
+    p, value, years = finish(t)
+    tp, tv, _ = finish(_as_usual(t, lines, usual))
+    like = c["comps"]["traded"][rule] if traded else c["comps"][rule]
+    comps = {"rule": rule, "basis": basis, "reading": reading, "like_him": band(float(p[0] * value[0]), like),
+             "movers": _movers(t, finish, usual, groups, set(lines))[:3],
+             "typical": {"what": what}, "in_season": in_season}
+    if rule == "stats":
+        comps.update(level=LEVEL_LABEL[key], role=role)
+    return _result(p[0], value[0], years[0], rule, comps, table, neutral, (tp[0], tv[0]))

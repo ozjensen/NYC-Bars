@@ -229,7 +229,32 @@ const FIXED = {
 }
 
 phase('Study')
-const built = await agent(STUDY, { label: 'study:prospect-rating', phase: 'Study', schema: BUILT })
+const RESUME = `
+
+AN EARLIER RUN OF THIS SAME JOB WAS CUT OFF NEAR ITS END. DO NOT START OVER.
+These files already exist and are close to complete: pipeline/prospect_value.py (519 lines),
+pipeline/fit_prospects.py (939), research/prospects.py (1,289), research/prospects.md (822, written minutes before
+the cut-off), tests/test_prospect_value.py (265), and the key "prospects" in pipeline/constants.json. Your job is
+to FINISH: read them, check them against this brief, fix what is wrong, and return the report.
+Work budget: about 70 tool calls. Keep a progress note at ${SCRATCH}/prospect_model/PROGRESS.md (one line per
+finished item) so a successor can pick up if you are cut off; if it exists, read it first.
+
+Do these in order:
+ 1. Read ${SCRATCH}/prospects/DATA_LAYER_CHANGES.md (it exists now) and apply every binding warning in it: no
+    to-date flags as features, no position unless position_source is "fielding", rates and indexes with playing
+    time as a weight, season_age, outcomes from the WAR files, a sensible value for a man who has not played yet.
+ 2. THE TOP OF THE SCALE OVERSHOOTS. The draft's own table says the twenty highest-rated traded prospects with six
+    complete seasons averaged 4.1 WAR against an average rating of 9.6, and it rates single men at 17 WAR over six
+    seasons. Check calibration OUT OF SAMPLE by rating band, top bands especially (top 1%, top 5%, top 10% of all
+    minor leaguers and of traded ones), and repair it (shrink, cap or change the shape) until predicted and actual
+    agree within the noise in every band. A rating is an expected value: the best prospect in the record cannot
+    sensibly be worth much more than the best band actually delivered.
+ 3. Check that rate() is fast (thousands of calls in seconds), deterministic, and returns everything the brief
+    asks for, including by_year and what a typical prospect of that kind is worth (the neutral value).
+ 4. Run the tests, regenerate research/prospects.md once, and return the report.
+`
+
+const built = await agent(STUDY + RESUME, { label: 'study:prospect-rating', phase: 'Study', schema: BUILT })
 if (!built) return { error: 'the study returned nothing' }
 
 phase('Verify')

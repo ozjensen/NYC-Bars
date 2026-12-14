@@ -192,6 +192,35 @@ G. WHICH MOVES ARE FIT TO BE QUESTIONS (pipeline/pool.py)
          2009, 2013). Take the end as the last date on which at least a quarter of the clubs played, confirm it
          changes only those seasons, and report the effect on grades (expected: under 0.03 wins).
    * Print, for trades: how many qualified before and after, and why the rest are out (counts by reason).
+   * ADDED AFTER THE INDEPENDENT REVIEWS OF THE TWO LAYERS (14 December). These are decided:
+       - A STRIKE THAT HAD NOT HAPPENED YET. seasons.season_bounds() takes a season's end and its games per club
+         from the whole game log, so on a July 1994 morning the code "knows" the season ends on 11 August, and
+         projection.py scales a mover's line to date by 162/114. The same holds in 1981 before play resumed. This
+         reaches the games-left line, the odds, the projection and the depth chart. Decision: in-season decisions
+         of a season cut short by a stoppage that had not yet happened are NOT questions. Find the seasons from the
+         game logs themselves (a season whose clubs played far fewer games than that year's schedule called for,
+         and the dates of the gap), print the evidence, and keep out: every in-season 1994 decision, and every
+         in-season 1981 decision dated before play resumed. 1972 and 1995 began late with the shorter schedule
+         already known, and 2020's 60 games were known from its first day: those stay (say so, with the dates
+         from the logs).
+       - A trade is out if any minor leaguer in it has Identity.direction_suspect (he played for the club he
+         "left" only in the season after: the file has the direction wrong).
+       - A minor leaguer's "this season to date" line exists only from 2005 on (dated game logs). Before 2005 an
+         in-season record has completed seasons only; that is a complete record (the card says this season's
+         games are not on dated record) and the trade still qualifies.
+       - "Has not played yet" is a complete record.
+       - SAME-DAY MOVES: when a club made another dated move the same day (22.9% of trade sides), its chart that
+         morning does not include it. If roster.marginal() accepts also=[...], pass the club's other moves of
+         that day that the file orders earlier; otherwise leave it and report how many pool trades are affected.
+       - IN SEASON the depth chart cannot see injuries or this season's play by men who did not move (the Mets
+         had a hurt catcher when they traded for Piazza; the chart calls catcher a strength). The roster layer
+         therefore scales in-season fit by roster.in_season_share and marks in-season flags soft. Use what the
+         layer returns; do not add a second discount.
+       - When you quote the chart in any stored text or number, use the by-unit figures the layer provides; the
+         blended total can sit outside the range between the old number and the chart number.
+       - A minor leaguer enters marginal() as Piece(proj=[...]) built from his rating's by_year, with his role
+         and (only where the dated record gives one) his position; a hitter with no dated position is a bench
+         piece for the chart, never a named first-string man.
 
 H. REPORTS (regenerate; these are how the owner judges the logic)
    * reports/grade_v2.md (new, plain English, the main deliverable for the owner). In this order:

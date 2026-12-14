@@ -295,16 +295,72 @@ const RESUME = `
 IMPORTANT: YOU ARE PICKING UP AN INTERRUPTED JOB
 An earlier worker on this exact brief was cut off part-way by a usage limit and returned nothing. What it had written is still on disk: pipeline/prospects.py (about 1,660 lines) and edits to pipeline/fetch_prospects.py, plus any scratch scripts and outputs under ${SCRATCH}/prospects/ . Nobody has reviewed that work. Start by reading it critically against this brief: keep what is right, fix what is wrong, and finish everything that is missing (report, tests, constants, anything not yet written). Do not throw it away and start again unless you find it is built on a wrong idea, and say so if you do. Work in an order that leaves the repo importable at every step, and write files as you go, so that a second interruption loses little.
 `
+const FOCUS = `
+BUDGET AND FOCUS (from the lead; this overrides the length of the checklist below)
+Usage is limited, so spend it where an independent eye adds most. The builder's own suite (51 tests, 40 seconds)
+and its full time-machine pass (2,968 records, all identical, with three planted leaks caught) are on record: rerun
+the suite once, but do NOT repeat a full pass. Put your effort, in this order, into:
+  1. Your OWN small time machine: 40 records on 20 dates you choose, built without the builder's helper functions.
+  2. Twenty records checked by hand against the raw downloaded files (identity, age, draft, every stat line and index).
+  3. Outcome-blindness: recompute the share with a full record for those who reached the majors against those who
+     never did, by five-year period, from the cut-off on; and look for any FIELD whose presence or wording differs
+     between the two groups (the builder found one: the exact position label).
+  4. Hazards for the people who will use this next (the rating and the grade): what could they call wrongly?
+Aim to finish in about fifty tool calls. A short, exact report beats a long one.
+`
 const built = await agent(BUILD + RESUME, { label: 'build:prospects-data', phase: 'Build', schema: BUILT })
 if (!built) return { error: 'the builder returned nothing' }
 
 phase('Verify')
-const review = await agent(VERIFY(built), { label: 'verify:prospects-data', phase: 'Verify', schema: REVIEW })
+const review = await agent(FOCUS + VERIFY(built), { label: 'verify:prospects-data', phase: 'Verify', schema: REVIEW })
 if (!review) return { built, review: null, note: 'the verifier returned nothing: the build is UNVERIFIED' }
 
 const needsFix = review.defects.some(d => d.severity !== 'minor') || review.verdict !== 'pass'
 if (!needsFix && review.defects.length === 0) return { built, review, fixed: null }
 
+const DECISIONS = `
+DECISIONS ALREADY TAKEN BY THE PROJECT LEAD (follow them; they exist to keep this stage short and bounded)
+Work budget: about 80 tool calls. After each finished item append one line to ${SCRATCH}/prospects/fix/PROGRESS.md
+(what changed, which test covers it), so that a successor can pick up if you are cut off. If that file already has
+entries when you start, an earlier fixer was cut off: read it and the current code, and continue; do not redo.
+
+ANOTHER AGENT IS IMPORTING pipeline/prospects.py WHILE YOU WORK (it fits the rating on league_state()). Therefore:
+keep the module importable at every save; keep every public name and signature; do NOT bump CACHE_VERSION and do NOT
+rewrite the existing cached tables under data/derived/prospects/ (put new tables, such as game logs, in new cache
+files). The other agent has been told what you are changing: ${SCRATCH}/prospects/DATA_LAYER_CHANGES.md . Read it,
+and when you finish, append a section "DONE" to it listing exactly what changed in behaviour.
+
+ 1. The "this season to date" line (blocker).
+    - From 2005 on: build it from dated game logs of the same service (the reviewer's script
+      ${SCRATCH}/prospects/verify/gamelog_check.py shows the request). Count only games dated BEFORE the decision
+      day, with the leaving organisation's clubs. Fetch politely (generic User-Agent, a pause between requests,
+      cache every response under data/raw/mlbam/gamelogs/, list them in the manifest) for every in-season record
+      from 2005 on. Where a man has no game log, there is no to-date line and the note says so.
+    - Before 2005 there is no dated source: NO to-date line is shown or used. Keep the old whole-season reading
+      behind one module switch, UNDATED_TODATE = False, so the owner can turn it on later; with the switch on, the
+      calendar test (games no more than the calendar allows) must still apply.
+    - With dated logs the trade-back guard is no longer needed: remove todate_ok and the reading of later trade
+      rows. Keep the attribute names on ProspectState if removing them would break importers, but they must no
+      longer depend on anything after the date; say which you kept.
+    - Extend the time machine: a planted game dated after the decision day must not change any record.
+    - Correct the sentence in the report and the module notes that said these lines "were necessarily compiled
+      before he left".
+ 2. Position from the person file (major). First test the reviewer's idea: do the per-league season rows carry a
+    position that is that season's position (compare with games by position where both exist, 2005 on)? If it
+    agrees well and is equally present for men who made it and men who did not, use it as a dated source and name
+    it in position_source. Otherwise a hitter's position exists only from dated games by position; everything
+    else is "no position" (role "hitter" only). The person-file label is never shown and never returned. Rerun the
+    outcome-blindness table for position and report it.
+ 3. "Has not played yet" (records from November 2019 on, and any other man with no game before the date) is a
+    complete record with its own fixed wording, not a thin one. Report completeness by five-year period.
+ 4. Add Identity.direction_suspect = True when the man played for the club he "left" only in the season after the
+    move (the Nate Hyatt case), so the pool stage can drop those moves. Do not reverse anything yourself.
+ 5. Ages are shown in whole years; a 1 January birth date is treated as year-only (age_source says so).
+ 6. Never print or return an index without its playing time; describe() states which way each index points.
+ 7. Finish with: pytest tests/test_prospects.py ; python -m pipeline.prospects (regenerates the report). Rerun only
+    the reviewer's failing cases, not its whole script set.
+`
+
 phase('Fix')
-const fixed = await agent(FIX(built, review), { label: 'fix:prospects-data', phase: 'Fix', schema: FIXED })
+const fixed = await agent(DECISIONS + FIX(built, review), { label: 'fix:prospects-data', phase: 'Fix', schema: FIXED })
 return { built, review, fixed }

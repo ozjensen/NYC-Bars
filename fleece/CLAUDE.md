@@ -241,16 +241,48 @@ Decisions:
   | Stage | State |
   |---|---|
   | Standings and playoff odds | Built, reviewed, fixed. Done. |
-  | Prospect records (`pipeline/prospects.py`) | Built. **Independent review not yet done.** |
-  | Club depth charts (`pipeline/roster.py`) | Built. **Independent review not yet done.** |
-  | Prospect rating (`pipeline/prospect_value.py`) | Not built. Brief ready. |
-  | New grade (`pipeline/grade.py`) | Not built. Brief ready; needs the two above. |
+  | Prospect records (`pipeline/prospects.py`) | Built, reviewed ("pass with fixes"). **Fixes in progress.** |
+  | Club depth charts (`pipeline/roster.py`) | Built, reviewed ("pass with fixes"). **Fixes in progress.** |
+  | Prospect rating (`pipeline/prospect_value.py`) | Draft nearly complete (cut off). Being finished, then reviewed. |
+  | New grade (`pipeline/grade.py`) | Not built. Brief ready; needs the three above. |
   | New reasons, write-up, cards, screens; days rebuilt | Not built. Brief ready. |
   | Two visual directions, redone on the new screens | Held until the screens exist. |
 
-  The usage limit has cut work off three times; a stage cut off mid-build is partly redone.
-  To pick up: run the reviews of the two built stages, then the rating, then the grade, then
-  the words and screens, in that order (the rating can run beside the reviews).
+  The usage limit has cut work off four times; a stage cut off mid-build is partly redone.
+  Each fix job keeps a `PROGRESS.md` in the scratch folder so a successor can pick up.
+  To pick up: finish the three fix/finish jobs (scripts in `research/briefs/`, each carries
+  the lead's decisions), then the grade, then the words and screens.
+
+  **What the two reviews found, and what was decided (14 December):**
+  - *A strike that had not happened yet.* `seasons.season_bounds()` reads a season's end from
+    the whole game log, so in-season 1994 (and 1981 before play resumed) the code knows the
+    season will be cut short. Decision: those in-season decisions are not questions (pool rule,
+    found from the game logs). `seasons.py` is left alone.
+  - *A minor leaguer's "this season to date" line* was a whole-season total with the old club,
+    which in a few cases holds games after the trade date (proven for 2 of 729 from dated game
+    logs; at least 5 of 532 before 2006). Decision: from 2005 on the line is built from dated
+    game logs, games before the day only; before 2005 there is no to-date line (switch
+    `UNDATED_TODATE = False` in `prospects.py`; the owner may turn it on and accept about a 1%
+    risk).
+  - *A hitter's position from the MLB person file* reflects his later career and differs by
+    outcome. Decision: position only from a dated source; otherwise just "hitter".
+  - *Depth-chart flags* were sometimes artefacts (a weakness where the real regular had been
+    dealt to another slot; retired or idle men holding places in season; this-season debutants
+    read from season totals). Decision: men stay at last season's position unless a move gains
+    a set margin; a weakness means the club's best man for the spot is weak; a floor of real
+    playing time last season to hold a place; in-season debutants hold no slot; in-season flags
+    are soft; a name is printed only if the man is in the move, was acquired on a dated move or
+    played real time last season.
+  - *Size of roster fit.* Real in sign for hitters; size between a quarter and all of the
+    chart's cost. Decision: lineup squeeze about 0.65 (counting the displaced man wherever he
+    went on to play), pitchers counted the old way because the test cannot see them (not "no
+    cost"), and in-season fit scaled by `roster.in_season_share` (a judgment call, default 0.5),
+    because the chart cannot see injuries or this season's play.
+  - Roster fit seldom moves a verdict (above half a win on about one trade side in ten; the
+    sign of a deal flips on under 1%). Need therefore shows mainly on the screen (the club
+    strip, who steps in) and enters the number at its measured size.
+  - The rating draft overshoots at the top (its twenty highest averaged 4.1 WAR against a
+    rating of 9.6): being recalibrated by band before review.
 - Two visual directions exist as theme stylesheets (`site/css/theme-cardboard.css`,
   `theme-nightgame.css`, chosen with `#cardboard` / `#nightgame` or `?theme=`); the owner has
   not yet seen them side by side.

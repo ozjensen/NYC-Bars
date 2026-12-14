@@ -250,14 +250,76 @@ const RESUME = `
 IMPORTANT: YOU ARE PICKING UP AN INTERRUPTED JOB
 An earlier worker on this exact brief was cut off part-way by a usage limit and returned nothing. What it had written is still on disk: pipeline/roster.py (about 940 lines) and pipeline/roster_fit.py, plus any scratch scripts and outputs under ${SCRATCH}/roster/ . Nobody has reviewed that work. Start by reading it critically against this brief: keep what is right, fix what is wrong, and finish everything that is missing (report, tests, constants, anything not yet written). Do not throw it away and start again unless you find it is built on a wrong idea, and say so if you do. Work in an order that leaves the repo importable at every step, and write files as you go, so that a second interruption loses little.
 `
+const FOCUS = `
+BUDGET AND FOCUS (from the lead; this overrides the length of the checklist below)
+Usage is limited, so spend it where an independent eye adds most. The builder's suite (44 tests) and its time
+machine (162 charts and 66 trade sides rebuilt with the future destroyed, a planted leak caught) are on record:
+rerun the suite once, but do NOT redo the whole study. Put your effort, in this order, into:
+  1. Your OWN time machine on 30 club-dates and 20 real trades, written without the builder's test helpers.
+  2. Membership by hand: 12 club-dates across eras checked against the raw transaction file and season tables.
+  3. The headline finding (a hitter added where a good man already plays loses value almost one for one; nothing for
+     pitchers): rebuild the acquisition test yourself from marginal() and the season tables on a fresh split. Does
+     the hitter effect survive? Is the "pitchers: none" rule an artefact of how the test was built?
+  4. Ten trades read as a baseball person: does the chart's story of who displaces whom make sense on the day?
+  5. Hazards for the grade, which will call marginal() on thousands of trades: speed, shared cached objects, mixed
+     hitter-and-pitcher packages, in-season pieces.
+Aim to finish in about fifty tool calls. A short, exact report beats a long one.
+`
 const built = await agent(BUILD + RESUME, { label: 'build:depth-chart', phase: 'Build', schema: BUILT })
 if (!built) return { error: 'the builder returned nothing' }
 
 phase('Verify')
-const review = await agent(VERIFY(built), { label: 'verify:depth-chart', phase: 'Verify', schema: REVIEW })
+const review = await agent(FOCUS + VERIFY(built), { label: 'verify:depth-chart', phase: 'Verify', schema: REVIEW })
 if (!review) return { built, review: null, note: 'the verifier returned nothing: the build is UNVERIFIED' }
 if (review.verdict === 'pass' && review.defects.length === 0) return { built, review, fixed: null }
 
+const DECISIONS = `
+DECISIONS ALREADY TAKEN BY THE PROJECT LEAD (follow them; they exist to keep this stage short and bounded)
+Work budget: about 70 tool calls. After each finished item append one line to ${SCRATCH}/roster/fix/PROGRESS.md
+(what changed, which test covers it), so that a successor can pick up if you are cut off. If that file already
+exists when you start, an earlier fixer was cut off: read it and the current code, and continue; do not redo.
+
+ 1. Strike calendar (blocker). NOT yours to fix in seasons.py or projection.py. The pool stage will keep in-season
+    1981 (before the strike ended) and in-season 1994 decisions out of the game. Your part: say so in the module
+    docstring and in research/roster.md, and make sure the study's fitted constants do not depend on in-season 1981
+    or 1994 charts (they are fitted on Opening Day charts, so say that).
+ 2. This-season debutants (major). In an IN-SEASON chart a man with no big-league game before the season in progress
+    holds no slot and adds nothing: he is listed as a member, flagged "debuted this season", never first string,
+    never named as displaced or next up. No season-total row of the season in progress may be read for anyone except
+    a mover's own finished stint. Fix the docstring. Extend your time machine to wreck those rows and show 0 changes.
+ 3. Flags and names (major). (a) A man stays at the position he played most last season unless moving him gains
+    more than a set margin (fit or choose the margin; state it). (b) A position is called a WEAKNESS only if the
+    best man the club has for it, wherever the deal put him, is weak; a STRENGTH only if the man holding it played
+    it as a main position or for real time last season. (c) The off-position cost may depend on the pair of
+    positions if the data support it cheaply; otherwise keep 0.85 and forbid moves up the defensive spectrum that
+    the man has not played. Make the reviewer's cases tests: Cubs 1 July 1969 (LF with Billy Williams), Blue Jays
+    27 Aug 1992 (1B with Olerud), Braves 18 July 1993 (1B, McGriff must not "displace Justice at 1B" and 1B must not
+    be a strength beforehand).
+ 4. Idle and retired men (major). A man holds a regular place only if he played real time for a big-league club last
+    season (set the floor from the data); stricter for men of 40 and over. In season, flags carry a field
+    soft=True so that the screen can show them quietly. Add to every name the chart can print a field
+    "printable": true only if the man is in the move, or was acquired on a dated move, or played real time last
+    season. Tests from the reviewer's cases: Mets 1 July 1974 (Mays), Houston 31 July 1998 (Sid Fernandez).
+    The Hundley / Piazza case (an injured regular) cannot be seen in this data: say so plainly in the report.
+ 5. Size of the effect (major). Use the accounting that counts both men wherever they played (the incumbent who is
+    moved on is not lost wins). Set the lineup squeeze to that estimate rounded (the reviewer found about 0.65),
+    and report the honest range (about a quarter to all of the chart's cost). For pitchers write "cannot be tested
+    with this design, so pitchers are counted the old way", never "no cost". Keep rotation and bullpen at 0.
+    OPTIONAL, only if it takes under 15 tool calls: test the squeeze IN SEASON on the newcomer's own line with his
+    new club (the stint rows give it without any leak): does predicted crowding lower what he delivers for the rest
+    of that season? Report whatever comes out. Add a single constant roster.in_season_share (default 0.5 unless
+    that test supports another value) that scales the fit for in-season moves, and say it is a judgment call.
+ 6. Bare ids (major). In season, a bare player id for a mover raises a clear error unless both clubs are given;
+    moving=False must be explicit for a man who did not move. Add tests.
+ 7. Minor ones: an unknown club code raises; clubs with no members are left out of league ranks; marginal() accepts
+    also=[...] (the club's other moves of the same day, applied first) and otherwise documents the limit. Do the
+    first two; do the third only if it is cheap.
+ 8. Add to Marginal a by-unit breakdown that a write-up can quote safely (the old number, the chart number and the
+    blend for each unit), because the blended total can sit outside the range of the other two.
+ 9. Rerun the study ONCE at the end (python research/roster.py --save), then python -m pipeline.roster_fit, then
+    pytest tests/test_roster.py. Do not rerun the reviewer's whole script set: rerun only the cases named above.
+`
+
 phase('Fix')
-const fixed = await agent(FIX(built, review), { label: 'fix:depth-chart', phase: 'Fix', schema: FIXED })
+const fixed = await agent(DECISIONS + FIX(built, review), { label: 'fix:depth-chart', phase: 'Fix', schema: FIXED })
 return { built, review, fixed }

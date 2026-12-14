@@ -1,7 +1,7 @@
 """TOPIC "roster": the club depth chart (pipeline/roster.py) and the evidence behind it.
 
 Run from the project root:
-    python research/roster.py           rebuilds every number and rewrites research/roster.md (about 3 minutes)
+    python research/roster.py           rebuilds every number and rewrites research/roster.md (about ten minutes)
     python research/roster.py --save    the same, and saves the fitted constants to pipeline/constants.json
                                         under "roster" and "_roster_report" (what python -m pipeline.roster_fit does)
 
@@ -15,13 +15,16 @@ and one editorial list: which famous moves to show (player names and a year, tak
 pipeline/famous.py's list; every other fact about them is looked up).
 
 Sections (each is a function returning lines of markdown):
-  s_members     who is on a club: recall and ghosts by decade and time of year; causes of misses
-  s_positions   roles and positions: the eligibility rule checked, the defensive spectrum, the DH
+  s_members     who is on a club: recall and ghosts by decade and time of year; causes of misses;
+                men who did not play last season (the rule that keeps them out of regular places)
+  s_positions   roles and positions: the eligibility rule checked, the defensive spectrum, the DH,
+                the margin for keeping a man at his own position, flags that are withheld, empty places
   s_weights     question 1: deployment weights (three views of the evidence, what was dropped)
   s_fade        question 2: how long a chart's edge lasts
   s_compare     question 3a: sum of projections vs depth chart vs league average, out of sample
-  s_acquire     question 3b: the acquisition test, and the departure test
-  s_in_season   question 4: what can and cannot be checked for a date inside a season
+  s_acquire     question 3b: the acquisition test (two readings, subsamples), and the departure test
+  s_in_season   question 4: the calendar a chart may use, the dated lineups and what they decide,
+                what can and cannot be checked for a date inside a season
   s_examples    fifteen charts and ten trades
 """
 from __future__ import annotations
@@ -192,7 +195,7 @@ def membership_check(gap: int, detail: bool) -> dict:
     Ghosts. Of the men members() names, how many did not play for the club in season S or S+1?"""
     old = roster.MAX_GAP
     roster.MAX_GAP = gap
-    for fn in (roster._members, roster._chart, roster._league):
+    for fn in (roster._members, roster._roster, roster._chart, roster._league):
         fn.cache_clear()
     try:
         tl = roster._timelines()
@@ -206,10 +209,11 @@ def membership_check(gap: int, detail: bool) -> dict:
                     continue
                 date = mk(S)
                 D = roster._ymd(date)
-                sp = seasons.locate(date)
+                sp = roster.season_point(date)
                 for lg in ("AL", "NL"):
                     for fr in roster.league_clubs(lg, S):
                         mem = {m.pid: m for m in roster._members(fr, D)}
+                        value = {e.pid: e.proj[0] for e in roster._roster(fr, D, key)[0]}
                         pl = played.get((fr, S), {})
                         nxt = played.get((fr, S + 1), {})
                         hit = miss = 0
@@ -258,7 +262,7 @@ def membership_check(gap: int, detail: bool) -> dict:
                                 misses.append((why, fr, S, when, pid))
                         n_ghost, gw, tw = 0, 0.0, 0.0
                         for pid in mem:
-                            p0 = roster._base(pid, sp.season, key).proj[0]
+                            p0 = value.get(pid, 0.0)        # (a debutant with no start yet is on no card: 0)
                             tw += p0
                             if pid in pl or pid in nxt:
                                 continue
@@ -287,8 +291,104 @@ def membership_check(gap: int, detail: bool) -> dict:
                 "ghosts": pd.DataFrame(ghosts, columns="S when fr pid cat proj".split())}
     finally:
         roster.MAX_GAP = old
-        for fn in (roster._members, roster._chart, roster._league):
+        for fn in (roster._members, roster._roster, roster._chart, roster._league):
             fn.cache_clear()
+
+
+def regular_places(rule: bool) -> pd.DataFrame:
+    """Every regular place (first string at a position; rotation places one to five) on every club's chart on
+    15 December, with what the man did for the club the season after. rule=False: the charts are dealt
+    WITHOUT the rule that keeps a man who did not play last season out of a regular place (to show why it
+    is there)."""
+    ix = rf.actual_index()
+    st = metric.player_stints()
+    tot = st.groupby(["pid", "year"])[["g", "gs_p"]].sum()
+    last = {k: (float(a), float(b)) for k, a, b in zip(tot.index, tot.g.values, tot.gs_p.values)}
+    tl = roster._timelines()
+    _, rc, key = roster._resolve(None)
+    honest = roster._sidelined
+    if not rule:
+        roster._sidelined = lambda e, lineups_read: honest(e, lineups_read) if lineups_read else False
+    rows = []
+    try:
+        for y in range(rf.FIT_FIRST - 1, rf.FIT_LAST):
+            date = T(year=y, month=12, day=15)
+            D = roster._ymd(date)
+            S = y + 1
+            for lg in ("AL", "NL"):
+                for fr in roster.league_clubs(lg, S):
+                    c = roster._build(fr, date, list(roster._roster(fr, D, key)[0]), rc)
+                    regs = [(s, c.men(s)[0][0]) for s in roster.FIELD + (("DH",) if c.dh else ()) if c.men(s)]
+                    regs += [("SP", e) for e, _ in c.card.rotation[:roster.ROTATION_SLOTS]]
+                    for s, e in regs:
+                        g, gs = last.get((e.pid, S - 1), (0.0, 0.0))
+                        here = ix["man"].get((S, fr, e.pid))
+                        left = any(D < sort < S * 10000 + 1001 for sort, _, _, _, _ in tl["trans"].get(e.pid, ()))
+                        rows.append((S, fr, "SP" if s == "SP" else "H", e.pid, e.age, e.proj[0], g, gs, here is None,
+                                     (S, e.pid) not in ix["anywhere"], left, here or 0.0))
+    finally:
+        roster._sidelined = honest
+    return pd.DataFrame(rows, columns=["S", "fr", "kind", "pid", "age", "proj", "g_last", "gs_last", "ghost", "out_of_majors",
+                                       "moved_later", "here"])
+
+
+def s_absent() -> list:
+    say("  regular places on winter charts, with and without the 'did not play last season' rule ...")
+    off = cached("regular_places_rule_off", lambda: regular_places(False))
+    on = cached("regular_places_rule_on", lambda: regular_places(True))
+    L = ["### 1g. Ghosts in regular places: the man who did not play last season", "",
+         "A ghost on the end of the bench bends nothing. A ghost in the lineup or the rotation does: a newcomer is "
+         "then said to push aside a man who was never going to play. So the same count was made for the places that "
+         "matter: every first-string place and the first five rotation places on every club's chart on 15 December, "
+         f"{rf.FIT_FIRST - 1}-{rf.FIT_LAST - 1} (for the season after). First with the chart dealt purely on projections, "
+         "grouped by how much the man had played in the majors the season before:", ""]
+    for kind, col, bins, labels, word in (
+            ("H", "g_last", [-1, 0, 39, 99, 999], ["none", "1 to 39 games", "40 to 99 games", "100 games or more"], "First-string hitters"),
+            ("SP", "gs_last", [-1, 0, 9, 19, 99], ["none", "1 to 9 starts", "10 to 19 starts", "20 starts or more"], "Rotation places one to five")):
+        d = off[off.kind == kind].copy()
+        d["band"] = pd.cut(d[col], bins, labels=labels)
+        rows = []
+        for k, g in d.groupby("band", observed=True):
+            rows.append([k, len(g), f(g.proj.mean()), pct(g.ghost.mean()), pct(g.out_of_majors.mean()),
+                         f(g.here.sum() / g.proj.sum()) if g.proj.sum() > 0 else "n/a"])
+        L += [f"**{word}**", ""]
+        L += table(["big-league play the season before", "men in a regular place", "projected wins per man",
+                    "did not play for the club that season (ghosts)", "did not play in the majors at all that season",
+                    "delivered for the club per win projected"], rows)
+    gh = off[off.ghost]
+    moved = float(gh.moved_later.mean())
+    gone = float((~gh.moved_later & gh.out_of_majors).mean())
+    L += [f"A man with no big-league game the season before is a ghost more often than not, and delivers well under "
+          "his projection for the club; a man who played even a little is a different animal. **So the rule:** out "
+          "of season, a man who played no big-league game in the last completed season holds no regular place: a "
+          "hitter counts with the end of the bench, a starter queues behind every starter who did play. A man "
+          "arriving in the move being valued is exempt (the club is getting him to play). In season the lineups "
+          "decide instead (section 7c).", "",
+          "An age rule was looked at too and not adopted: regulars aged 38 and over deliver "
+          f"{f(off[(off.kind == 'H') & (off.age >= 38)].here.sum() / max(off[(off.kind == 'H') & (off.age >= 38)].proj.sum(), 1e-9))} "
+          f"of their projection for the club as hitters ({int(((off.kind == 'H') & (off.age >= 38)).sum())} men) and "
+          f"{f(off[(off.kind == 'SP') & (off.age >= 38)].here.sum() / max(off[(off.kind == 'SP') & (off.age >= 38)].proj.sum(), 1e-9))} "
+          f"as starters ({int(((off.kind == 'SP') & (off.age >= 38)).sum())} men), against "
+          f"{f(off[off.kind == 'H'].here.sum() / off[off.kind == 'H'].proj.sum())} and "
+          f"{f(off[off.kind == 'SP'].here.sum() / off[off.kind == 'SP'].proj.sum())} for everybody: the projection's own "
+          "ageing already accounts for most of it, and old age does not single out who will retire.", ""]
+    rows = []
+    for kind, word in (("H", "first-string hitters"), ("SP", "rotation places one to five")):
+        a, b = off[off.kind == kind], on[on.kind == kind]
+        rows.append([word, len(a), pct(a.ghost.mean()), pct(b.ghost.mean()),
+                     f(a.here.sum() / a.proj.sum()), f(b.here.sum() / b.proj.sum())])
+    L += ["With the rule and without it:", ""]
+    L += table(["regular places on 15 December charts", "places", "held by a ghost: without the rule", "with the rule",
+                "delivered for the club per win projected: without", "with"], rows)
+    gh2 = on[on.ghost]
+    L += [f"**What is left, and why it cannot be cured.** Of the {len(gh)} ghosts in regular places without the rule, "
+          f"{pct(moved, 0)} were moved by a transaction dated after the chart (traded, sold, released, or left as free "
+          f"agents later that winter or the next season) and {pct(gone, 0)} were not moved and did not play in the majors "
+          "at all (retired, hurt, or sent down for good; nothing dated before the chart says which). With the rule "
+          f"{len(gh2)} remain, {pct(float(gh2.moved_later.mean()), 0)} of them men moved later: a December chart is the "
+          "club before its winter was over, and it is right about that morning. **A consumer should treat 'he "
+          "displaces X' on a winter chart as 'X held that place that morning', not as 'X would have played'.**", ""]
+    return L
 
 
 def _recall_table(df: pd.DataFrame, by: list) -> pd.DataFrame:
@@ -311,7 +411,8 @@ def s_members() -> tuple:
         "**The rule.** Start from the club each man last played for in a completed season. Walk his transactions "
         "forward to the date: a trade, purchase, waiver claim, draft pick or signing moves him; a release or a grant "
         "of free agency takes him off every club until somebody signs him. A transaction dated only to the month "
-        "counts from the first of the next month, one dated only to the year from that Opening Day. A man who debuted "
+        "counts from the first of the next month, one dated only to the year once a game of that season has been "
+        "played (the file's own note: such a move was made 'sometime prior to the start of the season'). A man who debuted "
         "earlier this season belongs to the club he debuted with. A man who has died is on no club. A man with no "
         f"big-league game for {roster.MAX_GAP + 1} full seasons and no move on record since is dropped as stale. "
         "Nothing dated on or after the chart's date is read.", "",
@@ -392,10 +493,11 @@ def s_members() -> tuple:
           "- **Voided deals** (`Tv`, `Pv`, `Wv`) were checked against the file's own description: the row records the "
           "player going back, so it is read as a move to the club named. A test covers a voided purchase.",
           "- **Month-only and year-only dates** are counted from the first day they are certainly in the past (the "
-          "first of the next month; that Opening Day). A test covers a month-only date.",
+          "first of the next month; the morning after that season's first game). A test covers each.",
           "- **Deaths** come from the Lahman People table by date. A test covers one.",
           "- The remaining misses (table 1d) are men the file itself loses track of. They cannot be fixed with data "
           "dated before the chart without guessing.", ""]
+    L += s_absent()
     summary = {"recall": {k: float(r.recall) for k, r in t.iterrows()},
                "ghost_n": {k: float(r.ghost_n) for k, r in t.iterrows()},
                "ghost_value": {k: float(r.ghost_value) for k, r in t.iterrows()},
@@ -433,11 +535,83 @@ def eligibility_trials(off: float) -> list:
     return rows
 
 
-def s_positions(F: dict, P: pd.DataFrame) -> list:
+def flag_census() -> dict:
+    """Every club's chart on 15 December and on 1 July of every season: how many flags are shown and how
+    many withheld (by reason), who holds the regular places, how many men are idle or unplaced, and every
+    first-string place that is empty, with what the transaction file says became of last season's man there."""
+    ix = rf.actual_index()
+    t = sources.transactions()
+    by_pid = {pid: g for pid, g in t[t.pid.notna()].groupby("pid")}
+    ap = sources.appearances()
+    col = {l: c for c, l in roster.POS_COLS}
+    out = {}
+    for when, (mm, dd) in (("15 December", (12, 15)), ("1 July", (7, 1))):
+        c_ = collections.Counter()
+        empty = []
+        for y in range(rf.FIT_FIRST - (1 if mm == 12 else 0), rf.FIT_LAST + (0 if mm == 12 else 1)):
+            if mm == 7 and y in NO_MID:
+                continue
+            date = T(year=y, month=mm, day=dd)
+            for lg in ("AL", "NL"):
+                for code, c in roster.league(lg, date).items():
+                    if not roster._ranked(c):
+                        c_["thin"] += 1
+                        continue
+                    S, fr = c.season, c.franchise
+                    c_["charts"] += 1
+                    c_["members"] += len(c.entries) + len(c.unplaced)
+                    c_["unplaced"] += len(c.unplaced)
+                    for k, st in c.slots.items():
+                        if k == "RP":
+                            continue
+                        c_["slots"] += 1
+                        if st.flag:
+                            c_[st.flag] += 1
+                        if st.held:
+                            c_[("held", st.held)] += 1
+                    for sl in roster.FIELD + (("DH",) if c.dh else ()):
+                        men = c.men(sl)
+                        if not men:
+                            if sl != "DH":
+                                last = roster.season_point(date).last_season
+                                a = ap[(ap.year == last) & (ap[col[sl]] > 0)]
+                                a = a[[roster.franchise(x) == fr for x in a.team]].sort_values(col[sl], ascending=False).head(1)
+                                told = "nobody played there for the club last season"
+                                for r in a.itertuples():
+                                    tr = by_pid.get(r.pid)
+                                    tr = tr[(tr.date < date.strftime("%Y%m%d")) & (tr.date >= f"{last}0301")] if tr is not None else None
+                                    mv = "; ".join(f"{x.date} {x.type} {x.from_team or '-'} to {x.to_team or 'nobody'}" for x in tr.itertuples()) \
+                                        if tr is not None and len(tr) else "no move on file"
+                                    told = f"{who(r.pid)} ({int(getattr(r, col[sl]))} games there in {last}): {mv}"
+                                could = [e.name for e in c.entries if e.kind == "H" and (sl in e.elig or sl in e.reach)]
+                                empty.append((when, day(date), club(c.team, S), sl, told, ", ".join(could[:4]) or "nobody"))
+                            continue
+                        e = men[0][0]
+                        c_["first"] += 1
+                        c_["first_ghost"] += (S, fr, e.pid) not in ix["man"]
+                        c_["first_rookie"] += e.rookie
+                        c_["first_off_own"] += e.pos != sl
+                        c_["first_never"] += not (sl in e.elig or e.started(sl) > 0)
+                    for e, _ in c.card.rotation[:roster.ROTATION_SLOTS]:
+                        c_["rot"] += 1
+                        c_["rot_ghost"] += (S, fr, e.pid) not in ix["man"]
+                    c_["idle_h"] += sum(1 for e in c.entries if e.idle and e.kind == "H")
+                    c_["idle_sp"] += sum(1 for e in c.entries if e.idle and e.kind == "SP")
+        out[when] = {"n": dict(c_), "empty": empty}
+    return out
+
+
+def s_positions(fitted: dict, F: dict, P: pd.DataFrame, census: dict) -> list:
     say("roles and positions ...")
+    rc_, rep_ = fitted["roster"], fitted["_roster_report"]
     L = ["## 2. Roles and positions", "",
          "**Role.** Hitter, starter or reliever comes from the pipeline's own reading of the last completed seasons "
-         "(`players.py`): a pitcher who started at least half his games is a starter.", "",
+         "(`players.py`): a pitcher who started at least half his games is a starter. A man who debuted this season "
+         "has no completed season: his role is read from the games he has STARTED this season before the date, which "
+         "are dated (section 7c); if he has started none he is left off the chart.", "",
+         f"**His own position.** Where he played most last season, if he played {roster.HOME_MIN_GAMES} games in the "
+         "field; otherwise `players.py`'s reading of his last two seasons. In season, once he has started "
+         f"{roster.HOME_STARTS} games, where he has started most this season.", "",
          f"**Positions a hitter may be given at full value.** His main position, and any position where he has at least "
          f"{roster.ELIG_MIN_GAMES} games and {pct(roster.ELIG_MIN_SHARE, 0)} of his games in the field over the last "
          f"{roster.ELIG_SEASONS} completed seasons. This is a stated rule, not a fitted one.", "",
@@ -445,8 +619,12 @@ def s_positions(F: dict, P: pd.DataFrame) -> list:
          "designated hitter for anybody. The steps allowed: "
          + "; ".join(f"{k} to {' or '.join(v)}" for k, v in roster.SPECTRUM.items() if v)
          + f". The discount is fitted in section 3 ({f(roster._resolve(None)[1]['off_position'])} of his projection).", "",
-         "**The deal.** The nine (or eight) best are placed to maximise projected wins, each man at one position; then "
-         "the best backups from who is left; then a third string.", ""]
+         "**The deal, out of season.** The nine (or eight) are placed to maximise projected wins, each man at one "
+         "position, with every man kept at his own position unless moving him gains the club more than a fitted "
+         f"margin ({f(rc_.get('home_margin', 0.0))} wins; section 2e). Then the best backups from who is left, then a "
+         "third string. A man who played no big-league game last season holds no regular place (section 1g).", "",
+         "**The deal, in season.** The starting lineups of the club's last twenty games decide who holds each "
+         "position; projections only settle what the lineups leave open (section 7c).", ""]
 
     # --- did the first-string man play there?
     a = rf.actual()
@@ -541,6 +719,101 @@ def s_positions(F: dict, P: pd.DataFrame) -> list:
     L += ["The National League's few DH games from 1997 are interleague games in American League parks: no slot. "
           "**Judgement call:** the 2020 National League played with a DH, but the rule was announced after that "
           "winter's decisions were made and the game asks no in-season 2020 question, so the 2020 NL chart has no DH slot.", ""]
+
+    # --- the margin for keeping a man at his own position
+    L += ["### 2e. Keeping a man at his own position", "",
+          "Dealt purely to maximise projected wins, the chart shuffles men about more than clubs do: a left fielder "
+          "goes to first base to make room for a slightly better left fielder, and the club then looks 'weak in left' "
+          "with its own left fielder standing at first. The cure is a margin: a man leaves his own position only if "
+          "the move gains the club more than so many projected wins. Each candidate margin was used to deal every "
+          f"Opening Day chart, {rf.FIT_FIRST}-{rf.FIT_LAST}, and scored out of sample as in section 5.", ""]
+    L += table(["margin (wins)", "spread between clubs explained at a position, out of sample", "typical miss (wins)",
+                "first-string men not at their own position", "... at a position they had never played",
+                "first-string men who then played regularly for the club: played mostly where the chart had them"],
+               [[f(r["margin"]) + (" (used)" if r["margin"] == rc_.get("home_margin") else "") + (" (no margin)" if r["margin"] == 0 else ""),
+                 pct(r["r2_depth_chart"], 2), f(r["rmse_depth_chart"], 3), pct(r["first_string_off_own_position"]),
+                 pct(r["first_string_where_never_played"]), pct(r["regulars_who_played_mostly_there"])]
+                for r in rep_["home_margin_profile"]])
+    m0 = rep_["home_margin_profile"][0]
+    mu = next(r for r in rep_["home_margin_profile"] if r["margin"] == rc_.get("home_margin"))
+    L += [f"The margin that predicts best is **{f(rc_.get('home_margin', 0.0))}** (chosen by the first column; its "
+          "neighbours are within a hundredth of a point, so the exact figure is not pinned down, only that some margin "
+          f"beats none). With it {pct(mu['first_string_off_own_position'])} of first-string men are off their own position "
+          f"against {pct(m0['first_string_off_own_position'])} with no margin, and the chart is a better guide to where "
+          "men then played. A very large margin (nobody ever moves) predicts worse again: clubs do move men.", ""]
+
+    # --- one discount or several?
+    ix = rf.actual_index()
+    c1 = F["cells"]
+    c1 = c1[(c1.h == 0) & (c1.k == 1)].copy()
+    c1["here"] = [ix["man"].get((S, fr, pid), 0.0) for S, fr, pid in zip(c1.S, c1.fr, c1.pid)]
+
+    def kind_of(slot, native):
+        if native:
+            return "a position he had played"
+        return {"DH": "designated hitter (not one before)", "1B": "first base (from catcher, third or a corner outfield)",
+                "2B": "second or third base (from short or second)", "3B": "second or third base (from short or second)"}.get(
+                    slot, "a corner outfield (from centre or the other corner)")
+    c1["cls"] = [kind_of(sl, n) for sl, n in zip(c1.slot, c1.native)]
+    base = c1[c1.native]
+    base_rate = float(base.here.sum() / base.proj.sum())
+    rows = []
+    for k, g in sorted(c1.groupby("cls"), key=lambda kv: -len(kv[1])):
+        se = float(np.std((g.here - g.proj * g.here.sum() / g.proj.sum()).values) * np.sqrt(len(g)) / g.proj.sum()) if len(g) > 1 else float("nan")
+        rows.append([k, len(g), f(g.proj.mean()), f(g.here.sum() / g.proj.sum()), f(g.here.sum() / g.proj.sum() / base_rate),
+                     f"± {f(se / base_rate)}"])
+    L += ["### 2f. Is one discount enough for every kind of move?", "",
+          "The review of this layer asked whether a flat discount is right: a shortstop moved to second is not a "
+          "catcher moved to first. With the margin in place few first-string men are dealt to a position they have "
+          "not played, so the question can only be put to small groups:", ""]
+    L += table(["first-string man dealt to", "men", "projected wins per man", "delivered for the club per win projected",
+                "relative to men at a position they had played", "one standard error (rough)"], rows)
+    L += ["The groups of men moved in the field number in the dozens and their rates differ by less than their own "
+          "error bars. **The data cannot tell the kinds of move apart, so one discount stays** "
+          f"({f(rc_['off_position'])}; section 3e). What matters more than the size of the discount is how seldom it "
+          "is now used.", ""]
+
+    # --- withheld flags
+    L += ["### 2g. Flags that are withheld", "",
+          "A rank is arithmetic; a flag is a statement to the player of the game. Three situations were found in which "
+          "the rank would give a flag that the chart itself, not the club, is responsible for. The flag is then "
+          "withheld and `Standing.held` says why:", "",
+          f"- **{roster.HELD_OWN_MAN}** (a weakness): the club's best man OF that position is not the man the chart has "
+          "there (he is dealt to another position, or the lineups show another man starting ahead of him) and he would "
+          "not rank in the bottom quarter;",
+          f"- **{roster.HELD_BORROWED}** (a strength): the man holding the position is not at his own position and has "
+          "not started there lately;",
+          f"- **{roster.HELD_NO_RECORD}** (either): the man there has no completed big-league season, so his projection is "
+          "the one any such man gets and says nothing about him;",
+          f"- **{roster.HELD_THIN}**: the club has fewer than {roster.MIN_MEMBERS_RANKED} men (an expansion club before its "
+          "draft). It is not ranked at all, and the other clubs are ranked without it.", ""]
+    rows = []
+    for when in ("15 December", "1 July"):
+        n = census[when]["n"]
+        rows.append([when, n["charts"], n.get("strength", 0), n.get("weakness", 0), n.get(("held", roster.HELD_OWN_MAN), 0),
+                     n.get(("held", roster.HELD_BORROWED), 0), n.get(("held", roster.HELD_NO_RECORD), 0),
+                     pct(n["first_off_own"] / n["first"]), pct(n["first_never"] / n["first"])])
+    L += table(["charts drawn on", "club charts", "strength flags shown", "weakness flags shown",
+                f"withheld: {roster.HELD_OWN_MAN}", f"withheld: {roster.HELD_BORROWED}", f"withheld: {roster.HELD_NO_RECORD}",
+                "first-string men not at their own position", "... where they have never played or started"], rows)
+    L += [f"Every club and season {rf.FIT_FIRST}-{rf.FIT_LAST} (positions and rotation places; the bullpen is a unit). "
+          "On 1 July most withheld flags are rookies in the lineup: the chart knows they are playing and admits it "
+          "does not know how good they are.", ""]
+
+    # --- empty places
+    em = census["15 December"]["empty"] + census["1 July"]["empty"]
+    L += ["### 2h. A position with nobody in it", "",
+          f"{len(census['15 December']['empty'])} first-string places are empty on the 15 December charts and "
+          f"{len(census['1 July']['empty'])} on the 1 July charts (out of {census['15 December']['n']['first'] + len(census['15 December']['empty'])} "
+          f"and {census['1 July']['n']['first'] + len(census['1 July']['empty'])}; the designated hitter is not counted). "
+          "Each was checked against the transaction file: is the hole real, or has the chart lost somebody?", ""]
+    L += table(["chart", "club", "empty place", "last season's man there, and the file's dated moves for him since", "men on the chart who could be put there"],
+               [[r[1], r[2], r[3], r[4], r[5]] for r in em])
+    L += ["In every case the man who played the position has a dated move away (most often `Fg`, a grant of free "
+          "agency) and the club had not yet replaced him with anyone who had played the position in the majors: the "
+          "hole is real on that morning. The men listed in the last column either hold another position on the chart "
+          "or did not play last season (section 1g). An empty place is worth nothing, ranks last and is flagged a "
+          "weakness, which is what it was that day.", ""]
     return L
 
 
@@ -696,9 +969,13 @@ def s_weights(fitted: dict, F: dict, P: pd.DataFrame) -> tuple:
                 "... in the field", "... at designated hitter"],
                [[f(r["off"]), r["men_off_position"], f(r["delivered_relative"], 3), f(r["field_relative"], 3), f(r["dh_relative"], 3)]
                 for r in rep["off_position_profile"]])
-    L += [f"The answer barely depends on the assumption, and crosses it at **{f(rc['off_position'])}**. Men moved down "
-          "the spectrum in the field keep more than men made into designated hitters; one figure is used for both "
-          "because the samples are a few hundred men each.", ""]
+    L += [f"The answer barely depends on the assumption, and crosses it at **{f(rc['off_position'])}**: a first-string "
+          "man dealt to a position he has not played gives his club nearly what a man at his own position gives. (The "
+          "margin of section 2e was chosen first with the discount held at "
+          f"{f(rf.OFF_START)}, then the discount with that margin, then the margin checked again with that discount; "
+          "the fit repeats the round if the second check moves the margin.) One figure is used for the field and for "
+          "designated hitter because the samples are a few hundred men each; section 2f looks at the kinds of move "
+          "one by one.", ""]
     return L, view1
 
 
@@ -930,62 +1207,116 @@ def s_acquire(fitted: dict, acq: dict) -> tuple:
     # ---- 6c the chart's cost, tested
     def lam(d, ycol, extra=()):
         return coef_spread(d, ["p0", "cost"] + list(extra), ycol, 1)
+
+    def ci(t):
+        return f"{pm(t[0], t[1])} ({sg(t[2])} to {sg(t[3])})"
+
+    def ci_rep(t):
+        return f"{pm(t['coefficient'], t['se'])} ({sg(t['lo'])} to {sg(t['hi'])})"
+    sq, sqt = rc["squeeze"], rep["squeeze_test"]
     kinds = {}
     rows = []
     for kind in ("H", "SP", "RP"):
         d_in = _pair(_established(off, kind), kind, place_rate)
         d_oo = _pair(_established(offO, kind), kind, place_rate)
         x_oo, g_oo, g_in = lam(d_oo, "here0"), lam(d_oo, "G"), lam(d_in, "G")
+        a_oo = lam(d_oo, "G_any")
         g_ctl = lam(d_oo, "G", ["unit_before0"])
+        t = sqt[rf.UNIT_OF[kind]]
+        assert abs(t["pair_for_the_club"]["coefficient"] - g_oo[0]) < 5e-3, "the report and the fit disagree"
         kinds[kind] = {"n": len(d_oo), "p": float(d_oo.p0.mean()), "cost": float(d_oo.cost.mean()),
                        "cost_p75": float(d_oo.cost.quantile(0.75)), "cost_p90": float(d_oo.cost.quantile(0.9)),
-                       "x": x_oo, "g": g_oo, "g_in": g_in, "g_ctl": g_ctl}
+                       "x": x_oo, "g": g_oo, "g_any": a_oo, "g_in": g_in, "g_ctl": g_ctl, "report": t,
+                       "ctl": float(d_oo.attrs["ctl"]), "ctl_any": float(d_oo.attrs["ctl_any"])}
         rows.append([UNIT_WORD[kind], len(d_oo), f(d_oo.p0.mean()), f(d_oo.cost.mean()), f(d_oo.cost.quantile(0.9)),
-                     f"{pm(x_oo[0], x_oo[1])} ({sg(x_oo[2])} to {sg(x_oo[3])})",
-                     f"{pm(g_oo[0], g_oo[1])} ({sg(g_oo[2])} to {sg(g_oo[3])})",
-                     f"{pm(g_ctl[0], g_ctl[1])}", f"{pm(g_in[0], g_in[1])}"])
+                     ci(x_oo), ci(g_oo), ci(a_oo), ci_rep(t["pair_with_incumbent_projection_held"]),
+                     f(t["cost_follows_incumbent_projection"]), pm(g_in[0], g_in[1])])
     L += ["### 6c. Is the chart's cost real?", "",
           "The chart says an acquisition costs the club something when it squeezes a man who was going to play. If the "
           "chart is right, each win of cost it predicts should show up as a win the club did not get: a coefficient of "
           "**-1**. If the old way is right, the coefficient is **0**.", "",
-          "Two outcomes. *The newcomer alone*: his wins for the club. *The pair*: his wins for the club plus the "
-          "incumbent's shortfall, which is the incumbent's wins for the club minus what a man in his place normally "
-          "delivers (for hitters, the rate of the first-string men at the other positions of the same charts; for "
-          f"pitchers, the fitted rate of the {ordinal(roster.ROTATION_SLOTS)} starter and the "
-          f"{ordinal(roster.BULLPEN_SLOTS)} reliever). The pair is the right outcome, because the cost falls mostly on "
-          "the incumbent. **Out of sample:** the weights that set each cost were fitted on the other half of the seasons.", ""]
+          "Three outcomes are set against the cost. *The newcomer alone*: his wins for the club. *The pair, for the "
+          "club*: his wins for the club plus the incumbent's shortfall, which is the incumbent's wins for the club minus "
+          "what a man in his place normally delivers (for hitters, the rate of the first-string men at the other "
+          f"positions of the same charts; for pitchers, the fitted rate of the {ordinal(roster.ROTATION_SLOTS)} starter and "
+          f"the {ordinal(roster.BULLPEN_SLOTS)} reliever). *The pair, wherever they played*: the same with both men's wins "
+          "for any club. The first pair reading overstates the cost (a man pushed aside and traded on looks like a "
+          "total loss, though the club got something for him); the second understates it (what he did for somebody "
+          "else is not this club's). The truth is between them. **Out of sample throughout:** the weights that set "
+          "each cost were fitted on the other half of the seasons.", ""]
     L += table(["acquired", "cases", "average projection", "average cost the chart predicts", "cost at the 90th percentile",
-                "coefficient on cost: newcomer alone (95% interval)", "coefficient on cost: the pair (95% interval)",
-                "the pair, also holding the unit's strength fixed", "the pair, weights fitted on all seasons"], rows)
+                "coefficient on cost: newcomer alone (95% interval)", "the pair, for the club", "the pair, wherever they played",
+                "the pair for the club, with the incumbent's own projection held fixed",
+                "how closely the cost follows the incumbent's projection (correlation)",
+                "the pair for the club, weights fitted on all seasons"], rows)
     kh, ks, kr = kinds["H"], kinds["SP"], kinds["RP"]
 
-    def verdict(k):
-        lo, hi = k["g"][2], k["g"][3]
-        if hi < 0:
-            return "the interval excludes zero and includes -1" if lo <= -1 <= hi else "the interval excludes zero"
-        if lo > 0:
-            return "the sign is the wrong way round"
-        return "the interval includes zero"
-    L += [f"**Hitters:** {pm(kh['g'][0], kh['g'][1])} for the pair ({verdict(kh)}). The cost the chart predicts is, on "
-          f"this evidence, about the cost clubs paid. It is also small: {f(kh['cost'])} wins on an average projection of "
-          f"{f(kh['p'])}, above {f(kh['cost_p75'])} for a quarter of these moves and above {f(kh['cost_p90'])} for a tenth.", "",
-          f"**Starters:** {pm(ks['g'][0], ks['g'][1])} ({verdict(ks)}). The cost the chart puts on a crowded rotation "
-          f"({f(ks['cost'])} wins on average) comes from small steps between the weights of neighbouring places in the "
-          "queue, and the record does not bear it out: clubs with deeper rotations got more, not less, out of a new "
-          "starter and the man he bumped. **No evidence that a crowded rotation costs wins; if anything the opposite.**", "",
-          f"**Relievers:** {pm(kr['g'][0], kr['g'][1])} ({verdict(kr)}). The direction agrees with the chart but the "
-          f"size is far from pinned down, and the cost itself is tiny ({f(kr['cost'])} wins on average). **Weak evidence.**", ""]
-
-    sq, sqt = rc["squeeze"], rep["squeeze_test"]
-    for kind, unit in rf.UNIT_OF.items():
-        assert abs(sqt[unit]["pair_coefficient"] - kinds[kind]["g"][0]) < 5e-3, "the report and the fit disagree"
+    # how steady is the hitters' figure?
+    HOp = _established(offO, "H")
+    subs = [("all", HOp)] + [(f"every third season, set {k + 1}", HOp[HOp.S % 3 == k]) for k in range(3)] \
+        + [("odd seasons", HOp[HOp.S % 2 == 1]), ("even seasons", HOp[HOp.S % 2 == 0]),
+           (f"{rf.FIT_FIRST}-1993", HOp[HOp.S <= 1993]), (f"1994-{rf.FIT_LAST}", HOp[HOp.S >= 1994]),
+           ("trades", HOp[HOp.type == "T"]), ("free-agent signings", HOp[HOp.type == "F"])]
+    srows, spread_club, spread_any = [], [], []
+    for name, dsub in subs:
+        dd = _pair(dsub, "H", place_rate)
+        g1, g2 = lam(dd, "G"), lam(dd, "G_any")
+        if name.startswith("every third"):
+            spread_club.append(g1[0])
+            spread_any.append(g2[0])
+        srows.append([name, len(dd), f(dd.cost.mean()), pm(g1[0], g1[1]), pm(g2[0], g2[1])])
+    L += ["**How steady is the hitters' figure?** The same two pair readings on parts of the sample:", ""]
+    L += table(["established hitters acquired in winter", "cases", "average cost predicted", "the pair, for the club",
+                "the pair, wherever they played"], srows)
+    # by size of the predicted cost, no regression
+    dH = _pair(HOp, "H", place_rate)
+    dH["band"] = pd.cut(dH.cost, [-1, 0.02, 0.15, 0.35, 99], labels=["none (under 0.02)", "small (to 0.15)", "medium (to 0.35)", "large"])
+    brow = []
+    for k, g in dH.groupby("band", observed=True):
+        brow.append([k, len(g), f(g.cost.mean()), f(g.p0.mean()), f(g.here0.mean()), f(g.any0.mean()), f(g.inc_p0.mean()),
+                     f(g.inc_here0.mean()), f(g.inc_any0.mean())])
+    L += ["And without any regression, by the size of the cost the chart predicted:", ""]
+    L += table(["cost predicted", "cases", "average cost", "newcomer: projected", "delivered for the club", "delivered anywhere",
+                "incumbent: projected", "delivered for the club", "delivered anywhere"], brow)
+    L += [f"(First-string men at the other positions of the same charts delivered {f(kh['ctl'])} of their projection for "
+          f"the club and {f(kh['ctl_any'])} for any club: that is what 'normal' means for the incumbent.)", "",
+          f"**Hitters: the cost is found; its size is not pinned down.** The club reading is {ci(kh['g'])}, the "
+          f"wherever-they-played reading {ci(kh['g_any'])}. The first interval lies wholly below zero, and it stays "
+          f"below zero with the incumbent's own projection held fixed ({ci_rep(kh['report']['pair_with_incumbent_projection_held'])}), "
+          "so this is not just good clubs having good incumbents. But look at the parts: on thirds of the seasons the "
+          f"club reading runs from {sg(max(spread_club))} to {sg(min(spread_club))} and the other from {sg(max(spread_any))} to "
+          f"{sg(min(spread_any))}. An honest summary is 'between a fraction of the chart's cost and all of it, and "
+          "possibly more'. The table by size of cost shows where it comes from: newcomers deliver about the same "
+          "whatever the cost; it is the incumbents with a lot to lose who lose it. And the cost is small: "
+          f"{f(kh['cost'])} wins on an average projection of {f(kh['p'])}, above {f(kh['cost_p75'])} for a quarter of these "
+          f"moves and above {f(kh['cost_p90'])} for a tenth.", "",
+          f"**Starters and relievers: this design cannot test it.** For a starter the cost the chart predicts is "
+          "little more than a restatement of how good the club's fifth starter is (the correlation column: "
+          f"{f(ks['report']['cost_follows_incumbent_projection'])} for starters, "
+          f"{f(kr['report']['cost_follows_incumbent_projection'])} for relievers, against "
+          f"{f(kh['report']['cost_follows_incumbent_projection'])} for hitters), and it is tiny ({f(ks['cost'])} and "
+          f"{f(kr['cost'])} wins on average), because the weights of neighbouring places in a queue differ by a few "
+          "hundredths. A club with a good fifth starter gets more from its staff for reasons that have nothing to do "
+          "with crowding, and the test cannot separate the two. The estimates say so themselves: for starters "
+          f"{ci(ks['g'])} for the club and {ci(ks['g_any'])} wherever they played (the WRONG sign: deeper rotations "
+          f"got more), and with the fifth starter's projection held fixed {ci_rep(ks['report']['pair_with_incumbent_projection_held'])}, "
+          f"an interval that tells us nothing; for relievers {ci(kr['g'])} and, held fixed, "
+          f"{ci_rep(kr['report']['pair_with_incumbent_projection_held'])}. **So the finding for pitchers is 'not found, and "
+          "not testable this way', not 'shown to be zero'.**", ""]
     L += ["**What is done with this (the `squeeze` constants).** The rule (written after seeing these results, so "
-          "judge it on its merits, not as a prediction): " + rf.SQUEEZE_RULE + ". Result: "
-          + ", ".join(f"{u} **{f(sq[u])}**" for u in ("lineup", "rotation", "bullpen"))
-          + ". So in `marginal()` the blend takes a hitter's value through the depth chart and a pitcher's the old "
-          "way, from his own projection. The chart still ranks rotations and bullpens and still names who drops out of "
-          "the rotation; it just does not claim that a crowded rotation costs wins, because the record does not show it. "
-          "`marginal().chart` keeps the unblended chart figure for anyone who wants it.", ""]
+          "judge it on its merits, not as a prediction): " + rf.SQUEEZE_RULE + " Result: "
+          + ", ".join(f"{u} **{f(sq[u])}**" for u in ("lineup", "rotation", "bullpen")) + ".", "",
+          f"- *Lineup {f(sq['lineup'])}.* Both readings come out at or beyond the chart's full cost, so the share is the "
+          "most the rule allows: all of the chart's cost and never more than it. That is the top of what the "
+          "evidence supports, not its centre: the kinder reading's interval reaches almost to zero. A later stage "
+          "that wants to be cautious can take less; `marginal()` reports the chart's figure and the old one side by "
+          "side, unit by unit, so the share can be changed without touching this layer.",
+          "- *Rotation and bullpen 0.* Not because crowding a staff has been shown to be free, but because the "
+          "burden of proof is on the new claim: the old way is what the grade does today, and this layer departs "
+          "from it only where an event-level test finds the cost. That is a design choice and is stated as one. It "
+          f"matters little either way: the chart's own cost for a pitcher averages {f(ks['cost'])} wins (starters) and "
+          f"{f(kr['cost'])} (relievers). The chart still ranks rotations and bullpens and still names who drops out "
+          "of the rotation.", ""]
 
     # quartiles of cost
     HO["q"] = pd.qcut(HO.cost.rank(method="first"), 4, labels=["lowest quarter", "second", "third", "highest quarter"])
@@ -1043,11 +1374,14 @@ def s_acquire(fitted: dict, acq: dict) -> tuple:
           "`marginal()` assumes: all of the cost this season, and the faded share of it later.", ""]
     L += table(["season", "cases", "average cost predicted", "newcomer's wins for the club (95% interval)",
                 "newcomer's wins for any club (95% interval)", "what the blend assumes (for the pair)"], rows)
-    L += ["This season the newcomer's own line carries about half of the cost; the pair carries all of it (6c). A "
-          "squeezed newcomer is still short of his projection for the club a season and two seasons later, by about "
-          "what the faded cost says, though every one of these intervals is wide and the later two include zero. Much "
-          "of the later shortfall is men acquired into a squeeze being moved on again: for any club, the effect is "
-          "gone by the second season after.", ""]
+    def zero(t):
+        return "includes zero" if t[2] <= 0 <= t[3] else "excludes zero"
+    L += [f"This season the newcomer's own line carries {sg(last[0][0][0])} per win of cost for the club (interval "
+          f"{zero(last[0][0])}); the pair carries the rest (6c). A season later the figure is {sg(last[1][0][0])} "
+          f"({zero(last[1][0])}) and two seasons later {sg(last[2][0][0])} ({zero(last[2][0])}); for any club "
+          f"{sg(last[1][1][0])} and {sg(last[2][1][0])}. Every one of these intervals is wide. They do not contradict "
+          "the fade the blend assumes (last column), and they could not confirm it either: the later seasons rest on "
+          "the fade measured in section 4, on every club's chart, not on this table.", ""]
 
     # ---- 6f departures
     d = Dp[Dp.p0 >= EST["H"]].copy()
@@ -1074,53 +1408,439 @@ def s_acquire(fitted: dict, acq: dict) -> tuple:
           "the position; the next man's does. A promoted backup delivers "
           f"{f(up_rate)} of his projection for the club ({len(up)} cases), a little under a regular's rate: the chart "
           "counts him in full, which flatters the club slightly.", ""]
-    summary = {"H": kh, "SP": ks, "RP": kr, "bench_rate": bench_rate, "bench_n": int(len(bench)),
+    summary = {"H": kh, "SP": ks, "RP": kr, "thirds_club": (float(min(spread_club)), float(max(spread_club))),
+               "thirds_any": (float(min(spread_any)), float(max(spread_any))), "bench_rate": bench_rate, "bench_n": int(len(bench)),
                "inc_on_newcomer": r1, "inc_on_pt": r2, "interaction": r3b, "replaced": r4b, "new_first": r4a,
                "later": last, "next_up_rate": up_rate, "n_all": n_all, "n_H": len(HO)}
     return L, summary
 
 
 # =============================================================================== 7. in season
-def s_in_season(fitted: dict, F: dict, U5: pd.DataFrame, cmp_: pd.DataFrame, acq: dict, mem: dict) -> tuple:
-    say("in-season checks (July charts) ...")
+CAL_SHOW = ("1994-07-20", "1981-05-20", "1981-08-15", "1972-07-01", "1995-07-31", "2020-08-31", "1993-07-20", "2019-07-20")
+CAL_ODD = (1972, 1981, 1994, 1995, 2020)      # seasons that did not run to the usual length
+
+
+def calendar_study() -> dict:
+    """roster.season_point() against the truth (the whole game log, which the study may read and the chart
+    may not) and against the pipeline's calendar, seasons.locate()."""
+    b = seasons.season_bounds()
+    gd = roster._game_days()
+
+    def truth(date):
+        days, teams = gd[date.year]
+        n = int(np.searchsorted(days, roster._ymd(date), side="left"))
+        full = np.unique(teams, return_counts=True)
+        got = dict(zip(*np.unique(teams[:n], return_counts=True)))
+        played = float(np.median([got.get(t, 0) for t in full[0]]))
+        total = float(np.median(full[1]))
+        return played, total, 1.0 - played / total
+
+    shown = []
+    for d in CAL_SHOW:
+        date = T(d)
+        cal, old = roster.season_point(date), seasons.locate(date)
+        played, total, left = truth(date)
+        shown.append((date, cal, 1.0 - old.frac_played, left, total))
+    errs = []
+    for y in sorted(b):
+        if y < 1969:
+            continue
+        for mm in (5, 6, 7, 8, 9):
+            for dd in (1, 15):
+                date = T(year=y, month=mm, day=dd)
+                cal = roster.season_point(date)
+                if not cal.in_season or date > b[y][1]:
+                    continue
+                _, _, left = truth(date)
+                errs.append((y, date, cal.frac_left - left, (1.0 - seasons.locate(date).frac_played) - left))
+    errs = pd.DataFrame(errs, columns=["y", "date", "mine", "old"])
+    waits, early = {}, 0
+    for y, (first, last, _) in sorted(b.items()):
+        d = first + pd.Timedelta(days=1)
+        while d <= last:
+            c = roster.season_point(d)
+            early += not (c.in_season and c.season == y)
+            d += pd.Timedelta(days=1)
+        k = 1
+        while roster.season_point(last + pd.Timedelta(days=k)).in_season:
+            k += 1
+        waits[y] = k
+    return {"shown": shown, "errs": errs, "waits": waits, "early": int(early), "bounds": b}
+
+
+def _claims_half(e, window):
+    """An earlier rule: first claim with half the window's starts at the position, second with any."""
+    if window <= 0:
+        return {}
+    out = {q: (2 if 2 * n >= window else 1) for q, n in e.recent if q in roster.POS_LABELS and n > 0}
+    if e.newcomer and e.pos in roster.POS_LABELS:
+        out[e.pos] = 2
+    return out
+
+
+def _claims_everyday(e, window):
+    """As _claims_half, and a man who started half the window's games anywhere has first claim where he started most."""
+    out = _claims_half(e, window)
+    rec = {q: n for q, n in e.recent if q in roster.POS_LABELS and n > 0}
+    if rec and 2 * sum(rec.values()) >= window:
+        out[max(sorted(rec), key=lambda q: (rec[q], q == e.pos))] = 2
+    return out
+
+
+def _claims_three(e, window):
+    """Three levels: half the window at the position; an everyday man at his most-started position; any start."""
+    if window <= 0:
+        return {}
+    rec = {q: n for q, n in e.recent if q in roster.POS_LABELS and n > 0}
+    out = {q: (3 if 2 * n >= window else 1) for q, n in rec.items()}
+    if rec and 2 * sum(rec.values()) >= window:
+        top = max(sorted(rec), key=lambda q: (rec[q], q == e.pos))
+        out[top] = max(out[top], 2)
+    if e.newcomer and e.pos in roster.POS_LABELS:
+        out[e.pos] = 3
+    return out
+
+
+JULY_WINDOWS = (10, 15, 20, 30, 45, 999)
+
+
+def july_study() -> dict:
+    """1 July of every season: what the lineups of a club's last games say, against who then started its NEXT
+    thirty games and what its men did the season after. Those are the answers, never inputs: this function is
+    on the fitting side. The charts it tests are roster.py's own, built from games before 1 July only."""
+    _, rc, key = roster._resolve(None)
+    st = metric.player_stints()
+    st = st.assign(fr=[roster.franchise(t) for t in st.team])
+    war = st.groupby(["pid", "year", "fr"]).war.sum().to_dict()
+    anyw = st.groupby(["pid", "year"]).war.sum().to_dict()
+    rules = {"the lineup that accounts for the most starts (used)": roster._claims,
+             "first claim with half the window's starts at the position, second with any": _claims_half,
+             "the same, plus: an everyday man has first claim where he started most": _claims_everyday,
+             "three levels of claim": _claims_three}
+    win_h = {w: [0, 0] for w in JULY_WINDOWS}
+    win_p = {w: [0, 0] for w in JULY_WINDOWS}
+    rule = {k: [0, 0, 0, 0] for k in rules}
+    plan, rot, rot_plan = [0, 0], [0, 0], [0, 0]
+    nxt = {"dealt as a plan, on projections (used)": [0, 0, 0.0, 0.0], "dealt from this season's lineups": [0, 0, 0.0, 0.0]}
+    men, rows_lines, n_rows = [], 0, 0
+    honest_claims, honest_side = roster._claims, roster._sidelined
+
+    def tops(counter):
+        return {pos: min(c.items(), key=lambda kv: (-kv[1], kv[0]))[0] for pos, c in counter.items() if c}
+
+    def season_tops(year):
+        d = roster._lineup_rows(year)
+        if d is None:
+            return {}
+        d = d[d.pos.isin(roster.POS_LABELS)]
+        cnt: dict = {}
+        for team, pid, pos in zip(d.team, d.pid, d.pos):
+            cnt.setdefault((roster.franchise(team), pos), collections.Counter())[pid] += 1
+        return {k: min(c.items(), key=lambda kv: (-kv[1], kv[0]))[0] for k, c in cnt.items()}
+    try:
+        for year in range(1970, rf.FIT_LAST + 1):
+            if year in NO_MID:
+                continue
+            D = year * 10000 + 701
+            cal = roster._cal(D)
+            d = roster._lineup_rows(year)
+            n_rows += len(d)
+            d = d[d.pos != roster.RELIEF]
+            club_rows: dict = {}
+            for dy, team, pid, pos in zip(d.day, d.team, d.pid, d.pos):
+                club_rows.setdefault(roster.franchise(team), []).append((int(dy), pid, pos))
+            next_top = season_tops(year + 1) if (year + 1) not in NO_MID and year + 1 <= rf.FIT_LAST else {}
+            for lg in ("AL", "NL"):
+                dh = roster.has_dh(lg, year)
+                for fr in roster.league_clubs(lg, year):
+                    entries, unplaced = roster._roster(fr, D, key)
+                    _, window, lo = roster._window(fr, D, cal)
+                    if not window:
+                        continue
+                    entries = list(entries)
+                    rows = club_rows.get(fr, [])
+                    days = sorted({r[0] for r in rows})
+                    before = [x for x in days if x < D]
+                    after = set([x for x in days if x >= D][:30])
+                    member = {e.pid for e in entries} | {m.pid for m in unplaced}
+                    fut: dict = {}
+                    fut_sp = set()
+                    for dy, pid, pos in rows:
+                        if dy in after:
+                            if pos == roster.STARTER:
+                                fut_sp.add(pid)
+                            else:
+                                fut.setdefault(pos, collections.Counter())[pid] += 1
+                    truth = tops(fut)
+                    for w in JULY_WINDOWS:
+                        first = before[-w] if len(before) >= w else before[0]
+                        cnt: dict = {}
+                        sp_w = set()
+                        for dy, pid, pos in rows:
+                            if first <= dy < D and pid in member:
+                                if pos == roster.STARTER:
+                                    sp_w.add(pid)
+                                else:
+                                    cnt.setdefault(pos, collections.Counter())[pid] += 1
+                        for pos, pid in tops(cnt).items():
+                            if pos in truth:
+                                win_h[w][1] += 1
+                                win_h[w][0] += pid == truth[pos]
+                        win_p[w][0] += len(fut_sp & sp_w)
+                        win_p[w][1] += len(fut_sp)
+                    for name, fn in rules.items():
+                        roster._claims = fn
+                        card = roster._deploy(entries, dh, rc, 0, window)
+                        for sl, lst in card.strings.items():
+                            if sl in truth and lst:
+                                rule[name][1] += 1
+                                rule[name][0] += lst[0][0].pid == truth[sl]
+                        first_string = {lst[0][0].pid for lst in card.strings.values() if lst}
+                        for e in entries:
+                            if e.kind == "H" and e.rookie and 2 * sum(n for q, n in e.recent if q in roster.POS_LABELS) >= window:
+                                rule[name][3] += 1
+                                rule[name][2] += e.pid in first_string
+                    roster._claims = honest_claims
+                    card0 = roster._deploy(entries, dh, rc, 0, window)
+                    five = {e.pid for e, _ in card0.rotation[:roster.ROTATION_SLOTS]}
+                    rot[0] += len(fut_sp & five)
+                    rot[1] += len(fut_sp)
+                    blind = roster._deploy(entries, dh, rc, 0, 0, lineups_read=False)       # the same men, lineups not read
+                    for sl, lst in blind.strings.items():
+                        if sl in truth and lst:
+                            plan[1] += 1
+                            plan[0] += lst[0][0].pid == truth[sl]
+                    rot_plan[0] += len(fut_sp & {e.pid for e, _ in blind.rotation[:roster.ROTATION_SLOTS]})
+                    rot_plan[1] += len(fut_sp)
+                    # next season's card: with nobody kept out (to see what idle men then do), and the two ways of dealing it
+                    roster._sidelined = lambda e, lineups_read: False
+                    free = roster._deploy(entries, dh, rc, 1, 0)
+                    roster._sidelined = honest_side
+                    reg1 = {lst[0][0].pid for lst in free.strings.values() if lst} | {e.pid for e, _ in free.rotation[:roster.ROTATION_SLOTS]}
+                    for e in entries:
+                        if e.kind != "RP" and year + 1 <= rf.DATA_LAST:
+                            men.append((year, e.kind, e.idle, e.rookie, e.age, e.proj[1], war.get((e.pid, year + 1, fr), 0.0),
+                                        anyw.get((e.pid, year + 1), 0.0), (e.pid, year + 1) in anyw, e.pid in reg1))
+                    if next_top:
+                        for name, w in (("dealt as a plan, on projections (used)", 0), ("dealt from this season's lineups", window)):
+                            card1 = roster._deploy(entries, dh, rc, 1, w, lineups_read=True)
+                            for sl, lst in card1.strings.items():
+                                if (fr, sl) in next_top and lst:
+                                    nxt[name][1] += 1
+                                    nxt[name][0] += lst[0][0].pid == next_top[(fr, sl)]
+                                    nxt[name][2] += war.get((lst[0][0].pid, year + 1, fr), 0.0)
+                                    nxt[name][3] += lst[0][1]
+    finally:
+        roster._claims, roster._sidelined = honest_claims, honest_side
+    return {"win_h": win_h, "win_p": win_p, "rule": rule, "plan": plan, "rot": rot, "rot_plan": rot_plan, "next": nxt,
+            "men": pd.DataFrame(men, columns=["year", "kind", "idle", "rookie", "age", "proj1", "club1", "any1", "played1", "reg1"]),
+            "rows": n_rows}
+
+
+def lineup_coverage() -> dict:
+    """How complete the starting lineups in the game logs are."""
+    total = empty = unknown = games = 0
+    ids = sources.retro_to_pid()
+    for y in range(rf.FIT_FIRST, rf.FIT_LAST + 1):
+        path = roster._gamelog_path(y)
+        g = pd.read_csv(path, header=None, dtype=str, encoding="latin-1", keep_default_na=False)
+        games += len(g)
+        for side in (0, 1):
+            for k in range(9):
+                col = g[105 + 27 * side + 3 * k]
+                total += len(col)
+                empty += int((col == "").sum())
+                unknown += int((~col.isin(list(ids)) & (col != "")).sum())
+            col = g[101 + 2 * side]
+            total += len(col)
+            empty += int((col == "").sum())
+            unknown += int((~col.isin(list(ids)) & (col != "")).sum())
+    return {"games": games, "total": total, "empty": empty, "unknown": unknown}
+
+
+def s_in_season(fitted: dict, F: dict, U5: pd.DataFrame, cmp_: pd.DataFrame, acq: dict, mem: dict, census: dict) -> tuple:
+    say("in-season checks (the calendar, the lineups, July charts) ...")
     rc, rep = fitted["roster"], fitted["_roster_report"]
     place_rate = rf.place_rates(rep["delivery_by_place"])
     L = ["## 7. Question 4: what about a chart drawn in the middle of a season?", "",
-         "The source tables are season totals for each club a man played for. They are not daily. So for a date inside "
-         "a season the chart knows who is on the club that morning (trades, signings, releases and debuts are dated), "
-         "and nothing about how anybody has played since Opening Day, unless he is the man being traded that day (his "
-         "line with the club he is leaving ended that day, so it is dated). Three things can still be checked.", ""]
-    L += ["### 7a. Membership in mid-season", "",
+         "The WAR and games-by-position tables are season totals for each club a man played for. They are not daily, "
+         "so nothing in them can be used for a season in progress, except the line of a man being traded that day (his "
+         "time with the club he is leaving ended that day, so it is dated). Two things about a season in progress ARE "
+         "dated, and the chart now uses both: the games played so far (the calendar, 7a) and who started them (the "
+         "lineups, 7c).", ""]
+
+    # ---------------------------------------------------------------- 7a the calendar
+    say("  the calendar ...")
+    cs = cached("calendar_study", calendar_study)
+    b = cs["bounds"]
+    L += ["### 7a. The calendar a chart may use", "",
+          "**What was wrong.** The review of this layer found that an in-season chart knew how the season would end. "
+          "The pipeline's calendar (`seasons.locate()`) takes a season's first day, last day and length from the whole "
+          "game log of that season. For a finished season that is harmless. For the season in progress it is the "
+          "future, and in 1981 and 1994 it gave the strike away: on 20 July 1994 the chart believed the season was "
+          "five-sixths over.", "",
+          "**What is used now** (`roster.season_point()`). Only games played BEFORE the date are read. How much season "
+          "is left is an estimate anyone could have made that morning: the days remaining until the day the last "
+          f"{roster.CAL_LOOKBACK} seasons usually ended, times the games per day they usually played, and never more than "
+          "a full season less the games already played. A season counts as over once no game has been played for more "
+          f"than {roster.SEASON_OVER_IDLE} days within {roster.SEASON_OVER_MARGIN} days of that usual last day.", ""]
+    rows = []
+    for date, cal, old_left, left, total in cs["shown"]:
+        rows.append([day(date), f(cal.played, 0), pct(cal.frac_left), pct(old_left), pct(left), f(cal.scale, 3),
+                     f(roster.FULL_SEASON / total, 3)])
+    L += table(["morning of", "games the typical club had played", "share of the season left: this layer's estimate",
+                "the pipeline's calendar", "what was really left (counted afterwards from the whole log)",
+                "scale applied to a line to date: this layer", "the pipeline (162 over the games the season ran to)"], rows)
+    e = cs["errs"]
+    usual = e[~e.y.isin(CAL_ODD)]
+    odd = e[e.y.isin(CAL_ODD)]
+    L += [f"'What was really left' is the answer, which the estimate must NOT match in a season that was cut short: on "
+          "20 July 1994 nobody knew. In seasons that ran their course the estimate is close: over the 1st and 15th "
+          f"of each month from May to September, {usual.y.nunique()} seasons, it is off by {pct(usual.mine.abs().mean())} "
+          f"of a season on average and {pct(usual.mine.abs().max())} at worst (the pipeline's calendar, which counts days "
+          f"not games: {pct(usual.old.abs().mean())} and {pct(usual.old.abs().max())}). In "
+          f"{', '.join(str(y) for y in CAL_ODD)}, which did not run to the usual length, it is off by "
+          f"{pct(odd.mine.abs().mean())} on average and {pct(odd.mine.abs().max())} at worst, as it should be: those are "
+          "the seasons whose length was not knowable.", "",
+          f"**The 'season over' rule was checked on every season in the game logs ({min(b)}-{max(b)}).** On "
+          f"{cs['early']} days did it call a season over, or not begun, while games remained. It calls the season over "
+          f"{' or '.join(str(k) for k in sorted({k for y, k in cs['waits'].items() if y != 1994}))} days after the last "
+          f"game in every season but 1994, where it takes {cs['waits'][1994]} days (the season stopped on "
+          f"{day(b[1994][1])}; a chart drawn in late August 1994 still expects baseball, as people then did).", "",
+          "**Where the old calendar still lives.** `seasons.py`, `players.py` and `projection.py` are not this stage's "
+          "to edit, and `grade.py` reads a mover's season to date through them. So the same fault is still in the "
+          "grade for in-season decisions (it matters in 1981 and 1994, which the game leaves out, and slightly in "
+          "every season through the scale and the share played). `roster.mover_projection()` is this layer's reading "
+          "of a man changing clubs on the honest calendar; the grade stage can call it instead. In a normal season "
+          "the two differ by a few hundredths of a win.", ""]
+
+    L += ["### 7b. Membership in mid-season", "",
           f"From section 1: on 1 July, recall is {pct(mem['recall']['mid-season'])} and ghosts hold "
           f"{pct(mem['ghost_value']['mid-season'])} of projected wins, against {pct(mem['ghost_value']['spring'])} in "
           "spring. A mid-season chart has fewer ghosts, because the men cut in spring are gone from it.", ""]
 
-    # July charts
+    # ---------------------------------------------------------------- 7c the lineups
+    say("  the lineups (1 July of every season) ...")
+    js = cached("july_study", july_study)
+    cov = cached("lineup_coverage", lineup_coverage)
+    n7 = census["1 July"]["n"]
+    L += ["### 7c. Who is playing: the dated lineups", "",
+          "**What was wrong.** Dealt from completed seasons only, a 1 July chart gave regular places to men who had "
+          "stopped playing (retired over the winter, hurt, sent down) and sat rookies who had been starting every day "
+          "since April. The review counted them; they made 'who displaces whom' unreliable in season. And a man who "
+          "debuted this season had his role read from his season-total row, which is not dated.", "",
+          "**The one dated source on a season in progress.** The Retrosheet game logs carry, for every game, the "
+          "starting pitcher and the nine starters of each club with their fielding positions. Coverage "
+          f"{rf.FIT_FIRST}-{rf.FIT_LAST}: {cov['games']} games, {cov['total']} starter entries, {cov['empty']} blank, "
+          f"{cov['unknown']} with an id that is not in the player register. The chart reads the entries dated before "
+          "its date and nothing else from the season in progress. They say who is playing where. They say nothing "
+          "about how well: a .340 hitter and a .190 hitter with the same starts look the same.", "",
+          "**How far back to look?** On 1 July of every season: is the man with the most starts at a position over the "
+          "club's last W games also the man with the most starts there over its NEXT thirty? And of the pitchers who "
+          "start one of the next thirty games, how many started one of the last W?", ""]
+    L += table(["window W (the club's last games)", "top starter at a position stays the top starter", "club-positions",
+                "next thirty games' starters who started in the window"],
+               [[("the whole season to date" if w == 999 else str(w)) + (" (used)" if w == roster.WINDOW else ""),
+                 pct(js["win_h"][w][0] / js["win_h"][w][1]), js["win_h"][w][1], pct(js["win_p"][w][0] / js["win_p"][w][1])]
+                for w in JULY_WINDOWS])
+    L += [f"For hitters a short window is best and the differences are small; for starting pitchers a longer one "
+          f"catches more of the men who will start. **{roster.WINDOW} games** is used for both: about four turns of a "
+          f"rotation. Until a club has played {roster.MIN_GAMES} games the lineups are not read and the chart is the "
+          "winter one.", "",
+          "**From a window to a first string.** Four rules were tried, each dealing the same clubs on 1 July, scored "
+          "by whether the chart's first-string man was the club's top starter at the position over its next thirty "
+          "games:", ""]
+    rows = [["no lineups: the winter deal on projections (what the layer did before)", pct(js["plan"][0] / js["plan"][1]), ""]]
+    for name, v in js["rule"].items():
+        rows.append([name, pct(v[0] / v[1]), f"{v[2]} of {v[3]}"])
+    L += table(["rule", "first string = top starter of the next thirty games",
+                "rookies who started half the window's games and are first string"], rows)
+    L += ["The four rules that read the lineups are within a point of one another and all far ahead of not reading "
+          "them. The one used is the simplest to state and seats the most everyday rookies: **the first string is the "
+          "lineup that accounts for the most starts over the club's last twenty games**, each man at a position he "
+          "started in them; where two lineups account for equally many the better projection wins; a position nobody "
+          "started goes to a man who can play it. A man arriving in the move being valued claims his own position as "
+          "if he had started all twenty: the club is getting him to play.", "",
+          f"**The rotation** is the starters who have started in the window, best projection first; the chart's five "
+          f"cover {pct(js['rot'][0] / js['rot'][1])} of the pitchers who start one of the next thirty games "
+          f"({pct(js['rot_plan'][0] / js['rot_plan'][1])} when the lineups are not read). A reliever with "
+          f"{roster.SWING_STARTS} starts in the window is counted in the rotation.", "",
+          "**Idle men.** A man who has been with the club all through the window and has not started one of its games "
+          "is *idle*: hurt, retired, sent down or benched, the data cannot say which, but he is not playing. He holds "
+          "no regular place: an idle hitter counts with the end of the bench, an idle starter goes to the back of the "
+          "queue. (A man who arrived during the window is not idle: he has not had twenty games.) On the 1 July charts:", ""]
+    L += table(["per club chart, 1 July", "figure"],
+               [["members", f(n7["members"] / n7["charts"], 1)],
+                ["idle hitters", f(n7["idle_h"] / n7["charts"], 1)],
+                ["idle starters", f(n7["idle_sp"] / n7["charts"], 1)],
+                ["men who debuted this season and have started nothing: left off the chart (`DepthChart.unplaced`)",
+                 f(n7["unplaced"] / n7["charts"], 2)],
+                ["first-string hitters who did not play for the club at all that season", f"{n7['first_ghost']} of {n7['first']}"],
+                ["rotation places one to five held by a man who did not pitch for the club that season",
+                 f"{n7['rot_ghost']} of {n7['rot']} ({pct(n7['rot_ghost'] / n7['rot'], 2)})"],
+                ["first-string hitters with no completed season (rookies who are starting)", f"{n7['first_rookie']} of {n7['first']}"]])
+    L += ["Before the lineups were read the review found 1.8% of first-string hitters and 6.4% of rotation places on "
+          "1 July charts held by men who never played for the club that season.", "",
+          "**A man who debuted this season** has no completed season. His role is read from the games he has started "
+          "before the date: a starter if he has started on the mound at least as often as in the field, otherwise a "
+          "hitter at the position he has started most, a reliever if he has only been a pitcher of record. If he has "
+          "started nothing and has no decision, nothing dated says what he plays and he is left off the chart. His "
+          "projection is the one the pipeline gives any man of that role with no record. **That is a real limit:** a "
+          "rookie having a great first half is on the chart, in the right place, valued as an ordinary rookie. A flag "
+          f"at his position is therefore withheld ('{roster.HELD_NO_RECORD}', section 2g).", ""]
+
+    # ---------------------------------------------------------------- 7d next season
+    m = js["men"]
+
+    def line(g):
+        return [len(g), f(g.proj1.sum() / max(len(g), 1)), f(g.club1.sum() / g.proj1.sum()) if g.proj1.sum() > 0 else "n/a",
+                f(g.any1.sum() / g.proj1.sum()) if g.proj1.sum() > 0 else "n/a", pct(g.played1.mean(), 0)]
+    rows = []
+    for kind, word in (("H", "hitters"), ("SP", "starters")):
+        for idle, w2 in ((False, "playing"), (True, "idle")):
+            g = m[(m.kind == kind) & (m.idle == idle)]
+            rows.append([f"{word}, {w2}"] + line(g))
+            rows.append([f"... of them, good enough for a regular place on next season's card"] + line(g[g.reg1]))
     off = rc["off_position"]
-    FJ = cached("frames_july", lambda: rf.frames(when="july", off=off))
+    FJ = cached("frames_july", lambda: rf.frames(when="july"))
     UJ = rf.unit_frame(FJ, rc, horizons=(0, 1, 2))
     sj = rf.fade_slopes(UJ, (0, 1, 2))
     so = rf.fade_slopes(U5[U5.h <= 2], (0, 1, 2))
-    cj = cached("compare_july", lambda: rf.compare(FJ, {"off_position": off}))
+    cj = cached("compare_july", lambda: rf.compare(FJ, {"off_position": off, "home_margin": rc.get("home_margin", 0.0)}))
 
     def r2(c, h, t):
         return float(c[(c.h == h) & (c.target == t)].r2_chart.iloc[0])
+    L += ["### 7d. Next season, seen from 1 July", "",
+          "**Idle men next season.** Is a man who is not playing on 1 July a fair bet for a regular place next season? "
+          "Every hitter and starter on the 1 July charts, by whether he was idle, with what he did the season after:", ""]
+    L += table(["on the 1 July chart", "men", "projected for next season, per man", "delivered for the club next season, per win projected",
+                "for any club", "played in the majors next season"], rows)
+    L += ["An idle man gives his club less than half of what the same projection gives from a man who is playing, even "
+          "when he projects well enough to start. **So on a chart drawn in season an idle man holds no regular place "
+          "on next season's card or the one after, either.**", "",
+          "**Should next season's card follow this season's lineups?** Two ways of dealing it (idle men out in both), "
+          "scored by whether its first-string man was the club's top starter at the position over the whole of the "
+          "next season:", ""]
+    L += table(["next season's card", "first string = the club's top starter there next season", "club-positions",
+                "his wins for the club next season per win credited"],
+               [[k, pct(v[0] / v[1]), v[1], f(v[2] / v[3])] for k, v in js["next"].items()])
+    L += ["Nothing in it: this season's lineups name next season's regular a point more often and credit a little "
+          "less value. The later cards stay a plan dealt on projections, the same as a winter chart.", "",
+          "**Is a chart drawn on 1 July any better about next season than an Opening Day chart?** Wins that showed up "
+          "per win of chart value (the measure of section 4), and the spread between clubs explained out of sample:", ""]
     rows = []
     for u in ("lineup", "rotation", "bullpen"):
         rows.append([u, f(so[u][1], 3), f(sj[u][1], 3), f(so[u][2], 3), f(sj[u][2], 3)])
-    L += ["### 7b. Is a chart drawn on 1 July any better about next season?", "",
-          "It knows three more months of moves and debuts than the Opening Day chart, and no results. Wins that showed "
-          "up per win of chart value (the measure of section 4):", ""]
     L += table(["unit", "next season: Opening Day chart", "1 July chart", "two seasons on: Opening Day chart", "1 July chart"], rows)
     L += table(["spread between clubs explained, out of sample", "Opening Day chart", "1 July chart"],
                [["any single position, next season", pct(r2(cmp_, 1, "any position")), pct(r2(cj, 1, "any position"))],
                 ["whole club, next season", pct(r2(cmp_, 1, "club")), pct(r2(cj, 1, "club"))],
                 ["any single position, two seasons on", pct(r2(cmp_, 2, "any position")), pct(r2(cj, 2, "any position"))]])
-    L += ["The July chart is about as good as the Opening Day chart and hardly better. So the same fade is used whatever "
-          "the date. An idea that was tried and dropped: letting the fade for 'next season' slide toward 1.0 as the "
-          "season runs out (on the argument that next season is nearer). These numbers do not support it.", ""]
+    L += ["So the same fade is used whatever the date. An idea that was tried and dropped: letting the fade for "
+          "'next season' slide toward 1.0 as the season runs out (on the argument that next season is nearer). These "
+          "numbers do not support it.", ""]
 
-    # in-season acquisitions
+    # ---------------------------------------------------------------- 7e in-season acquisitions
     A = acq["oos"]
     mid = A[A.in_season & (A.frac_left >= 0.15) & (A.frac_left <= 0.9) & A.inc_pid.notna()]
     rows = []
@@ -1132,34 +1852,43 @@ def s_in_season(fitted: dict, F: dict, U5: pd.DataFrame, cmp_: pd.DataFrame, acq
         res[kind] = x
         rows.append([UNIT_WORD[kind], len(d), f(d.frac_left.mean()), f(d.p0.mean()), f(d.here0.mean()), f(d.cost.mean()),
                      f"{pm(x[0], x[1])} ({sg(x[2])} to {sg(x[3])})", f"{pm(pt[0], pt[1], 3)}"])
-    L += ["### 7c. Players acquired during a season", "",
+    L += ["### 7e. Players acquired during a season", "",
           "A man's wins for his new club after an in-season move are in the data (that stint is all after the move), "
           "so the newcomer's half of the acquisition test can be run. Moves with between 15% and 90% of the season "
-          "left; 'established' is scaled to the share of the season left; projections are for the rest of the season.", ""]
+          "left (by this layer's calendar); 'established' is scaled to the share of the season left; projections are "
+          "for the rest of the season. The incumbent is now the man the lineups show at the position.", ""]
     L += table(["acquired", "cases", "average share of season left", "projected, rest of season", "delivered for the new club",
                 "average cost the chart predicts", "coefficient on cost: newcomer alone (95% interval)",
                 "playing time per win of incumbent"], rows)
-    L += [f"**Nothing can be seen here.** For hitters the coefficient is {pm(res['H'][0], res['H'][1])}: no sign that a "
-          "newcomer squeezed in mid-season produces less himself, but the interval is so wide that it rules nothing in "
-          "or out (it contains both 0 and -1, and the winter figure for the newcomer alone). The incumbent's half, where "
-          "about half of the winter cost was found, cannot be measured in season at all (below). One reason to expect "
-          "less of a squeeze in season: a club that trades for a man in July means to play him.", ""]
+    hx = res["H"]
+    L += [f"**Nothing can be concluded here.** For hitters the coefficient is {pm(hx[0], hx[1])} with a 95% interval "
+          f"from {sg(hx[2])} to {sg(hx[3])}: "
+          + ("it contains both 0 and -1" if hx[2] <= -1 and hx[3] >= 0 else "wide")
+          + ". The incumbent's half, where most of the winter cost was found, cannot be measured in season at all "
+          "(below). One reason to expect less of a squeeze in season: a club that trades for a man in July means to "
+          "play him. **The in-season squeeze is assumed from the winter result, not shown.**", ""]
 
-    L += ["### 7d. What cannot be measured for a date inside a season", "",
-          "- **What the club got at a position after the date.** Games and WAR by position are season totals. The "
-          "position-level tests of sections 3, 5 and 6 cannot be run from a mid-season date.",
-          "- **What the incumbent did after the date.** His season with the club is one row, covering before and after. "
-          "So the 'pair' test of section 6c, the one that found the cost in winter, has no in-season version.",
-          "- **How anybody on the club has played so far this season.** A man hitting .340 on 1 July and a man hitting "
-          ".190 look the same to the chart: both carry their projection from completed seasons. Only the man being "
-          "moved is read up to the day.",
-          "- **Who is hurt.** Nothing in the sources dates an injury. A star lost for the year in May is on the July "
-          "chart at full strength. This applies in winter too.",
-          "- **Call-ups and send-downs.** A man who has debuted is in the organisation for good as far as the chart "
-          "knows; whether he is in the majors that week is not recorded.", "",
-          "So an in-season chart is the winter method applied to the roster of the day. The evidence that it means "
-          "what it says is the winter evidence plus 7a to 7c; the in-season squeeze itself is **assumed, not shown**.", ""]
-    return L, {"H": res["H"], "july_pos_1": r2(cj, 1, "any position"), "open_pos_1": r2(cmp_, 1, "any position")}
+    L += ["### 7f. What still cannot be known for a date inside a season", "",
+          "- **How anybody on the club has played so far this season.** The lineups say who is playing, not how well. "
+          "Everybody carries his projection from completed seasons; only the man being moved is read up to the day.",
+          "- **What the club got at a position after the date, and what the incumbent did after it.** Games and WAR by "
+          "position are season totals, so the position-level tests of sections 3, 5 and 6 have no in-season version.",
+          "- **Why a man is idle.** Hurt for a week, out for the year, retired or in the minors all look the same: no "
+          "start in twenty games. A star back from two weeks on the injured list the day before a trade is idle on "
+          "that morning's chart.",
+          "- **Relievers who are not pitching.** A reliever does not start games, so the lineups cannot show that he "
+          "has stopped playing (pitchers of record are too few to tell). The bullpen queue in season is still the "
+          "winter one.",
+          "- **A club's other moves of the same day.** A chart is the club that morning. `same_day()` lists the day's "
+          "other moves and `marginal(..., earlier_add=, earlier_remove=)` applies the ones the caller knows came "
+          "first; the file orders only some of them.", ""]
+    return L, {"H": res["H"], "july_pos_1": r2(cj, 1, "any position"), "open_pos_1": r2(cmp_, 1, "any position"),
+               "plan_first": js["plan"][0] / js["plan"][1],
+               "lineup_first": next(iter(js["rule"].values()))[0] / next(iter(js["rule"].values()))[1],
+               "first_ghost": (n7["first_ghost"], n7["first"]), "rot_ghost": (n7["rot_ghost"], n7["rot"]),
+               "cal_err": float(usual.mine.abs().mean()), "waits_1994": int(cs["waits"][1994]), "early": cs["early"],
+               "idle_rate": {k: float(m[(m.kind == k) & m.idle].club1.sum() / m[(m.kind == k) & m.idle].proj1.sum()) for k in ("H", "SP")},
+               "play_rate": {k: float(m[(m.kind == k) & ~m.idle].club1.sum() / m[(m.kind == k) & ~m.idle].proj1.sum()) for k in ("H", "SP")}}
 
 
 # =============================================================================== 8. examples

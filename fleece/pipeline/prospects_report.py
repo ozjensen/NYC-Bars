@@ -27,6 +27,14 @@ N_EXAMPLES = 20
 PERIODS = [(1969, 1979, "1969-79"), (1980, 1989, "1980-89"), (1990, 1999, "1990-99"), (2000, 2009, "2000-09"),
            (2010, 2020, "2010-20")]
 HOWS = ["pid", "register+affiliate", "register+draft", "affiliate", "draft", "register", "unresolved"]
+FULL = {"stats": "FULL RECORD (identified, exact age, bats/throws, pitcher or hitter, draft finding, a season line, "
+                  "and a hitter's position from 2005 on)",
+        "pedigree": "FULL RECORD (identified, exact age, bats/throws, pitcher or hitter, draft finding)"}
+FIRST_YEAR = "full record, OR all of that except a line for a man with no game on record yet"
+FIVE_YEARS = [(pd.Timestamp(1990, 11, 1), "Nov 1990 to 1994"), (pd.Timestamp(1995, 1, 1), "1995-99"),
+              (pd.Timestamp(2000, 1, 1), "2000-04"), (pd.Timestamp(2005, 1, 1), "2005-09"),
+              (pd.Timestamp(2010, 1, 1), "2010-14"), (pd.Timestamp(2015, 1, 1), "2015 to Oct 2019"),
+              (pd.Timestamp(2019, 11, 1), "Nov 2019 on")]
 HOW_HEAD = {"pid": "id in the file", "register+affiliate": "name + clubs he played for",
             "register+draft": "name + club that drafted him", "affiliate": "found on the clubs' affiliates",
             "draft": "found in the club's draft list", "register": "name only, unconfirmed",
@@ -51,10 +59,19 @@ def period_of(year: int) -> str:
 
 # ------------------------------------------------------------------ the measurements
 def coverage(s: P.ProspectState) -> dict:
-    """What a record holds, as yes / no (None = the question does not apply to this record)."""
+    """What a record holds, as yes / no (None = the question does not apply to this record).
+
+    A FULL RECORD is everything a card of that date can hold: identified, an exact age, bats and
+    throws, pitcher or hitter, a draft finding; in the stats era also a season line, and a
+    hitter's position where games by position can be on record on that date (2005 on:
+    P.position_on_record). What a date cannot hold is not counted against anyone."""
     stats = s.era == "stats"
-    full = [s.resolved, s.age_source in ("register", "mlb file"), s.bats is not None and s.throws is not None,
-            s.role is not None, s.position is not None, s.draft_status in ("drafted", "not drafted", "not in the June lists")]
+    pos_due = stats and P.position_on_record(s.date)
+    core = [s.resolved, s.age_source in ("register", "mlb file"), s.bats is not None and s.throws is not None,
+            s.role is not None, s.draft_status in ("drafted", "not drafted", "not in the June lists")]
+    full = all(core) and (s.has_lines if stats else True) and (s.position is not None if pos_due else True)
+    first_year = stats and all(core) and not s.has_lines and s.seasons_played == 0
+    dated = s.current_due and s.season >= P.FIRST_GAMELOG
     return {
         "identified": s.resolved,
         "identity confirmed by a second source": s.resolved and s.identity.confirmed,
@@ -62,18 +79,19 @@ def coverage(s: P.ProspectState) -> dict:
         "age from a full birth date": s.age_source in ("register", "mlb file"),
         "bats / throws on file": s.bats is not None and s.throws is not None,
         "pitcher or hitter known": s.role is not None,
-        "position known (a pitcher counts)": s.position is not None,
-        "role and position from before the date": s.role_source == "lines" and (s.position == "P" or s.position_source == "fielding"),
+        "pitcher or hitter from his own playing record": (s.role_source == "lines") if stats else None,
+        "a hitter's position, where one can be on record (2005 on)": (s.position is not None)
+        if (pos_due and s.role == "hitter") else None,
         "draft finding given (drafted, or in no list)": s.draft_status != "unknown",
         "in a June draft list": s.draft_status == "drafted",
         "first professional season known": s.first_pro_season is not None,
         "at least one completed-season line": (len(s.lines) > 0) if stats else None,
         "a line of any kind (completed or to date)": s.has_lines if stats else None,
-        "to-date line given, where one is due": (bool(s.todate_ok) if s.current_due else None) if stats else None,
-        "to-date line has games, where one is due": ((s.current is not None and s.current.games > 0)
-                                                    if s.current_due else None) if stats else None,
-        "FULL RECORD (all of: identified, age, bats/throws, role, position, draft finding"
-        + (", a season line)" if stats else ")"): all(full) and (s.has_lines if stats else True),
+        "this season to date given, where games are dated (2005 on)": bool(s.todate_ok) if dated else None,
+        "... and it has games": (s.current is not None and s.current.games > 0) if dated else None,
+        FULL["stats"]: full if stats else None,
+        FULL["pedigree"]: None if stats else full,
+        FIRST_YEAR: (full or first_year) if stats else None,
     }
 
 
@@ -229,6 +247,166 @@ def position_labels() -> pd.DataFrame:
     return t
 
 
+def label_check() -> dict:
+    """The person file's position label against what a man was actually playing, season by
+    season, split by whether the register shows him reaching the majors. The measured reason a
+    hitter's position is taken from games played and from nothing else, and the measured
+    ground for the one thing the label is still read for (pitcher or not)."""
+    ll, lf, r = P.league_lines(), P.league_fielding(), P.register()
+    label = P.persons().set_index("mlbam").pos
+    made = set(r[r.mlb_first.notna()].mlbam.dropna().astype(int))
+    t = ll.groupby(["mlbam", "season"])[["pa", "outs"]].sum().reset_index()
+    t["label"] = t.mlbam.map(label)
+    t["made"] = t.mlbam.isin(made)
+    out: dict = {}
+    # a hitter's position: seasons with games by position, real playing time, not a pitcher that season
+    f = lf[(lf.season >= P.FIRST_FIELDING) & lf.pos.isin(list(P.POS_GROUP))]
+    g = f.groupby(["mlbam", "season", "pos"]).g.sum().reset_index().sort_values("g")
+    most = g.drop_duplicates(["mlbam", "season"], keep="last").set_index(["mlbam", "season"]).pos
+    h = t[(t.season >= P.FIRST_FIELDING) & (t.pa >= 100) & (t.outs <= P.PITCHER_SHARE * t.pa)]
+    h = h.join(most.rename("played"), on=["mlbam", "season"], how="inner")
+    h = h[h.label.isin(list(P.POS_GROUP))]
+    h = h.assign(lg=h.label.map(P.POS_GROUP), pg=h.played.map(P.POS_GROUP))
+    for key, m in (("made", h.made), ("never", ~h.made)):
+        d = h[m]
+        out[key] = {
+            "n": len(d), "group": (int((d.lg == d.pg).sum()), len(d)),
+            "of": (int(((d.lg == "OF") & (d.pg == "OF")).sum()), int((d.lg == "OF").sum())),
+            "c_given_label": (int(((d.lg == "C") & (d.pg == "C")).sum()), int((d.lg == "C").sum())),
+            "label_given_c": (int(((d.lg == "C") & (d.pg == "C")).sum()), int((d.pg == "C").sum())),
+        }
+    # pitcher or not: each man's FIRST season on record, with some playing time
+    first = t.sort_values("season").drop_duplicates("mlbam")
+    first = first[(first.pa + first.outs >= 30) & first.label.notna() & ~first.label.isin(["", "X", "PH", "PR", "UT", "TWP"])]
+    agree = (first.label == "P") == (first.outs > P.PITCHER_SHARE * first.pa)
+    for key, m in (("made", first.made), ("never", ~first.made)):
+        out[key]["pitcher"] = (int(agree[m].sum()), int(m.sum()))
+    return out
+
+
+def gamelog_check(recs: list, states: list) -> dict:
+    """The game-by-game files: do they add up to the season totals, what the first design's
+    to-date line would have held (seen with hindsight the record-builder does not use), and how
+    much of a man's eventual season a to-date line holds."""
+    gl, pl, files = P.game_lines(), P.player_lines(), P.game_files()
+    cols = [c for c in P.STAT_COLS if c != "g"]
+    wanted = files[(files.group != "fielding") & (files.season >= P.FIRST_GAMELOG)][["mlbam", "season"]].drop_duplicates()
+    g = gl.groupby(["mlbam", "season", "group"])[P.STAT_COLS].sum()
+    t = pl.merge(wanted, on=["mlbam", "season"]).groupby(["mlbam", "season", "group"])[P.STAT_COLS].sum()
+    both = g.join(t, lsuffix="_g", rsuffix="_t", how="outer")
+    one_sided = int(both.isna().any(axis=1).sum())
+    both = both.dropna()
+    same = (both[[c + "_g" for c in cols]].to_numpy() == both[[c + "_t" for c in cols]].to_numpy()).all(axis=1)
+    short = both[both.g_g != both.g_t]
+    per = files[files.group != "fielding"].groupby(["mlbam", "season"]).games.sum()
+    dated = per[per.index.get_level_values("season") >= P.FIRST_GAMELOG]
+    early = per[per.index.get_level_values("season") < P.FIRST_GAMELOG]
+    out = {"files": len(files), "player_seasons": len(per), "both": len(both), "same": int(same.sum()),
+           "one_sided": one_sided, "g_short": len(short), "g_short_hitting": int((short.reset_index().group == "hitting").sum()),
+           "g_more": int((short.g_g > short.g_t).sum()),
+           "dated_seasons": len(dated), "dated_with_games": int((dated > 0).sum()),
+           "early_seasons": len(early), "early_with_games": int((early > 0).sum()),
+           "first_day": gl.date.min().date(), "last_day": gl.date.max().date(),
+           "game_types": sorted(gl.game_type.unique())}
+    by_key = {k: v for k, v in gl.groupby(["mlbam", "season"])}
+    orgs = P._club_org()
+    weight = P.REAL_PA / P.REAL_OUTS
+    after, on_day, missed, n, size = [], [], [], 0, []
+    for r, s in zip(recs, states):
+        if not (s.current_due and s.season >= P.FIRST_GAMELOG and s.identity.mlbam is not None):
+            continue
+        rows = by_key.get((s.identity.mlbam, s.season))
+        if rows is None:
+            continue
+        n += 1
+        day = np.datetime64(s.date.date())
+        own = rows.club.map(lambda c: orgs.get((s.season, c))) == P.org_id(r["from_team"])
+        label = f"{s.name} ({s.date.date()})"
+        if not P.returned_later(r["name"], r["pid"], s.date, r["from_team"]):
+            if (own & (rows.date > day)).any():
+                after.append(label)
+            if (own & (rows.date == day)).any():
+                on_day.append(label)
+        if (~own & (rows.date < day)).any():
+            missed.append(label)
+        whole = float(rows.pa.sum() + rows.outs.sum() * weight)
+        if s.current is not None and s.current.games > 0 and whole > 0:
+            size.append((s.current.main_level, s.season_share, P._playing_time(s.current.total) / whole))
+    out.update({"checked": n, "after": after, "on_day": on_day, "missed": missed,
+                "size": pd.DataFrame(size, columns=["level", "share", "held"])})
+    return out
+
+
+def undated_check(recs: list, states: list) -> dict:
+    """What UNDATED_TO_DATE would add: the in-season records of seasons with no game dates,
+    rebuilt with the switch on (and the switch put back)."""
+    idx = [i for i, s in enumerate(states) if s.current_due and s.season < P.FIRST_GAMELOG and s.identity.mlbam is not None]
+    keep = P.UNDATED_TO_DATE
+    P.UNDATED_TO_DATE = True
+    try:
+        on = [P.record(states[i].identity, recs[i]["name"], recs[i]["pid"], recs[i]["date"], recs[i]["from_team"])
+              for i in idx]
+    finally:
+        P.UNDATED_TO_DATE = keep
+    off = [states[i] for i in idx]
+    given = [s for s in on if s.todate_ok]
+    why = pd.Series([s.todate_note for s in on if not s.todate_ok]).value_counts().to_dict()
+    return {"n": len(idx), "given": len(given), "with_games": sum(1 for s in given if s.current.games > 0),
+            "short": sum(1 for s in given if s.todate_partial), "withheld": why,
+            "calendar": [f"{s.name} ({s.date.date()})" for s in on if "calendar" in s.todate_note or "more games" in s.todate_note],
+            "no_line_off": sum(1 for s in off if not s.has_lines), "no_line_on": sum(1 for s in on if not s.has_lines),
+            "label_role_off": sum(1 for s in off if s.role_source == "primary position"),
+            "label_role_on": sum(1 for s in on if s.role_source == "primary position")}
+
+
+def index_hazards(states: list) -> dict:
+    """How often an index on a record rests on almost nothing (for whoever reads the indexes)."""
+    lines = [x for s in states if s.era == "stats" for x in list(s.lines) + ([s.current] if s.current else [])]
+    hit = [x for x in lines if x.total.ops_index is not None]
+    pit = [x for x in lines if x.total.ra_index is not None]
+    feats = [P.features(s) for s in states if s.era == "stats" and s.resolved]
+    masked = sum(1 for f in feats for k in range(P.SEASONS_SHOWN + 1)
+                 if f[f"s{k}_pitcher"] == 1.0 and not np.isnan(f[f"s{k}_ops_index"]))
+    return {"lines": len(lines), "hit": len(hit), "hit_under_20": sum(1 for x in hit if x.total.pa < 20),
+            "hit_under_50": sum(1 for x in hit if x.total.pa < P.REAL_PA),
+            "pitcher_with_bat": sum(1 for x in hit if x.is_pitcher),
+            "pit": len(pit), "pit_under_15": sum(1 for x in pit if x.total.outs < 15),
+            "pit_under_45": sum(1 for x in pit if x.total.outs < P.REAL_OUTS),
+            "capped": sum(1 for x in pit if x.total.ra_index >= P.INDEX_CAP),
+            "off_ladder": sum(1 for x in lines if x.top_level is None and x.games > 0),
+            "masked_leak": masked}
+
+
+def birthday_check(states: list, made: np.ndarray) -> dict:
+    """1 January as a birth date: a placeholder for "year only", or a birthday like any other?"""
+    r = P.register().dropna(subset=["birth_year", "birth_month", "birth_day"])
+    r = r[r.pro_first.notna()]
+    day = lambda m, d: int(((r.birth_month == m) & (r.birth_day == d)).sum())
+    mine = {True: [0, 0], False: [0, 0]}
+    for s, mk in zip(states, made):
+        if s.era != "stats" or not s.resolved:
+            continue
+        f = P.facts(s.identity.mlbam, s.identity.register_key)
+        if f.birth is not None:
+            mine[bool(mk)][1] += 1
+            mine[bool(mk)][0] += int(f.birth.month == 1 and f.birth.day == 1)
+    return {"register": len(r), "jan1": day(1, 1), "jan2": day(1, 2), "jul1": day(7, 1), "mine": mine}
+
+
+def split_ids(u: pd.DataFrame) -> dict:
+    """Two person-file ids with the same name and the same birth date, both with minor-league
+    lines: a career the service has filed in two places."""
+    p = P.persons().dropna(subset=["birth_date"])
+    p = p[p.mlbam.isin(set(P.league_lines().mlbam) | set(P.player_lines().mlbam))]
+    p = p.assign(k=p["name"].map(P.name_key))
+    dup = p[p.duplicated(["k", "birth_date"], keep=False)]
+    return {"names": int(dup.k.nunique()), "mine": int(dup.mlbam.isin(set(u.mlbam.dropna().astype(int))).sum())}
+
+
+def period_of_date(date: pd.Timestamp) -> str:
+    return [label for start, label in FIVE_YEARS if date >= start][-1]
+
+
 # ------------------------------------------------------------------ the report
 def build() -> str:
     t0 = time.time()
@@ -247,10 +425,25 @@ def build() -> str:
     # ---------------------------------------------------------- numbers used in the summary
     ident = np.array([s.resolved for s in states])
     cov = pd.DataFrame([coverage(s) for s in states])
-    full_col = {e: next(c for c in cov.columns if c.startswith("FULL RECORD") and (", a season line" in c) == (e == "stats"))
-                for e in ("stats", "pedigree")}
-    full = np.where(era == "stats", cov[full_col["stats"]].fillna(False), cov[full_col["pedigree"]].fillna(False)).astype(bool)
+    full_col = FULL
     st = era == "stats"
+    full = np.where(st, cov[FULL["stats"]].fillna(False), cov[FULL["pedigree"]].fillna(False)).astype(bool)
+    first_year = cov[FIRST_YEAR].fillna(False).to_numpy().astype(bool)
+    period = np.array([period_of_date(d) if e == "stats" else "" for d, e in zip(u.date, era)])
+    due = [x for x in states if x.current_due]
+    due_new = [x for x in due if x.season >= P.FIRST_GAMELOG]
+    due_old = [x for x in due if x.season < P.FIRST_GAMELOG]
+    given_new = [x for x in due_new if x.todate_ok]
+    empty_new = sum(1 for x in given_new if x.current.games == 0)
+    gc = gamelog_check(recs, states)
+    und = undated_check(recs, states)
+    lab = label_check()
+    haz = index_hazards(states)
+    bday = birthday_check(states, made)
+    split = split_ids(u)
+    conflict = [x for x in states if x.era == "stats" and x.age_conflict is not None]
+    turned = u[u.reversed.astype(bool)]
+    hitter_pos = "a hitter's position, where one can be on record (2005 on)"
 
     def share(mask, col) -> str:
         v = cov.loc[mask, col].dropna()
@@ -301,13 +494,24 @@ def build() -> str:
       f"out of {len(checkable):,} ({pct(checkable.right.sum(), len(checkable), 2)})**.")
     w(f"- **From {P.STATS_ERA_START.strftime('%-d %B %Y')} on (the \"stats era\", {n_st:,} minor leaguers)** a record "
       f"has real minor-league seasons: {share(st, 'at least one completed-season line')} have at least one completed "
-      f"season line, {share(st, 'to-date line given, where one is due')} of in-season moves get a clean "
-      f"this-season-to-date line, {share(st, 'age from a full birth date')} have an exact age, "
-      f"{share(st, 'position known (a pitcher counts)')} a position, {share(st, 'draft finding given (drafted, or in no list)')} "
-      f"a draft finding. **{pct(full[st].sum(), n_st)} have a full record.**")
+      f"season line, {share(st, 'age from a full birth date')} an exact age, "
+      f"{share(st, 'draft finding given (drafted, or in no list)')} a draft finding, and "
+      f"{share(st, 'pitcher or hitter from his own playing record')} are called a pitcher or a hitter from their own "
+      f"playing record. **{pct(full[st].sum(), n_st)} have a full record.**")
+    w(f"- **This season to date** (for a move made during a season). From the {P.FIRST_GAMELOG} season on the source "
+      "dates every game, so the line is his games dated before the decision day, whichever club they were for: "
+      f"{len(given_new):,} of the {len(due_new):,} such records have it ({empty_new} of them truthfully empty: no game "
+      f"of his that season is dated before the day). Before {P.FIRST_GAMELOG} the source has only season totals, and "
+      f"a total cannot be cut at a date, so **the {len(due_old):,} in-season records of 1991-{P.FIRST_GAMELOG - 1} show "
+      "completed seasons only**, every one of them alike. Section 4 has the alternative and what it risks (the "
+      "owner's call).")
+    w(f"- **A hitter's position** is shown only from games by position played before the date, which the source "
+      f"has from {P.FIRST_FIELDING}: {share(st, hitter_pos)} of the hitters at dates where that is possible. At earlier "
+      "dates no hitter has a position, whoever he is. MLB's whole-career position label is no longer used for it "
+      "(section 5).")
     w(f"- **Before that (the \"pedigree era\", {n_pe:,} minor leaguers)** the source holds no usable seasons, so a "
-      f"record is age, position, handedness and draft pedigree. Only **{pct(full[~st].sum(), n_pe)}** have all of "
-      "those.")
+      f"record is age, handedness, pitcher or hitter and draft pedigree. Only **{pct(full[~st].sum(), n_pe)}** have "
+      "all of those.")
     gap = {}
     for e, mask in (("stats", st), ("pedigree", ~st)):
         a_, b_ = full[mask & made], full[mask & ~made]
@@ -323,6 +527,31 @@ def build() -> str:
     w("- Not park-adjusted. Every index compares a player with his own league in his own season (a to-date line: "
       "with that league's last completed season), never with his home park.")
     w("")
+    w("### What the independent review changed")
+    w("")
+    w("An independent reviewer rebuilt the records from the raw files and downloaded the dated games for itself. "
+      "What it found, and what this build does about each:")
+    w("")
+    w(f"1. **Games from after the decision could reach a card.** The first design showed, for a move during a "
+      "season, the man's season total with the clubs of the organisation he was leaving, reasoning that such a "
+      "total must have been compiled before he left. It is not always so: the transaction file's date is "
+      "sometimes weeks before the man actually changed clubs. Measured in this run against the dated games: of "
+      f"the {gc['checked']:,} in-season records from {P.FIRST_GAMELOG} on, that total held a game played AFTER the "
+      f"day for {len(gc['after'])} ({'; '.join(gc['after']) or 'none'}), a game played ON the day for "
+      f"{len(gc['on_day'])}, and it left out games already played for another organisation's clubs for "
+      f"{len(gc['missed'])}. **Now:** from {P.FIRST_GAMELOG} the line is built from dated games and holds exactly the "
+      f"games before the day; before {P.FIRST_GAMELOG}, where no game is dated, no this-season line is shown at all.")
+    w("2. **The position label gave the outcome away even when shown only as catcher / infielder / outfielder.** "
+      "The label is one position for a whole career, and how well it fits the position a man was playing at the "
+      "time differs between those who reached the majors and those who never did. **Now:** a hitter's position comes only from games played before the date. Section 5 has "
+      "the measurement.")
+    w(f"3. **Smaller things, now on the record instead of hidden in it:** `age_conflict` (the two sources of a "
+      f"birth date disagree: {len(conflict)} stats-era records, {sum(1 for x in conflict if x.age_conflict > 0.5)} by "
+      f"more than half a year); `universe().reversed` (the transaction file has the move the wrong way round: "
+      f"{len(turned)}); `season_share` (how much of the season had gone by, so a part-season line is not read as "
+      "a short season); and the numbers handed to the rating no longer include a pitcher's batting line or any "
+      "flag that describes the source and not the player. Section 9 is written for whoever builds the rating.")
+    w("")
 
     # ---------------------------------------------------------- 1. what a record holds
     w("## 1. What a record holds")
@@ -330,9 +559,14 @@ def build() -> str:
     w("`state(name, pid, date, from_team)` returns what was on record on the morning of the decision:")
     w("")
     w("- **age** on the day (birth date from the Chadwick register; from MLB's file when the register has none);")
-    w("- **pitcher or hitter, and position**: from his own playing record before the date where there is one "
-      "(his lines say pitcher or hitter; games by position exist from 2005), otherwise from MLB's person file, "
-      "shown only as catcher / infielder / outfielder (section 5 explains why not more exactly);")
+    w("- **pitcher or hitter**: from his own playing record before the date. Only a man with no playing time on "
+      "record before the date is called one or the other by MLB's person file, and then only by whether that "
+      "file calls him a pitcher or something else; when it gives no position he has no role (section 5 has "
+      "the measurement that allows this one exception);")
+    w(f"- **position**: a pitcher is a pitcher. A hitter's position is the one he played most in the latest season "
+      f"on the record, from games by position before the date. The source has those from {P.FIRST_FIELDING}; at "
+      "earlier dates no hitter has a position, and a card should leave the line out for everyone "
+      "(`position_on_record(date)` says which dates);")
     w("- **bats / throws**;")
     w("- **draft pedigree**: year, round, overall pick, school kind, age at the draft, or the finding that he is "
       "in no June draft list. Taken only from MLB's draft lists, the same way for everyone;")
@@ -345,16 +579,21 @@ def build() -> str:
       "against his league (100 = league average): an OPS index for hitters, a run-prevention index for pitchers, "
       "strikeout and walk rates and their indexes.")
     w("")
-    w("**This season to date** is the hard part, because the source has season totals per club, not per day. "
-      "The rule: in the season of an in-season move, only his lines with affiliates of the organisation he is "
-      "LEAVING are read; they were necessarily compiled before he left. His other lines that season (another "
-      "organisation's clubs, or a club whose parent the club lists do not give) may date from after the move, "
-      "so neither their numbers nor their existence may change the record. A to-date line is measured against "
-      "the league's averages of the last completed season, because this season's averages were not known on "
-      "the day. No to-date line is given in two cases: the club he left is not one of the thirty organisations, "
-      "or the transaction file sends him back to that club before the season is over (his total with it then "
-      "includes games after the move). The second is the one place the record-builder looks at a later row, "
-      "and it can only take a line away.")
+    w(f"**This season to date**, for a move made during a season. From the {P.FIRST_GAMELOG} season on the source "
+      "lists every game with its date. The line is the sum of his games dated before the decision day (not on "
+      "it: the record is that morning's), with any club, measured against each league's averages of the last "
+      "completed season, because this season's averages were not known on the day. The club the transaction "
+      "file says he left plays no part, so a wrong date or a wrong club in that file cannot put a later game on "
+      "the line.")
+    w("")
+    w(f"Before {P.FIRST_GAMELOG} the source has only a season total per club, and a total cannot be cut at a date. "
+      "For a move during one of those seasons the record shows his completed seasons and no this-season line, "
+      "for every player alike: it depends on the date and on nothing else. `UNDATED_TO_DATE` in "
+      "`pipeline/prospects.py` switches the first design's lines back on; section 4 measures both sides of that "
+      "choice.")
+    w("")
+    w("`season_share` says how much of the major-league season's calendar had gone by on the day (the "
+      "minor-league calendar is not in the data), so a to-date line can be read for what it is: part of a season.")
     w("")
 
     # ---------------------------------------------------------- 2. identification
@@ -485,43 +724,108 @@ def build() -> str:
     w("")
     rows = []
     for c in cov.columns:
-        if c.startswith("FULL RECORD") and ", a season line" not in c:
-            continue
         v = cov.loc[st, c].dropna()
-        rows.append([c, len(v), int(v.sum()), pct(int(v.sum()), len(v))])
+        if len(v):
+            rows.append([c, len(v), int(v.sum()), pct(int(v.sum()), len(v))])
     w(md(rows, ["", "Records it applies to", "Yes", "Share"]))
     w("")
     sts = [s for s in states if s.era == "stats" and s.resolved]
-    src = pd.Series([f"{s.role_source or 'none'} / {s.position_source or 'none'}" for s in sts]).value_counts()
-    w("Where role and position come from (role / position):")
+    src = pd.Series([s.role_source or "not known" for s in sts]).value_counts()
+    w("Where \"pitcher or hitter\" comes from:")
     w("")
     w(md([[k, int(v), pct(v, len(sts))] for k, v in src.items()], ["Source", "Records", "Share"]))
     w("")
-    w("\"lines\" = his own playing record before the date; \"fielding\" = games by position before the date "
-      "(the source has them from 2005); \"primary position\" = MLB's person file, a whole-career label and the "
-      "one documented exception to the no-future rule (\"a not-yet-debuted player's position\").")
+    w("\"lines\" = his own playing time before the date. \"primary position\" = he has no playing time on record "
+      "before the date, so the record takes whether MLB's person file calls him a pitcher or something else "
+      "(a man the file gives no position stays without a role): the one documented exception to the "
+      "no-future rule (measured in section 5).")
     w("")
-    due = [s for s in sts if s.current_due]
-    unplaced = [(s.name, s.current.games, s.date.date()) for s in due
-                if s.todate_ok and s.identity.mlbam is not None and P.unplaced_rows(s.identity.mlbam, s.season)]
-    notes = pd.Series([("clean" + (", but short: he joined the club during the season" if s.todate_partial else "")
-                        + (", no games with that club yet" if s.current is not None and s.current.games == 0 else ""))
-                       if s.todate_ok else f"NOT GIVEN: {s.todate_note}" for s in due]).value_counts()
-    w(f"**This season to date** is due for {len(due):,} in-season moves:")
+    hitters = [s for s in sts if s.role == "hitter"]
+    can = [s for s in hitters if P.position_on_record(s.date)]
+    without = [s for s in can if s.position is None]
+    early_pos = sum(1 for s in hitters if not P.position_on_record(s.date) and s.position is not None)
+    w(f"**A hitter's position.** {len(can):,} of the {len(hitters):,} hitters are at a date where games by position "
+      f"can be on record (the {P.FIRST_FIELDING} season or later); {len(can) - len(without):,} of them have a position "
+      f"from those games and {len(without)} do not"
+      + (" (" + "; ".join(f"{s.name}, {s.date.date()}: {s.note}" for s in without) + ")" if without else "")
+      + f". The other {len(hitters) - len(can):,} are at earlier dates and {early_pos or 'none'} of them has a "
+      "position: a card of such a date has no position line for any hitter.")
+    w("")
+
+    def todate_outcome(s) -> str:
+        if s.todate_ok:
+            return ("his games dated before the day" if s.current.games > 0
+                    else "given and empty: no game of his that season is dated before the day")
+        return f"NOT SHOWN: {s.todate_note}"
+
+    notes = pd.Series([todate_outcome(s) for s in due]).value_counts()
+    w(f"**This season to date** is due for {len(due):,} in-season moves ({len(due_new):,} in seasons from "
+      f"{P.FIRST_GAMELOG}, {len(due_old):,} earlier):")
     w("")
     w(md([[k, int(v), pct(v, len(due))] for k, v in notes.items()], ["Outcome", "Records", "Share"]))
     w("")
-    w("A to-date line is withheld rather than guessed when it cannot be split cleanly. A clean line with no games "
-      "means the source has no game of his that season with that organisation's clubs. Where a source hole "
-      "touches that season the record carries the hole in `gaps`, and the empty line must not be read as "
-      "\"did not play\".")
+    empty = [x for x in given_new if x.current.games == 0]
+    w(f"An empty line is a true statement about the day, not missing data: {sum(1 for x in empty if x.season == 2020)} "
+      f"of the {len(empty)} are from 2020, when no minor-league season was played, and "
+      f"{sum(1 for x in empty if x.season != 2020 and x.date.month <= 6)} of the other "
+      f"{sum(1 for x in empty if x.season != 2020)} are dated before July (the major-league season, which decides "
+      "\"in season\" here, opens before the minor leagues do, and short-season and Rookie leagues start in "
+      "mid-June). Where a source hole touches the season the record says so in `gaps`.")
     w("")
-    w(f"One known weakness of the rule, counted here with hindsight the record-builder does not use: "
-      f"{len(unplaced)} of the {len(due):,} men also have a line that season with a club whose parent the club lists "
-      f"do not give (co-op clubs, shared summer-league clubs). If those games came before the move, his to-date "
-      f"line is short by them; for {sum(1 for x in unplaced if x[1] == 0)} of the {len(unplaced)} it is empty. "
-      "The line is never wrong, only possibly incomplete: "
-      + "; ".join(f"{nm} ({d})" for nm, _g, d in unplaced) + ".")
+    w(f"**The game-by-game files.** {gc['files']:,} files were downloaded for {gc['player_seasons']:,} player-seasons: "
+      "every identified minor leaguer moved during a season, for that season (hitting and pitching; games by "
+      f"position from {P.FIRST_GAMELOG}). The service returns dated games for {gc['early_with_games']} of the "
+      f"{gc['early_seasons']:,} player-seasons before {P.FIRST_GAMELOG} and for {gc['dated_with_games']:,} of the "
+      f"{gc['dated_seasons']:,} from {P.FIRST_GAMELOG} on (2020 had no season). The dated games run from "
+      f"{gc['first_day']} to {gc['last_day']}; every one is a regular-season game (types on file: "
+      f"{', '.join(gc['game_types'])}). Added up over a whole season, the dated games equal the season total the "
+      f"service gives for the same man in **{gc['same']:,} of {gc['both']:,}** cases, on every one of the "
+      f"{len(P.STAT_COLS) - 1} counting numbers but games played (hitting and pitching separately; from "
+      f"{P.FIRST_GAMELOG} on, a season total with no dated games behind it, or the reverse: {gc['one_sided']}). So a to-date line is the same kind of "
+      "number as a completed season's line, stopped at a date. The games column is the one exception: in "
+      f"{gc['g_short']} of the {gc['both']:,} (batting lines: {gc['g_short_hitting']}) the dated file has fewer "
+      f"games than the season total (more: {gc['g_more']}), because it lists only the games in which a man came "
+      "to bat. Most are pitchers. A to-date line's count of games as a hitter can therefore be a game or two "
+      "short; games are shown, never used in an index.")
+    w("")
+    sz = gc["size"]
+    groups = [("Triple-A to Single-A (full-season leagues)", sz.level.isin([11, 12, 13, 14])),
+              ("Short-season A, Rookie, foreign rookie", sz.level.isin([15, 16, 17])),
+              ("All", pd.Series(True, index=sz.index))]
+    w("**How much of a season a to-date line holds** (seen with hindsight the record-builder does not use: his "
+      "playing time before the day as a share of his whole season in the dated games):")
+    w("")
+    w(md([[k, int(m.sum()), f"{100 * sz.share[m].median():.0f}%", f"{100 * sz.held[m].median():.0f}%",
+           f"{100 * sz.held[m].quantile(0.25):.0f}% to {100 * sz.held[m].quantile(0.75):.0f}%"] for k, m in groups if m.sum()],
+         ["Level he mostly played at", "Lines with games", "`season_share` (median)",
+          "share of his season on the line (median)", "middle half"]))
+    w("")
+    w("`season_share` follows the major-league calendar, which starts with the full-season minor leagues and "
+      "ends about four weeks after them; short-season and Rookie leagues start in mid-June. Whoever scales a "
+      "to-date line to a whole season should use the measured column, not `season_share` alone.")
+    w("")
+    back = sum(v for k, v in und["withheld"].items() if "returns him" in k)
+    other = {k: v for k, v in und["withheld"].items() if "returns him" not in k and "more games" not in k}
+    w(f"**The owner's call: a move during a season before {P.FIRST_GAMELOG}** ({und['n']:,} identified records).")
+    w("")
+    w(f"- *As built* (`UNDATED_TO_DATE = False`): completed seasons only. {und['n'] - und['no_line_off']:,} of the "
+      f"{und['n']:,} have at least one; {und['no_line_off']} have none and show age and pedigree alone "
+      f"({und['label_role_off']} of them are called a pitcher or a hitter by the label). Nothing on these cards "
+      "can come from after the day, and how complete one is depends only on its date.")
+    w(f"- *With the switch on*: {und['given']:,} would also show his season total with the clubs of the "
+      f"organisation he was leaving ({und['with_games']:,} with games; {und['short']} marked short because the "
+      f"file shows him joining that club during the season). {sum(und['withheld'].values())} would still show none: "
+      f"{back} because the file sends him back to the same club later that season, {len(und['calendar'])} because "
+      "the total holds more games than had been played by that date"
+      + (f" ({'; '.join(und['calendar'])})" if und["calendar"] else "")
+      + (", " + ", ".join(f"{v}: {k}" for k, v in other.items()) if other else "") + ".")
+    w(f"- *What the switch risks.* The total is right only if the man really left on the day the transaction "
+      f"file gives. Where that can be checked ({P.FIRST_GAMELOG} on) {len(gc['after'])} of {gc['checked']:,} totals "
+      f"held games from after the day and {len(gc['on_day'])} a game on the day. Before {P.FIRST_GAMELOG} the "
+      f"calendar proves {len(und['calendar'])} impossible, and the rest cannot be checked by anything in the "
+      "sources: a total that holds a week of later games looks like any other. That is a piece of the future on "
+      f"a card (rule 1), rarely. And with the switch on, the {back} trades that send a man back must stay out of "
+      "the question pool, because knowing that he comes back is itself the future.")
     w("")
     nol = pd.Series([s.note for s in sts if not s.has_lines]).value_counts()
     w("Identified, in the stats era, and no line at all (a real state, not missing data, unless a hole is listed):")
@@ -547,8 +851,6 @@ def build() -> str:
         w("")
         rows = []
         for c in cov.columns:
-            if c.startswith("FULL RECORD") and c != full_col[e]:
-                continue
             x, y = cov.loc[a_, c].dropna(), cov.loc[b_, c].dropna()
             if not len(x) and not len(y):
                 continue
@@ -571,30 +873,84 @@ def build() -> str:
     rows = []
     for lo, hi, label in [(1969, 1979, "1969-79"), (1980, 1987, "1980-87"), (1988, 1990, "1988 to Oct 1990")]:
         m = (year >= lo) & (year <= hi) & ~st
-        rows.append([label, int((m & made).sum()), pct(full[m & made].sum(), (m & made).sum()), int((m & ~made).sum()),
-                     pct(full[m & ~made].sum(), (m & ~made).sum()), pct(ident[m & ~made].sum(), (m & ~made).sum())])
-    for lo, hi, label in [(1990, 1999, "Nov 1990 to 1999"), (2000, 2009, "2000-09"), (2010, 2020, "2010-20")]:
-        m = (year >= lo) & (year <= hi) & st
-        rows.append([label, int((m & made).sum()), pct(full[m & made].sum(), (m & made).sum()), int((m & ~made).sum()),
-                     pct(full[m & ~made].sum(), (m & ~made).sum()), pct(ident[m & ~made].sum(), (m & ~made).sum())])
-    w(md(rows, ["Decisions", "Reached the majors", "of them, full record", "Never did", "of them, full record",
-                "of them, identified"]))
+        rows.append([label, int((m & made).sum()), pct(full[m & made].sum(), (m & made).sum()), "n/a",
+                     int((m & ~made).sum()), pct(full[m & ~made].sum(), (m & ~made).sum()), "n/a",
+                     pct(ident[m & ~made].sum(), (m & ~made).sum())])
+    for _start, label in FIVE_YEARS:
+        m = period == label
+        a_, b_ = m & made, m & ~made
+        rows.append([label, int(a_.sum()), pct(full[a_].sum(), a_.sum()), pct(first_year[a_].sum(), a_.sum()),
+                     int(b_.sum()), pct(full[b_].sum(), b_.sum()), pct(first_year[b_].sum(), b_.sum()),
+                     pct(ident[b_].sum(), b_.sum())])
+    w(md(rows, ["Decisions", "Reached the majors", "full record", "full, or no game yet", "Never did", "full record",
+                "full, or no game yet", "of them, identified"]))
+    w("")
+    w("\"Full, or no game yet\" also counts a man who has everything but a line because no game of his is on "
+      "record before the date (see below).")
     w("")
     w("### Put plainly")
     w("")
+    def thin_cause(x) -> str:
+        if not x.resolved:
+            return "not identified"
+        if x.identity.mlbam is None:
+            return "identified in the register only (no MLB id)"
+        if not x.has_lines:
+            return x.note
+        if P.position_on_record(x.date) and x.position is None:
+            return f"a hitter whose lines on the record have no games by position (latest line: {x.last_played})"
+        return "a personal detail missing (exact age, bats / throws or the draft finding)"
+
+    thin = pd.DataFrame([(thin_cause(x), bool(mk)) for x, mk, f_ in zip(states, made, full) if x.era == "stats" and not f_],
+                        columns=["cause", "made"])
     w(f"- **Stats era: the gap is small.** {100 * gap['stats'][0]:.1f}% against {100 * gap['stats'][1]:.1f}% full "
-      "records. What is left comes from a handful of names that could not be identified (only a never-made-it "
-      "player can be unidentified, because an id is exact) and from men with no line on record. A card built "
-      "from these records does not tell the two groups apart by its completeness.")
+      f"records. Every one of the {len(thin)} records that fall short, by cause:")
+    w("")
+    w(md([[k, int((g.made).sum()), int((~g.made).sum())] for k, g in sorted(thin.groupby("cause"), key=lambda kv: -len(kv[1]))],
+         ["Why the record is not full", "Later reached the majors", "Never did"]))
+    w("")
+    w("  A name that could not be identified is always a man who never made it (an id is exact), which is why "
+      "nothing from `identity` may reach a card. The other causes are states of the day, not missing data.")
+    late = sorted([(x, bool(mk)) for x, mk, f_, per in zip(states, made, full, period)
+                   if per == FIVE_YEARS[-1][1] and not f_], key=lambda xm: xm[0].date)
+    n_late = int((period == FIVE_YEARS[-1][1]).sum())
+    w(f"- **From {FIVE_YEARS[-1][0].strftime('%-d %B %Y')} the gap comes back, for a reason of its own.** Of the "
+      f"{n_late} minor leaguers moved from that day on, {len(late)} have no line, and "
+      f"{sum(1 for _x, mk in late if not mk)} of those {len(late)} are men who never reached the majors: "
+      + "; ".join(f"{x.name} ({x.date.date()})" for x, _mk in late)
+      + f". None had a professional game on record on the day ({sum(1 for x, _mk in late if x.date.year == 2020)} of "
+      "them were moved in 2020, when no minor-league season was played), so the record is true and complete "
+      "as it stands: age, pedigree, \"no professional game yet\". And "
+      "\"never reached the majors\" here only means \"not by February 2022\", when the transaction file ends; "
+      "a man drafted in 2019 or 2020 had hardly had the chance. Two honest ways to deal with it (**the pool "
+      "stage's call**): lay out \"no professional game yet\" as a card of its own kind, which makes these "
+      "records complete (the \"full, or no game yet\" columns above); or end the question pool with the 2019 "
+      "season. What must not happen is that such a card looks like a thin version of the usual one.")
     w(f"- **Pedigree era: the gap is large and cannot be engineered away.** {100 * gap['pedigree'][0]:.1f}% against "
       f"{100 * gap['pedigree'][1]:.1f}%. The reason is in the sources, not in the code: MLB's files hold a full "
-      "person record (position, bats, throws, birth date) for every man who reached the majors, but for a man "
-      "who did not, and who played before the 1988 seasons the service holds, there is often only a draft-list "
-      "stub (name and position) or nothing. If pedigree-era cards showed every field they have, a thin card "
-      "would mean \"never made it\" almost every time.")
-    w("- **A second leak was found in the labels themselves and closed.** MLB's person file gives the position "
-      "of a man who reached the majors exactly (LF, CF, RF, DH) and of a man who did not often only as \"OF\" or "
-      "\"IF\". Hitters on file who are professionals in the register:")
+      "person record (bats, throws, birth date) for every man who reached the majors, but for a man who did "
+      "not, and who played before the 1988 seasons the service holds, there is often only a draft-list stub or "
+      "nothing. If pedigree-era cards showed every field they have, a thin card would mean \"never made it\" "
+      "almost every time.")
+    w("- **MLB's position label is a whole-career label, and a hitter's position is no longer taken from it.** "
+      "The first version of this report said a leak in the labels had been closed by showing the label only as "
+      "catcher / infielder / outfielder. The independent review showed that was not enough, and this run "
+      f"measures it on every minor-league hitter-season {P.FIRST_FIELDING}-{P.LAST_STATS} with 100 or more plate "
+      "appearances: the label against the position the man actually played most that season.")
+    w("")
+    a_, b_ = lab["made"], lab["never"]
+    w(md([["hitter-seasons", f"{a_['n']:,}", f"{b_['n']:,}"]]
+         + [[text, pct(*a_[k]), pct(*b_[k])] for k, text in (
+             ("group", "the label's group (catcher / infield / outfield) is the one he played most"),
+             ("of", "label says outfielder: he played the outfield most"),
+             ("c_given_label", "label says catcher: he caught most"),
+             ("label_given_c", "he caught most: the label says catcher"))],
+         ["", "Later reached the majors", "Never did"]))
+    w("")
+    w("  The label is one position for a whole career, and it fits the two groups differently: for a man it "
+      "calls an outfielder it is right more often when he never made it, for a man it calls a catcher more "
+      "often when he did. Either way the same label is a different fact for the two groups. The exact labels "
+      "differ even more; hitters on file who are professionals in the register:")
     w("")
     pl = position_labels()
     tot = pl.sum()
@@ -603,21 +959,38 @@ def build() -> str:
          ["Label in the person file", f"of the {int(tot['reached']):,} who reached the majors",
           f"of the {int(tot['never']):,} who never did"]))
     w("")
-    w("  So a position taken from the person file is shown only as C, IF or OF (`POS_GROUP`). A position taken "
-      "from games actually played before the date (2005 on) is exact and is the same kind of fact for both groups.")
-    nopos = {(e, m): sum(1 for s, mk in zip(states, made) if s.resolved and s.era == e and bool(mk) == m
-                         and s.role == "hitter" and s.position is None)
-             for e in ("stats", "pedigree") for m in (True, False)}
-    w(f"  What is left of it: a man the person file calls a designated hitter (or a pitcher, when his lines say he "
-      f"hit) has no group to be shown under, so he is a hitter with no position. Stats era: "
-      f"{nopos[('stats', True)]} who reached the majors and {nopos[('stats', False)]} who did not. Pedigree era: "
-      f"{nopos[('pedigree', True)]} and {nopos[('pedigree', False)]}.")
+    w(f"  So a hitter's position comes from games by position played before the date ({P.FIRST_FIELDING} on) and "
+      "from nothing else. At earlier dates no hitter has one: that is a fact about the date, the same for "
+      "everybody.")
+    by_label = {(e, m): sum(1 for x, mk in zip(states, made) if x.resolved and x.era == e and bool(mk) == m
+                            and x.role_source == "primary position")
+                for e in ("stats", "pedigree") for m in (True, False)}
+    no_role = {(e, m): sum(1 for x, mk in zip(states, made) if x.resolved and x.identity.mlbam is not None and x.era == e
+                           and bool(mk) == m and x.role is None)
+               for e in ("stats", "pedigree") for m in (True, False)}
+    w(f"- **What is still read from the label: pitcher or not, and only for a man with no playing time on record "
+      f"before the date.** Measured on every minor leaguer's first season on record (30 or more plate appearances "
+      f"and outs together): the label's \"pitcher or not\" is what he did that season for "
+      f"{pct(*a_['pitcher'], 2)} of the {a_['pitcher'][1]:,} who later reached the majors and "
+      f"{pct(*b_['pitcher'], 2)} of the {b_['pitcher'][1]:,} who never did. It is used for "
+      f"{by_label[('stats', True)] + by_label[('stats', False)]} stats-era records ({by_label[('stats', True)]} who "
+      f"reached the majors, {by_label[('stats', False)]} who did not) and for every pedigree-era record, where "
+      "there are no lines to go by. When the file gives no position at all the man has no role: that happens "
+      f"to {no_role[('stats', True)]} and {no_role[('stats', False)]} identified stats-era records with an MLB id "
+      f"(reached / never), and to {no_role[('pedigree', True)]} and {no_role[('pedigree', False)]} in the pedigree "
+      "era, where it is part of the gap already shown.")
     w("- **What the next stage should do** (the owner's call where marked):")
     w("  1. Never put anything from `state.identity` on a card or into the rating: how a man was identified is "
       "itself the outcome.")
-    w("  2. Show age in whole years (a few never-made-it players have only a birth year).")
-    w("  3. Stats era: use the full record. The measured gap is above.")
-    w("  4. Pedigree era (**owner's call**): either (a) keep trades with a minor leaguer before "
+    w(f"  2. Show age in whole years (a few never-made-it players have only a birth year, and for "
+      f"{len(conflict)} stats-era records the two sources of a birth date disagree: `age_conflict`).")
+    w("  3. Stats era: use the full record. Leave the position line out for every hitter at a date where "
+      "`position_on_record(date)` is False, and give \"no professional game yet\" a card of its own kind.")
+    w("  4. Resolve each name once, when the pool is built, and call `record()` with the stored identity from "
+      f"then on. Drop or turn round the {len(turned)} move(s) flagged `reversed` in `universe()`"
+      + (" (" + "; ".join(f"{r.name}, {r.date.date()}, listed {r.from_team} to {r.to_team}" for r in turned.itertuples()) + ")"
+         if len(turned) else "") + ".")
+    w("  5. Pedigree era (**owner's call**): either (a) keep trades with a minor leaguer before "
       f"{P.STATS_ERA_START.date()} out of the question pool, as is already done for other data that cannot be "
       "trusted, or (b) show such a man with a fixed short card that every identified player can fill (see the "
       "single-field rows above for which fields come closest), accepting the gap printed here. What must not "
@@ -722,7 +1095,8 @@ def build() -> str:
          "record shows no line, and `gaps` says so."],
         ["No games by position before 2005",
          f"first season with fielding rows: {int(lf.season.min())}",
-         "Before that a hitter's position comes from the person file and is shown only as C / IF / OF."],
+         "At a date before them no hitter has a position on a record (`position_on_record(date)` is False), for "
+         "every player alike. The person file's label is not used."],
         ["No 2020 minor-league season", f"rows for 2020: {int((ll.season == 2020).sum())}",
          "Decisions in the 2020-21 offseason show 2019 and earlier; `gaps` says why 2020 is empty."],
         ["The draft lists hold the regular June draft only",
@@ -755,15 +1129,14 @@ def build() -> str:
         ["Some clubs have no known parent",
          f"{pct(a88.org.isna().sum(), len(a88))} of minor-league club-seasons {P.FIRST_STATS}-{P.LAST_STATS} "
          "(co-op and independent clubs; all Mexican League clubs)",
-         "A line with such a club is never part of a to-date line (it cannot be tied to the organisation he is "
-         f"leaving), so the to-date line may be short: {len(unplaced)} in-season records, named in section 4. "
-         "Completed seasons are not affected."],
-        ["Season totals are per club, not per day",
-         f"{int(sum(1 for s in due if 'returns him' in s.todate_note))} of {len(due):,} in-season moves cannot be "
-         f"split cleanly (the man is traded back before the season ends); "
-         f"{int(sum(1 for s in due if s.todate_partial))} are clean but short",
-         "See section 4. A man the file sends back to the same club before that season is over gets no to-date "
-         "line. A man who joined the club during the season gets a clean line marked `todate_partial`."],
+         "Does not touch a record as built: a dated to-date line counts every game before the day, whatever the "
+         "club. It would matter only with `UNDATED_TO_DATE` on (a line with such a club cannot be tied to the "
+         "organisation he is leaving). Completed seasons are not affected."],
+        [f"Games are dated only from the {P.FIRST_GAMELOG} season",
+         f"dated games for {gc['early_with_games']} of {gc['early_seasons']:,} player-seasons before "
+         f"{P.FIRST_GAMELOG}; for {gc['dated_with_games']:,} of {gc['dated_seasons']:,} from {P.FIRST_GAMELOG} on",
+         f"From {P.FIRST_GAMELOG} a to-date line is his games dated before the day. Before it none is shown: "
+         f"{len(due_old):,} in-season records show completed seasons only (section 4; the owner's call)."],
         ["A league's averages are not known until the season ends",
          f"from one season to the next a league's hitting baseline moves by a median of {drift['hit_median']:.1f} "
          f"index points (9 in 10 moves are under {drift['hit_p90']:.1f}); its run baseline by {drift['pit_median']:.1f} "
@@ -774,7 +1147,15 @@ def build() -> str:
         ["Two sources of a birth date",
          f"{born['both']:,} players have one in both; identical for {pct(born['same'], born['both'])}, same year "
          f"for {pct(born['same_year'], born['both'])}",
-         "The register is used first, MLB's file second; `age_source` says which."],
+         "The register is used first, MLB's file second; `age_source` says which. When both exist and differ the "
+         f"record says by how much (`age_conflict`, in years): {len(conflict)} stats-era records, "
+         f"{sum(1 for x in conflict if x.age_conflict > 0.5)} by more than half a year. Nothing in the sources says "
+         "which of the two is right."],
+        ["The same man could be filed under two ids",
+         f"same name and same birth date under two ids, both with minor-league lines: {split['names']} names in the "
+         f"whole person file, {split['mine']} among the players moved",
+         "Not repaired (nothing to repair among the players moved). A career split under two ids whose birth "
+         "dates also differ could not be told from two men of the same name, and is not looked for."],
         ["Not park-adjusted", "no park data in the sources",
          "Every index compares a man with his league, not with his home park. Said wherever an index is described."],
     ]
@@ -797,8 +1178,54 @@ def build() -> str:
         w("```")
         w("")
 
-    # ---------------------------------------------------------- 9. draft check, judgement calls
-    w("## 9. Other checks")
+    # ---------------------------------------------------------- 9. for the rating and the cards
+    w("## 9. For whoever builds the rating and the cards")
+    w("")
+    w(f"Things in a record that are easy to misread. The counts are over the {haz['lines']:,} season lines on the "
+      "stats-era records of this report.")
+    w("")
+    w("- **The indexes do not all point the same way.** Higher is better for the player on `ops_index`, "
+      "`bb_index` (a hitter's walks), `ra_index`, `era_index` and `pk_index` (a pitcher's strikeouts). Higher is "
+      "WORSE on `k_index` (a hitter's strikeouts) and `pbb_index` (a pitcher's walks).")
+    w(f"- **An index is only as good as the playing time under it.** {haz['hit_under_20']:,} of the {haz['hit']:,} "
+      f"lines with a hitting index rest on fewer than 20 plate appearances ({haz['hit_under_50']:,} on fewer than "
+      f"{P.REAL_PA}); {haz['pit_under_15']:,} of the {haz['pit']:,} with a pitching index rest on fewer than five "
+      f"innings ({haz['pit_under_45']:,} on fewer than {P.REAL_OUTS // 3}). {haz['capped']} pitching lines allowed "
+      f"no run at all and carry the cap, {P.INDEX_CAP:.0f}. Weight or shrink every index by `pa` or `outs`, and "
+      "never show one without them.")
+    w(f"- **A pitcher's batting line is not a hitter's line.** {haz['pitcher_with_bat']:,} pitcher-seasons carry a "
+      "hitting index from a handful of plate appearances. The record keeps the numbers, because they are true. "
+      "`features()` gives each season one side of the ball (`s1_pitcher` says which) and blanks the other; "
+      f"pitcher-seasons that still carry a batting index in `features()`: {haz['masked_leak']}.")
+    w(f"- **The Mexican League is off the ladder of levels.** {haz['off_ladder']} lines are entirely in it: "
+      "`top_level` and the `*_rank` features are empty for them, which means \"not on the ladder\", not "
+      "\"level unknown\".")
+    w("- **A to-date line is part of a season.** `league_state()`, the route the rating is fitted on, never "
+      "produces one, so a rating fitted there has never seen a part-season. After `fold_current()` the line sits "
+      "where last season would, still marked `to_date`, with `season_share` beside it. Its counting numbers "
+      "(games, plate appearances, home runs, innings) are for part of a season and will read as a short season "
+      "unless they are scaled (section 4 has the measured sizes) or left out in favour of rates and indexes. "
+      "`fold_current()` also moves the age to 1 November of that season, where `league_state()` measures it.")
+    w("- **Flags that describe the source and the date, not the player, stay out of the rating**: `current_due`, "
+      "`todate_ok`, `todate_partial`, `gaps`, `note`, and everything in `identity`. `features()` leaves them out.")
+    w("- **\"Never reached the majors\" in this report means \"not by February 2022\"**, when the transaction "
+      "file ends. That is good enough to measure outcome-blindness. It is not an outcome to fit a rating on: "
+      "outcomes belong to the value files, reached through `register().bbref`.")
+    a_, b_ = bday["mine"][True], bday["mine"][False]
+    w(f"- **Ages.** `age` is exact to the birth date on file; show it in whole years. The reviewer asked whether "
+      "a birth date of 1 January is a stand-in for \"year only\". Measured: of the "
+      f"{bday['register']:,} professionals with a full birth date in the register, {bday['jan1']} were born on "
+      f"1 January ({pct(bday['jan1'], bday['register'], 2)}), against {bday['jan2']} on 2 January and "
+      f"{bday['jul1']} on 1 July; one day in a year is {100 / 365.25:.2f}%. So at most a small part of the "
+      f"1 January dates can be stand-ins. Among the stats-era records here it is {a_[0]} of {a_[1]:,} who reached "
+      f"the majors and {b_[0]} of {b_[1]:,} who did not ({pct(a_[0] + b_[0], a_[1] + b_[1], 2)} together, fewer "
+      "than chance alone would give). 1 January is therefore kept as a birthday: treating it as \"year only\" "
+      "would take an exact age away from real birthdays, most of them of men who never made it, and so widen "
+      "the gap in section 5. Where the two sources disagree, `age_conflict` says so.")
+    w("")
+
+    # ---------------------------------------------------------- 10. draft check, judgement calls
+    w("## 10. Other checks")
     w("")
     both = dc[dc.ours & dc.theirs]
     w("**Draft findings against the transaction file.** The transaction file has draft rows only for men who "
@@ -818,13 +1245,24 @@ def build() -> str:
     w("")
     w("**The time machine.** `tests/test_prospects.py` rebuilds a sample of records inside a copy of the data in "
       "which everything dated after the decision has been destroyed: later seasons deleted from every table "
-      "(lines, games by position, league totals, club lists, draft lists), that season's lines with any club "
-      "other than the leaving organisation's deleted or overwritten with nonsense, and the register's later "
-      "facts (last season, big-league seasons, a first season still ahead) scrambled. The records must come "
-      "out identical. Identification is done before the wrecking and handed in: who a man is may be settled "
-      "with later seasons (section 2); what was on record about him may not. The transaction file is left "
-      "whole, because the one later row the builder may read (a return to the same club before the season "
-      "ends) only ever removes a line.")
+      "(lines, games by position, league totals, club lists, draft lists); every season total of the season in "
+      "progress deleted or overwritten with nonsense; every dated game played on the day or after it deleted or "
+      "overwritten; the register's later facts (last season, big-league seasons, a first season still ahead) "
+      "removed or scrambled; every hitter's position label in the person file swapped for another at random; "
+      "and the transaction file set to fail if it is opened at all. The record, the numbers handed to the "
+      "rating and the printed record must all come out identical. Identification is done before the wrecking "
+      "and handed in: who a man is may be settled with later seasons (section 2); what was on record about him "
+      "may not. A second test points the machine at records that DO need the destroyed years and checks that it "
+      "notices. With `UNDATED_TO_DATE` on, a machine of its own spares what that mode needs: the man's totals "
+      "with the club he is leaving, and the transaction file.")
+    w("")
+    w(f"**A move the transaction file has the wrong way round.** `universe()` marks a move `reversed` when, "
+      "in the season before it, the man played for the club the file says he JOINED and not for the club it "
+      f"says he LEFT, and in the season after it the other way round: {len(turned)} of {n:,}"
+      + (" (" + "; ".join(f"{r.name}, {r.date.date()}, listed {r.from_team} to {r.to_team}" for r in turned.itertuples()) + ")"
+         if len(turned) else "")
+      + ". The record of the man is the same either way; what would be wrong is which club the question is asked "
+      "about, so the pool stage should drop such a move or turn it round.")
     w("")
     w(f"*Built in {time.time() - t0:.0f} seconds.*")
     w("")

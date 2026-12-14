@@ -37,6 +37,14 @@ sources cover every professional player, whether or not he later made it:
       under one of them); asked league by league, each league's row is exact. One file per
       league-season that the whole-level files hold a row for; INDEX.json lists them and is
       written only when every one has arrived.
+  data/raw/mlbam/gamelogs/<id>_<season>_<group>.json
+      one player's minor-league season GAME BY GAME, each game with its date (group: hitting,
+      pitching or fielding). Fetched for every minor leaguer moved DURING a season from the
+      1991 season on, for that season only. Needed because a season total carries no dates:
+      "his line with the club he left" turned out to include games played after the move in
+      a few cases, and only dated games can say what was on record that morning. The service
+      has game-by-game lines from the 2005 season on and none before (the earlier files are
+      fetched all the same, so that the hole is on disk and can be counted).
   data/raw/mlbam/people_bulk/<n>.json.gz
       the same one-player record as <id>_person.json, 500 players to a request, for EVERY
       minor leaguer in the season files and every draft pick (about 82,000 people). Needed
@@ -430,11 +438,63 @@ def fetch_league_seasons(force: bool) -> None:
     _save(LEAGUE_INDEX, json.dumps([list(k) for k in keys]).encode("utf-8"))
 
 
+# ------------------------------------------------------------------ dated games, one player-season at a time
+FIRST_GAMELOG = 2005             # the service has game-by-game lines from this minor-league season on
+GAMELOG_GROUPS = ("hitting", "pitching", "fielding")
+GAMELOG_WORKERS = 6              # each answer takes over a second to arrive: about three small requests a second
+GAMELOG_PAUSE = 0.3
+
+
+def gamelog_file(pid: int, season: int, group: str) -> Path:
+    return MLBAM / "gamelogs" / f"{pid}_{season}_{group}.json"
+
+
+def gamelog_keys() -> list:
+    """(MLB id, season, group) of every game-by-game file there should be: each minor leaguer
+    moved during a season of the stats era, for that season. Fielding only from FIRST_GAMELOG
+    (the service has no fielding rows of any kind before it)."""
+    from . import prospects
+    return [(pid, season, g) for pid, season in prospects.gamelog_wanted() for g in GAMELOG_GROUPS
+            if g != "fielding" or season >= FIRST_GAMELOG]
+
+
+def _fetch_gamelog(key: tuple) -> str | None:
+    pid, season, group = key
+    url = f"{API}/people/{pid}/stats?stats=gameLog&leagueListId=milb_all&group={group}&season={season}"
+    try:
+        data = _get(url)
+        json.loads(data)                              # a truncated answer must not be saved
+        _save(gamelog_file(pid, season, group), data)
+        time.sleep(GAMELOG_PAUSE)
+        return None
+    except Exception as exc:
+        return str(exc)
+
+
+def fetch_gamelogs(force: bool) -> None:
+    """Game-by-game lines for the season in which each minor leaguer was moved (see the notes
+    at the top)."""
+    keys = gamelog_keys()
+    todo = [k for k in keys if force or not gamelog_file(*k).exists()]
+    print(f"game-by-game files: {len(keys)} wanted, {len(todo)} to fetch")
+    failed, done = [], 0
+    with ThreadPoolExecutor(max_workers=GAMELOG_WORKERS) as pool:
+        for err in pool.map(_fetch_gamelog, todo):
+            done += 1
+            if err:
+                failed.append(err)
+            if done % 250 == 0:
+                print(f"  {done} of {len(todo)}", flush=True)
+    if failed:
+        raise RuntimeError(f"{len(failed)} game-by-game files failed; the first:\n{failed[0]}")
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--force", action="store_true", help="re-download files that already exist")
     ap.add_argument("--limit", type=int, default=None, help="fetch at most this many players, then stop")
-    ap.add_argument("--only", choices=("register", "drafts", "teams", "people", "seasons", "roster"), default=None,
+    ap.add_argument("--only", choices=("register", "drafts", "teams", "people", "seasons", "roster", "gamelogs"),
+                    default=None,
                     help="fetch just one part")
     args = ap.parse_args(argv)
     want = lambda part: args.only in (None, part)
@@ -452,6 +512,8 @@ def main(argv=None) -> None:
             fetch_roster(args.force)
         if want("people"):
             fetch_people(wanted_ids(), args.force, args.limit)
+        if want("gamelogs"):
+            fetch_gamelogs(args.force)
     except RuntimeError as exc:
         raise SystemExit(
             f"\n{exc}\nFetch this file by hand and place it as described in README.md "

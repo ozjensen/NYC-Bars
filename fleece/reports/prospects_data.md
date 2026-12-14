@@ -8,24 +8,39 @@ The owner's rule: **"Minor leaguers cannot be unknowns."** This report says how 
 
 - The game can ask about **4,094 minor leaguers**: 3,447 in trades and 647 Rule 5 picks. **4,075 are identified (99.5%)**; 19 stay unknown, each with a stated reason. 163 of the identified rest on a name alone and are marked unconfirmed.
 - The method that puts a name to a player was tested on the 2,345 players whose identity is certain (the file gives their id): pretending it had only their names, it named 1,961 of them through the clubs they played for or the club that drafted them, and was **right 1,959 times out of 1,961 (99.90%)**.
-- **From 1 November 1990 on (the "stats era", 3,002 minor leaguers)** a record has real minor-league seasons: 98.5% have at least one completed season line, 99.6% of in-season moves get a clean this-season-to-date line, 99.7% have an exact age, 99.1% a position, 99.6% a draft finding. **98.6% have a full record.**
-- **Before that (the "pedigree era", 1,092 minor leaguers)** the source holds no usable seasons, so a record is age, position, handedness and draft pedigree. Only **67.0%** have all of those.
-- **Outcome-blindness.** In the stats era a full record goes to 99.2% of the players who later reached the majors and 97.9% of those who never did: a gap of 1.3 points. In the pedigree era it is 97.7% against 27.6%: a gap of **70.1 points**. Before the stats era a thin card would tell the player the man never made it. Section 5 has every number and what to do about it.
+- **From 1 November 1990 on (the "stats era", 3,002 minor leaguers)** a record has real minor-league seasons: 98.5% have at least one completed season line, 99.7% an exact age, 99.6% a draft finding, and 99.1% are called a pitcher or a hitter from their own playing record. **99.0% have a full record.**
+- **This season to date** (for a move made during a season). From the 2005 season on the source dates every game, so the line is his games dated before the decision day, whichever club they were for: 823 of the 823 such records have it (64 of them truthfully empty: no game of his that season is dated before the day). Before 2005 the source has only season totals, and a total cannot be cut at a date, so **the 550 in-season records of 1991-2004 show completed seasons only**, every one of them alike. Section 4 has the alternative and what it risks (the owner's call).
+- **A hitter's position** is shown only from games by position played before the date, which the source has from 2005: 99.1% of the hitters at dates where that is possible. At earlier dates no hitter has a position, whoever he is. MLB's whole-career position label is no longer used for it (section 5).
+- **Before that (the "pedigree era", 1,092 minor leaguers)** the source holds no usable seasons, so a record is age, handedness, pitcher or hitter and draft pedigree. Only **68.4%** have all of those.
+- **Outcome-blindness.** In the stats era a full record goes to 99.5% of the players who later reached the majors and 98.3% of those who never did: a gap of 1.2 points. In the pedigree era it is 100.0% against 27.8%: a gap of **72.2 points**. Before the stats era a thin card would tell the player the man never made it. Section 5 has every number and what to do about it.
 - The two ways of building a record (by club for traded players, by league for every minor leaguer) **agree on everything compared in 1,617 of 1,619 cases (99.88%)**.
 - Not park-adjusted. Every index compares a player with his own league in his own season (a to-date line: with that league's last completed season), never with his home park.
+
+### What the independent review changed
+
+An independent reviewer rebuilt the records from the raw files and downloaded the dated games for itself. What it found, and what this build does about each:
+
+1. **Games from after the decision could reach a card.** The first design showed, for a move during a season, the man's season total with the clubs of the organisation he was leaving, reasoning that such a total must have been compiled before he left. It is not always so: the transaction file's date is sometimes weeks before the man actually changed clubs. Measured in this run against the dated games: of the 801 in-season records from 2005 on, that total held a game played AFTER the day for 2 (Danny Christensen (2007-07-13); Sean Danielson (2007-07-31)), a game played ON the day for 33, and it left out games already played for another organisation's clubs for 18. **Now:** from 2005 the line is built from dated games and holds exactly the games before the day; before 2005, where no game is dated, no this-season line is shown at all.
+2. **The position label gave the outcome away even when shown only as catcher / infielder / outfielder.** The label is one position for a whole career, and how well it fits the position a man was playing at the time differs between those who reached the majors and those who never did. **Now:** a hitter's position comes only from games played before the date. Section 5 has the measurement.
+3. **Smaller things, now on the record instead of hidden in it:** `age_conflict` (the two sources of a birth date disagree: 30 stats-era records, 11 by more than half a year); `universe().reversed` (the transaction file has the move the wrong way round: 1); `season_share` (how much of the season had gone by, so a part-season line is not read as a short season); and the numbers handed to the rating no longer include a pitcher's batting line or any flag that describes the source and not the player. Section 9 is written for whoever builds the rating.
 
 ## 1. What a record holds
 
 `state(name, pid, date, from_team)` returns what was on record on the morning of the decision:
 
 - **age** on the day (birth date from the Chadwick register; from MLB's file when the register has none);
-- **pitcher or hitter, and position**: from his own playing record before the date where there is one (his lines say pitcher or hitter; games by position exist from 2005), otherwise from MLB's person file, shown only as catcher / infielder / outfielder (section 5 explains why not more exactly);
+- **pitcher or hitter**: from his own playing record before the date. Only a man with no playing time on record before the date is called one or the other by MLB's person file, and then only by whether that file calls him a pitcher or something else; when it gives no position he has no role (section 5 has the measurement that allows this one exception);
+- **position**: a pitcher is a pitcher. A hitter's position is the one he played most in the latest season on the record, from games by position before the date. The source has those from 2005; at earlier dates no hitter has a position, and a card should leave the line out for everyone (`position_on_record(date)` says which dates);
 - **bats / throws**;
 - **draft pedigree**: year, round, overall pick, school kind, age at the draft, or the finding that he is in no June draft list. Taken only from MLB's draft lists, the same way for everyone;
 - **experience**: first professional season, seasons since. A first season that was not yet over on the day is given only when games of his that season are on record before the date (the register knows the year a man first played even when that was still ahead of him);
 - **his minor-league seasons** (stats era only): each of the last 3 completed seasons he played in, by level and combined, and for an in-season move his season to date. Hitters: G, PA, AB, H, 2B, 3B, HR, BB, SO, HBP, SF, SB. Pitchers: G, GS, outs, H, R, ER, BB, SO, HR. Plus the same thing measured against his league (100 = league average): an OPS index for hitters, a run-prevention index for pitchers, strikeout and walk rates and their indexes.
 
-**This season to date** is the hard part, because the source has season totals per club, not per day. The rule: in the season of an in-season move, only his lines with affiliates of the organisation he is LEAVING are read; they were necessarily compiled before he left. His other lines that season (another organisation's clubs, or a club whose parent the club lists do not give) may date from after the move, so neither their numbers nor their existence may change the record. A to-date line is measured against the league's averages of the last completed season, because this season's averages were not known on the day. No to-date line is given in two cases: the club he left is not one of the thirty organisations, or the transaction file sends him back to that club before the season is over (his total with it then includes games after the move). The second is the one place the record-builder looks at a later row, and it can only take a line away.
+**This season to date**, for a move made during a season. From the 2005 season on the source lists every game with its date. The line is the sum of his games dated before the decision day (not on it: the record is that morning's), with any club, measured against each league's averages of the last completed season, because this season's averages were not known on the day. The club the transaction file says he left plays no part, so a wrong date or a wrong club in that file cannot put a later game on the line.
+
+Before 2005 the source has only a season total per club, and a total cannot be cut at a date. For a move during one of those seasons the record shows his completed seasons and no this-season line, for every player alike: it depends on the date and on nothing else. `UNDATED_TO_DATE` in `pipeline/prospects.py` switches the first design's lines back on; section 4 measures both sides of that choice.
+
+`season_share` says how much of the major-league season's calendar had gone by on the day (the minor-league calendar is not in the data), so a to-date line can be read for what it is: part of a season.
 
 ## 2. Who was identified, and on what evidence
 
@@ -134,51 +149,65 @@ All 3,002 minor leaguers in decisions from 1990-11-01 on (1,625 offseason, 1,377
 | age from a full birth date | 3002 | 2992 | 99.7% |
 | bats / throws on file | 3002 | 2991 | 99.6% |
 | pitcher or hitter known | 3002 | 2991 | 99.6% |
-| position known (a pitcher counts) | 3002 | 2974 | 99.1% |
-| role and position from before the date | 3002 | 2455 | 81.8% |
+| pitcher or hitter from his own playing record | 3002 | 2974 | 99.1% |
+| a hitter's position, where one can be on record (2005 on) | 669 | 663 | 99.1% |
 | draft finding given (drafted, or in no list) | 3002 | 2991 | 99.6% |
 | in a June draft list | 3002 | 2166 | 72.2% |
-| first professional season known | 3002 | 2972 | 99.0% |
+| first professional season known | 3002 | 2971 | 99.0% |
 | at least one completed-season line | 3002 | 2956 | 98.5% |
-| a line of any kind (completed or to date) | 3002 | 2976 | 99.1% |
-| to-date line given, where one is due | 1373 | 1367 | 99.6% |
-| to-date line has games, where one is due | 1373 | 1261 | 91.8% |
-| FULL RECORD (all of: identified, age, bats/throws, role, position, draft finding, a season line) | 3002 | 2961 | 98.6% |
+| a line of any kind (completed or to date) | 3002 | 2974 | 99.1% |
+| this season to date given, where games are dated (2005 on) | 823 | 823 | 100.0% |
+| ... and it has games | 823 | 759 | 92.2% |
+| FULL RECORD (identified, exact age, bats/throws, pitcher or hitter, draft finding, a season line, and a hitter's position from 2005 on) | 3002 | 2973 | 99.0% |
+| full record, OR all of that except a line for a man with no game on record yet | 3002 | 2989 | 99.6% |
 
-Where role and position come from (role / position):
+Where "pitcher or hitter" comes from:
 
 | Source | Records | Share |
 |---|---|---|
-| lines / lines | 1792 | 59.9% |
-| lines / fielding | 663 | 22.2% |
-| lines / primary position | 506 | 16.9% |
-| lines / none | 15 | 0.5% |
-| primary position / primary position | 13 | 0.4% |
-| primary position / none | 2 | 0.1% |
-| none / none | 1 | 0.0% |
+| lines | 2974 | 99.4% |
+| primary position | 17 | 0.6% |
+| not known | 1 | 0.0% |
 
-"lines" = his own playing record before the date; "fielding" = games by position before the date (the source has them from 2005); "primary position" = MLB's person file, a whole-career label and the one documented exception to the no-future rule ("a not-yet-debuted player's position").
+"lines" = his own playing time before the date. "primary position" = he has no playing time on record before the date, so the record takes whether MLB's person file calls him a pitcher or something else (a man the file gives no position stays without a role): the one documented exception to the no-future rule (measured in section 5).
 
-**This season to date** is due for 1,373 in-season moves:
+**A hitter's position.** 669 of the 1,192 hitters are at a date where games by position can be on record (the 2005 season or later); 663 of them have a position from those games and 6 do not (Fernando Tatis, 2016-06-04: no minor-league games on record before this date; Yordan Alvarez, 2016-08-01: no minor-league games on record before this date; Owen Caissie, 2020-12-29: no minor-league games on record before this date; Reginald Preciado, 2020-12-29: no minor-league games on record before this date; Ismael Mena, 2020-12-29: no minor-league games on record before this date; Alexi Ogando, 2005-12-08: season lines on record). The other 523 are at earlier dates and none of them has a position: a card of such a date has no position line for any hitter.
+
+**This season to date** is due for 1,373 in-season moves (823 in seasons from 2005, 550 earlier):
 
 | Outcome | Records | Share |
 |---|---|---|
-| clean | 1252 | 91.2% |
-| clean, no games with that club yet | 103 | 7.5% |
-| clean, but short: he joined the club during the season | 9 | 0.7% |
-| NOT GIVEN: the transaction file returns him to the club he left later that season | 5 | 0.4% |
-| clean, but short: he joined the club during the season, no games with that club yet | 3 | 0.2% |
-| NOT GIVEN: no MLB id, so no playing record can be looked up | 1 | 0.1% |
+| his games dated before the day | 759 | 55.3% |
+| NOT SHOWN: the source has no game dates before 2005: his games this season cannot be told from games played after the move, so none are shown | 549 | 40.0% |
+| given and empty: no game of his that season is dated before the day | 64 | 4.7% |
+| NOT SHOWN: no MLB id, so no playing record can be looked up | 1 | 0.1% |
 
-A to-date line is withheld rather than guessed when it cannot be split cleanly. A clean line with no games means the source has no game of his that season with that organisation's clubs. Where a source hole touches that season the record carries the hole in `gaps`, and the empty line must not be read as "did not play".
+An empty line is a true statement about the day, not missing data: 19 of the 64 are from 2020, when no minor-league season was played, and 41 of the other 45 are dated before July (the major-league season, which decides "in season" here, opens before the minor leagues do, and short-season and Rookie leagues start in mid-June). Where a source hole touches the season the record says so in `gaps`.
 
-One known weakness of the rule, counted here with hindsight the record-builder does not use: 10 of the 1,373 men also have a line that season with a club whose parent the club lists do not give (co-op clubs, shared summer-league clubs). If those games came before the move, his to-date line is short by them; for 3 of the 10 it is empty. The line is never wrong, only possibly incomplete: Kevin Castleberry (1991-05-06); Robert Person (1991-06-26); Jonathan Hurst (1991-07-21); Buck McNabb (1995-04-26); Matt Williams (1995-05-15); Yuri Sanchez (1996-04-26); Greg Granger (1996-05-14); Cary Ammons (2001-06-20); Ben Shaffar (2001-07-20); Bryan Connell (2018-08-31).
+**The game-by-game files.** 3,541 files were downloaded for 1,361 player-seasons: every identified minor leaguer moved during a season, for that season (hitting and pitching; games by position from 2005). The service returns dated games for 0 of the 542 player-seasons before 2005 and for 797 of the 819 from 2005 on (2020 had no season). The dated games run from 2005-04-07 to 2019-09-02; every one is a regular-season game (types on file: R). Added up over a whole season, the dated games equal the season total the service gives for the same man in **1,000 of 1,000** cases, on every one of the 16 counting numbers but games played (hitting and pitching separately; from 2005 on, a season total with no dated games behind it, or the reverse: 0). So a to-date line is the same kind of number as a completed season's line, stopped at a date. The games column is the one exception: in 191 of the 1,000 (batting lines: 191) the dated file has fewer games than the season total (more: 0), because it lists only the games in which a man came to bat. Most are pitchers. A to-date line's count of games as a hitter can therefore be a game or two short; games are shown, never used in an index.
+
+**How much of a season a to-date line holds** (seen with hindsight the record-builder does not use: his playing time before the day as a share of his whole season in the dated games):
+
+| Level he mostly played at | Lines with games | `season_share` (median) | share of his season on the line (median) | middle half |
+|---|---|---|---|---|
+| Triple-A to Single-A (full-season leagues) | 679 | 64% | 75% | 67% to 83% |
+| Short-season A, Rookie, foreign rookie | 80 | 66% | 63% | 55% to 90% |
+| All | 759 | 64% | 75% | 64% to 84% |
+
+`season_share` follows the major-league calendar, which starts with the full-season minor leagues and ends about four weeks after them; short-season and Rookie leagues start in mid-June. Whoever scales a to-date line to a whole season should use the measured column, not `season_share` alone.
+
+**The owner's call: a move during a season before 2005** (549 identified records).
+
+- *As built* (`UNDATED_TO_DATE = False`): completed seasons only. 545 of the 549 have at least one; 4 have none and show age and pedigree alone (4 of them are called a pitcher or a hitter by the label). Nothing on these cards can come from after the day, and how complete one is depends only on its date.
+- *With the switch on*: 541 would also show his season total with the clubs of the organisation he was leaving (501 with games; 7 marked short because the file shows him joining that club during the season). 8 would still show none: 3 because the file sends him back to the same club later that season, 5 because the total holds more games than had been played by that date (Homer Bush (1997-04-22); Gordie Amerson (1997-04-22); Geoff Goetz (1998-05-22); Josh McKinley (2004-04-03); Brian Myrow (2004-05-15)).
+- *What the switch risks.* The total is right only if the man really left on the day the transaction file gives. Where that can be checked (2005 on) 2 of 801 totals held games from after the day and 33 a game on the day. Before 2005 the calendar proves 5 impossible, and the rest cannot be checked by anything in the sources: a total that holds a week of later games looks like any other. That is a piece of the future on a card (rule 1), rarely. And with the switch on, the 3 trades that send a man back must stay out of the question pool, because knowing that he comes back is itself the future.
 
 Identified, in the stats era, and no line at all (a real state, not missing data, unless a hole is listed):
 
 | Record note | Records |
 |---|---|
-| no minor-league games on record before this date | 14 |
+| no minor-league games on record before this date | 12 |
+| no completed minor-league season on record, and this season's games cannot be shown | 4 |
 | identified in the register only: no MLB id, so no season lines or draft record can be looked up | 1 |
 | no minor-league games on record in the last 3 seasons (last line: 2001) | 1 |
 
@@ -198,18 +227,19 @@ The rule that still stands from the first design: **missing data must never hint
 | age from a full birth date | 100.0% of 1,731 | 99.2% of 1,271 | +0.8 |
 | bats / throws on file | 100.0% of 1,731 | 99.1% of 1,271 | +0.9 |
 | pitcher or hitter known | 100.0% of 1,731 | 99.1% of 1,271 | +0.9 |
-| position known (a pitcher counts) | 99.4% of 1,731 | 98.7% of 1,271 | +0.7 |
-| role and position from before the date | 83.0% of 1,731 | 80.1% of 1,271 | +2.9 |
+| pitcher or hitter from his own playing record | 99.6% of 1,731 | 98.3% of 1,271 | +1.2 |
+| a hitter's position, where one can be on record (2005 on) | 99.2% of 376 | 99.0% of 293 | +0.2 |
 | draft finding given (drafted, or in no list) | 100.0% of 1,731 | 99.1% of 1,271 | +0.9 |
 | in a June draft list | 73.8% of 1,731 | 69.9% of 1,271 | +4.0 |
-| first professional season known | 99.8% of 1,731 | 97.9% of 1,271 | +2.0 |
+| first professional season known | 99.8% of 1,731 | 97.9% of 1,271 | +1.9 |
 | at least one completed-season line | 99.2% of 1,731 | 97.5% of 1,271 | +1.7 |
-| a line of any kind (completed or to date) | 99.7% of 1,731 | 98.3% of 1,271 | +1.4 |
-| to-date line given, where one is due | 99.4% of 685 | 99.7% of 688 | -0.3 |
-| to-date line has games, where one is due | 92.8% of 685 | 90.8% of 688 | +2.0 |
-| FULL RECORD (all of: identified, age, bats/throws, role, position, draft finding, a season line) | 99.2% of 1,731 | 97.9% of 1,271 | +1.3 |
+| a line of any kind (completed or to date) | 99.6% of 1,731 | 98.3% of 1,271 | +1.2 |
+| this season to date given, where games are dated (2005 on) | 100.0% of 414 | 100.0% of 409 | +0.0 |
+| ... and it has games | 94.2% of 414 | 90.2% of 409 | +4.0 |
+| FULL RECORD (identified, exact age, bats/throws, pitcher or hitter, draft finding, a season line, and a hitter's position from 2005 on) | 99.5% of 1,731 | 98.3% of 1,271 | +1.2 |
+| full record, OR all of that except a line for a man with no game on record yet | 99.9% of 1,731 | 99.1% of 1,271 | +0.7 |
 
-What a player of the game could infer in this era: 57.7% of these minor leaguers later reached the majors. Among the 2,961 with a full record it is 58.0%; among the 41 without one it is 34.1% (27 of the 41 never made it).
+What a player of the game could infer in this era: 57.7% of these minor leaguers later reached the majors. Among the 2,973 with a full record it is 58.0%; among the 29 without one it is 27.6% (21 of the 29 never made it).
 
 ### Pedigree era (decisions before 1990-11-01)
 
@@ -221,31 +251,57 @@ What a player of the game could infer in this era: 57.7% of these minor leaguers
 | age from a full birth date | 100.0% of 614 | 92.7% of 478 | +7.3 |
 | bats / throws on file | 100.0% of 614 | 28.5% of 478 | +71.5 |
 | pitcher or hitter known | 100.0% of 614 | 70.1% of 478 | +29.9 |
-| position known (a pitcher counts) | 97.7% of 614 | 69.9% of 478 | +27.8 |
-| role and position from before the date | 0.0% of 614 | 0.0% of 478 | +0.0 |
 | draft finding given (drafted, or in no list) | 100.0% of 614 | 77.2% of 478 | +22.8 |
 | in a June draft list | 62.5% of 614 | 65.9% of 478 | -3.4 |
 | first professional season known | 99.5% of 614 | 96.0% of 478 | +3.5 |
-| FULL RECORD (all of: identified, age, bats/throws, role, position, draft finding) | 97.7% of 614 | 27.6% of 478 | +70.1 |
+| FULL RECORD (identified, exact age, bats/throws, pitcher or hitter, draft finding) | 100.0% of 614 | 27.8% of 478 | +72.2 |
 
-What a player of the game could infer in this era: 56.2% of these minor leaguers later reached the majors. Among the 732 with a full record it is 82.0%; among the 360 without one it is 3.9% (346 of the 360 never made it).
+What a player of the game could infer in this era: 56.2% of these minor leaguers later reached the majors. Among the 747 with a full record it is 82.2%; among the 345 without one it is 0.0% (345 of the 345 never made it).
 
 ### By period
 
-| Decisions | Reached the majors | of them, full record | Never did | of them, full record | of them, identified |
-|---|---|---|---|---|---|
-| 1969-79 | 264 | 97.7% | 162 | 1.9% | 98.1% |
-| 1980-87 | 246 | 97.6% | 221 | 24.9% | 97.3% |
-| 1988 to Oct 1990 | 104 | 98.1% | 95 | 77.9% | 100.0% |
-| Nov 1990 to 1999 | 427 | 98.8% | 326 | 97.9% | 99.1% |
-| 2000-09 | 548 | 98.7% | 403 | 97.5% | 98.5% |
-| 2010-20 | 756 | 99.7% | 542 | 98.2% | 99.8% |
+| Decisions | Reached the majors | full record | full, or no game yet | Never did | full record | full, or no game yet | of them, identified |
+|---|---|---|---|---|---|---|---|
+| 1969-79 | 264 | 100.0% | n/a | 162 | 1.9% | n/a | 98.1% |
+| 1980-87 | 246 | 100.0% | n/a | 221 | 24.9% | n/a | 97.3% |
+| 1988 to Oct 1990 | 104 | 100.0% | n/a | 95 | 78.9% | n/a | 100.0% |
+| Nov 1990 to 1994 | 185 | 100.0% | 100.0% | 107 | 99.1% | 99.1% | 100.0% |
+| 1995-99 | 242 | 99.6% | 100.0% | 219 | 98.2% | 98.6% | 98.6% |
+| 2000-04 | 286 | 98.6% | 99.7% | 211 | 97.6% | 97.6% | 97.6% |
+| 2005-09 | 262 | 99.6% | 99.6% | 192 | 99.5% | 99.5% | 99.5% |
+| 2010-14 | 302 | 100.0% | 100.0% | 180 | 100.0% | 100.0% | 100.0% |
+| 2015 to Oct 2019 | 404 | 99.5% | 100.0% | 302 | 99.7% | 99.7% | 99.7% |
+| Nov 2019 on | 50 | 100.0% | 100.0% | 60 | 85.0% | 100.0% | 100.0% |
+
+"Full, or no game yet" also counts a man who has everything but a line because no game of his is on record before the date (see below).
 
 ### Put plainly
 
-- **Stats era: the gap is small.** 99.2% against 97.9% full records. What is left comes from a handful of names that could not be identified (only a never-made-it player can be unidentified, because an id is exact) and from men with no line on record. A card built from these records does not tell the two groups apart by its completeness.
-- **Pedigree era: the gap is large and cannot be engineered away.** 97.7% against 27.6%. The reason is in the sources, not in the code: MLB's files hold a full person record (position, bats, throws, birth date) for every man who reached the majors, but for a man who did not, and who played before the 1988 seasons the service holds, there is often only a draft-list stub (name and position) or nothing. If pedigree-era cards showed every field they have, a thin card would mean "never made it" almost every time.
-- **A second leak was found in the labels themselves and closed.** MLB's person file gives the position of a man who reached the majors exactly (LF, CF, RF, DH) and of a man who did not often only as "OF" or "IF". Hitters on file who are professionals in the register:
+- **Stats era: the gap is small.** 99.5% against 98.3% full records. Every one of the 29 records that fall short, by cause:
+
+| Why the record is not full | Later reached the majors | Never did |
+|---|---|---|
+| no minor-league games on record before this date | 2 | 10 |
+| not identified | 0 | 10 |
+| no completed minor-league season on record, and this season's games cannot be shown | 4 | 0 |
+| a hitter whose lines on the record have no games by position (latest line: 2004) | 1 | 0 |
+| identified in the register only (no MLB id) | 0 | 1 |
+| no minor-league games on record in the last 3 seasons (last line: 2001) | 1 | 0 |
+
+  A name that could not be identified is always a man who never made it (an id is exact), which is why nothing from `identity` may reach a card. The other causes are states of the day, not missing data.
+- **From 1 November 2019 the gap comes back, for a reason of its own.** Of the 110 minor leaguers moved from that day on, 9 have no line, and 9 of those 9 are men who never reached the majors: Zach Peek (2019-12-04); Kyle Brnovich (2019-12-04); Case Williams (2020-11-25); Garrett Stallings (2020-12-02); Jose Corniell (2020-12-15); Owen Caissie (2020-12-29); Reginald Preciado (2020-12-29); Ismael Mena (2020-12-29); Cole Wilcox (2020-12-29). None had a professional game on record on the day (7 of them were moved in 2020, when no minor-league season was played), so the record is true and complete as it stands: age, pedigree, "no professional game yet". And "never reached the majors" here only means "not by February 2022", when the transaction file ends; a man drafted in 2019 or 2020 had hardly had the chance. Two honest ways to deal with it (**the pool stage's call**): lay out "no professional game yet" as a card of its own kind, which makes these records complete (the "full, or no game yet" columns above); or end the question pool with the 2019 season. What must not happen is that such a card looks like a thin version of the usual one.
+- **Pedigree era: the gap is large and cannot be engineered away.** 100.0% against 27.8%. The reason is in the sources, not in the code: MLB's files hold a full person record (bats, throws, birth date) for every man who reached the majors, but for a man who did not, and who played before the 1988 seasons the service holds, there is often only a draft-list stub or nothing. If pedigree-era cards showed every field they have, a thin card would mean "never made it" almost every time.
+- **MLB's position label is a whole-career label, and a hitter's position is no longer taken from it.** The first version of this report said a leak in the labels had been closed by showing the label only as catcher / infielder / outfielder. The independent review showed that was not enough, and this run measures it on every minor-league hitter-season 2005-2019 with 100 or more plate appearances: the label against the position the man actually played most that season.
+
+|  | Later reached the majors | Never did |
+|---|---|---|
+| hitter-seasons | 12,664 | 33,837 |
+| the label's group (catcher / infield / outfield) is the one he played most | 90.4% | 92.6% |
+| label says outfielder: he played the outfield most | 85.1% | 93.9% |
+| label says catcher: he caught most | 94.9% | 88.4% |
+| he caught most: the label says catcher | 94.8% | 95.6% |
+
+  The label is one position for a whole career, and it fits the two groups differently: for a man it calls an outfielder it is right more often when he never made it, for a man it calls a catcher more often when he did. Either way the same label is a different fact for the two groups. The exact labels differ even more; hitters on file who are professionals in the register:
 
 | Label in the person file | of the 4,739 who reached the majors | of the 30,473 who never did |
 |---|---|---|
@@ -262,13 +318,14 @@ What a player of the game could infer in this era: 56.2% of these minor leaguers
 | SS | 10.8% | 13.0% |
 | C | 16.4% | 18.7% |
 
-  So a position taken from the person file is shown only as C, IF or OF (`POS_GROUP`). A position taken from games actually played before the date (2005 on) is exact and is the same kind of fact for both groups.
-  What is left of it: a man the person file calls a designated hitter (or a pitcher, when his lines say he hit) has no group to be shown under, so he is a hitter with no position. Stats era: 11 who reached the majors and 6 who did not. Pedigree era: 14 and 1.
+  So a hitter's position comes from games by position played before the date (2005 on) and from nothing else. At earlier dates no hitter has one: that is a fact about the date, the same for everybody.
+- **What is still read from the label: pitcher or not, and only for a man with no playing time on record before the date.** Measured on every minor leaguer's first season on record (30 or more plate appearances and outs together): the label's "pitcher or not" is what he did that season for 98.64% of the 8,219 who later reached the majors and 98.16% of the 44,940 who never did. It is used for 17 stats-era records (7 who reached the majors, 10 who did not) and for every pedigree-era record, where there are no lines to go by. When the file gives no position at all the man has no role: that happens to 0 and 0 identified stats-era records with an MLB id (reached / never), and to 0 and 34 in the pedigree era, where it is part of the gap already shown.
 - **What the next stage should do** (the owner's call where marked):
   1. Never put anything from `state.identity` on a card or into the rating: how a man was identified is itself the outcome.
-  2. Show age in whole years (a few never-made-it players have only a birth year).
-  3. Stats era: use the full record. The measured gap is above.
-  4. Pedigree era (**owner's call**): either (a) keep trades with a minor leaguer before 1990-11-01 out of the question pool, as is already done for other data that cannot be trusted, or (b) show such a man with a fixed short card that every identified player can fill (see the single-field rows above for which fields come closest), accepting the gap printed here. What must not happen is a card whose completeness varies from man to man.
+  2. Show age in whole years (a few never-made-it players have only a birth year, and for 30 stats-era records the two sources of a birth date disagree: `age_conflict`).
+  3. Stats era: use the full record. Leave the position line out for every hitter at a date where `position_on_record(date)` is False, and give "no professional game yet" a card of its own kind.
+  4. Resolve each name once, when the pool is built, and call `record()` with the stored identity from then on. Drop or turn round the 1 move(s) flagged `reversed` in `universe()` (Nate Hyatt, 2015-01-08, listed ANA to ATL).
+  5. Pedigree era (**owner's call**): either (a) keep trades with a minor leaguer before 1990-11-01 out of the question pool, as is already done for other data that cannot be trusted, or (b) show such a man with a fixed short card that every identified player can fill (see the single-field rows above for which fields come closest), accepting the gap printed here. What must not happen is a card whose completeness varies from man to man.
      What (a) would cost: 649 of the 1,732 trades dated before 1990-11-01 include at least one minor leaguer (37.5%); in the stats era it is 1,805 of 2,983 (60.5%). 204 Rule 5 picks are dated before it too. (All trades in the transaction file, before any other reason for keeping one out of the pool.)
 
 ## 6. Do the two routes describe a player the same way?
@@ -302,15 +359,16 @@ This agreement was not free. Asked for a whole level at once, the service adds a
 | 1989: no short-season A, Rookie or South Atlantic League lines | see the table in section 3 | The stats era starts after the 1990 season. A record whose seasons include 1989 carries the hole in `gaps`. |
 | 1992: no Carolina League or Florida State League lines | High-A hitting rows: 694 in 1991, 201 in 1992, 676 in 1993 | Listed in `gaps` on every record whose seasons include 1992; a missing 1992 line on such a record must not be read as "did not play". |
 | Foreign and independent leagues start late | Mexican League: 2005-2019 (missing 2018); Dominican Summer League: 2006-2019; Venezuelan Summer League: 2005-2015; American Association: 1988-1997 | Dominican and Venezuelan Summer League lines are a level of their own ("Foreign rookie", below Rookie); the Mexican League is kept off the ladder. A man who was in a summer league before it is on record shows no line, and `gaps` says so. |
-| No games by position before 2005 | first season with fielding rows: 2005 | Before that a hitter's position comes from the person file and is shown only as C / IF / OF. |
+| No games by position before 2005 | first season with fielding rows: 2005 | At a date before them no hitter has a position on a record (`position_on_record(date)` is False), for every player alike. The person file's label is not used. |
 | No 2020 minor-league season | rows for 2020: 0 | Decisions in the 2020-21 offseason show 2019 and earlier; `gaps` says why 2020 is empty. |
 | The draft lists hold the regular June draft only | 66,052 picks, 1965-2020, phase codes present: JR | The January drafts and secondary phases (held through 1986) are not there. A man who turned professional by 1987 and is in no June list gets "not in the June lists", never "not drafted". There is no signing bonus and no position recorded at the draft (the pick's position is the same whole-career label as the person file's). |
 | Some picks are filed under an id of their own | 861 of 66,052 picks (1.3%) carry an id the register does not know | 351 of them are given to the registered player they belong to (same name, first professional season in the draft year or the next, no pick of his own that year, age fits the school kind, and unique both ways). The rest stay unlinked: such a man reads "not drafted" although he was. |
 | School kind is mostly not in the lists | the list states a school class for 2,876 of 66,052 picks (1998-2020 only). For the rest it is worked out: name: 58,602, age: 2,500, marked elsewhere: 2,074 | The kind is read from the school's name ("HS", "CC" ...), from the same school being marked a junior college on another pick, and, where the name says nothing, from the pick's age at the draft (under 18.9 a high school, under 20.4 a junior college). Run on the 2,874 picks whose kind the list states, the name alone is right 93.6% of the time and name plus age 97.3% (four-year college: 99.7%; high school: 99.8%; junior college: 77.8%). Junior colleges are the weak spot. An age is on file for 87% of all picks but only 46% of those before 1980, and the check itself covers recent drafts only: treat the kind as reliable for high school against college, less so for junior college against four-year. Median age at the draft by kind: four-year college 21.8, high school 18.3, junior college 19.8, unknown 20.8. |
-| Some clubs have no known parent | 4.5% of minor-league club-seasons 1988-2019 (co-op and independent clubs; all Mexican League clubs) | A line with such a club is never part of a to-date line (it cannot be tied to the organisation he is leaving), so the to-date line may be short: 10 in-season records, named in section 4. Completed seasons are not affected. |
-| Season totals are per club, not per day | 5 of 1,373 in-season moves cannot be split cleanly (the man is traded back before the season ends); 12 are clean but short | See section 4. A man the file sends back to the same club before that season is over gets no to-date line. A man who joined the club during the season gets a clean line marked `todate_partial`. |
+| Some clubs have no known parent | 4.5% of minor-league club-seasons 1988-2019 (co-op and independent clubs; all Mexican League clubs) | Does not touch a record as built: a dated to-date line counts every game before the day, whatever the club. It would matter only with `UNDATED_TO_DATE` on (a line with such a club cannot be tied to the organisation he is leaving). Completed seasons are not affected. |
+| Games are dated only from the 2005 season | dated games for 0 of 542 player-seasons before 2005; for 797 of 819 from 2005 on | From 2005 a to-date line is his games dated before the day. Before it none is shown: 550 in-season records show completed seasons only (section 4; the owner's call). |
 | A league's averages are not known until the season ends | from one season to the next a league's hitting baseline moves by a median of 4.4 index points (9 in 10 moves are under 10.2); its run baseline by 4.7 (11.3) | A to-date line is measured against the league's last completed season (up to 3 seasons back for a league with a gap). That is the price of not using the future. |
-| Two sources of a birth date | 64,759 players have one in both; identical for 99.1%, same year for 99.7% | The register is used first, MLB's file second; `age_source` says which. |
+| Two sources of a birth date | 64,759 players have one in both; identical for 99.1%, same year for 99.7% | The register is used first, MLB's file second; `age_source` says which. When both exist and differ the record says by how much (`age_conflict`, in years): 30 stats-era records, 11 by more than half a year. Nothing in the sources says which of the two is right. |
+| The same man could be filed under two ids | same name and same birth date under two ids, both with minor-league lines: 2 names in the whole person file, 0 among the players moved | Not repaired (nothing to repair among the players moved). A career split under two ids whose birth dates also differ could not be told from two men of the same name, and is not looked for. |
 | Not park-adjusted | no park data in the sources | Every index compares a man with his league, not with his home park. Said wherever an index is described. |
 
 ## 8. Twenty records, picked by a fixed random seed (20261213)
@@ -331,7 +389,7 @@ Don Koonce | 03 Dec 1971 (offseason before 1972) | pedigree era
 [trade: NYN to CIN; later reached the majors]
 Eddie Williams | 15 Jun 1984 (in season 1984) | pedigree era
   identity: the transaction file gives his id (exact) [MLB id 124305]. id given by the transaction file.
-  age 19.6 (birth date from: register) | hitter, IF (role from: primary position; position from: primary position) | bats R, throws R
+  age 19.6 (birth date from: register) | hitter, position not on record (role from: primary position) | bats R, throws R
   draft: 1983 June draft, round 1, pick 4 overall, out of a high school, aged 18.6 (drafted 2 times; this is the latest)
   experience: professional since 1983 (pro season number 2)
   pedigree era: age and pedigree only (decisions before the stats era show no season lines)
@@ -351,7 +409,7 @@ Greg Kallevig | 01 Sep 1990 (in season 1990) | pedigree era
 [trade: NYN to KCA; never reached the majors]
 Al Shirley | 19 Dec 1995 (offseason before 1996) | stats era
   identity: by name in the register, confirmed by the clubs he played for [MLB id 440954]. played for an affiliate of the club he left and the club he joined.
-  age 22.2 (birth date from: register) | hitter, OF (role from: lines; position from: primary position) | bats R, throws R
+  age 22.2 (birth date from: register) | hitter, position not on record (role from: lines) | bats R, throws R
   draft: 1991 June draft, round 1, pick 18 overall, out of a high school, aged 17.7
   experience: professional since 1991 (5 pro seasons behind him)
   minor-league record: 5 completed season(s) with a line on record; highest level with real playing time: High-A
@@ -364,6 +422,7 @@ Al Shirley | 19 Dec 1995 (offseason before 1996) | stats era
                    Single-A         72 G 292 PA 240 AB  35 H  9 2B  4 3B  4 HR  50 BB 121 SO  2 HBP  0 SF 12 SB | OBP .298 SLG .267 | OPS index 65  SO 41.4% (index 218)  BB 17.1% (index 175)
                    Rookie           43 G 183 PA 133 AB  24 H  5 2B  1 3B  0 HR  42 BB  57 SO  4 HBP  1 SF  6 SB | OBP .389 SLG .233 | OPS index 76  SO 31.1% (index 166)  BB 23.0% (index 221)
   source hole that touches these seasons: no Dominican Summer League lines before 2006 (Venezuelan: before 2005)
+  source hole that touches these seasons: no games by position on record before 2005: a hitter's position is not known from those seasons
 ```
 
 ```
@@ -383,13 +442,14 @@ Shayne Bennett | 10 Jan 1996 (offseason before 1996) | stats era
                    High-A           23 G   0 GS   31.1 IP   26 H   8 R   6 ER  11 BB  23 SO  1 HR | RA9  2.30  ERA  1.72 | run index 192 (earned 210)  SO 18.0% (index 116)  BB 8.6% (index 95)
                    Rookie            2 G   1 GS    7.0 IP    2 H   1 R   1 ER   1 BB   4 SO  1 HR | RA9  1.29  ERA  1.29 | run index 357 (earned 258)  SO 16.0% (index 91)  BB 4.0% (index 41)
   source hole that touches these seasons: no Dominican Summer League lines before 2006 (Venezuelan: before 2005)
+  source hole that touches these seasons: no games by position on record before 2005: a hitter's position is not known from those seasons
 ```
 
 ```
 [trade: SFN to NYA; later reached the majors]
 Chris Singleton | 11 Nov 1997 (offseason before 1998) | stats era
   identity: the transaction file gives his id (exact) [MLB id 150334]. id given by the transaction file.
-  age 25.2 (birth date from: register) | hitter, OF (role from: lines; position from: primary position) | bats L, throws L
+  age 25.2 (birth date from: register) | hitter, position not on record (role from: lines) | bats L, throws L
   draft: 1993 June draft, round 2, pick 48 overall, out of a four-year college, aged 20.8 (drafted 2 times; this is the latest)
   experience: professional since 1993 (5 pro seasons behind him)
   minor-league record: 5 completed season(s) with a line on record; highest level with real playing time: Double-A
@@ -400,6 +460,7 @@ Chris Singleton | 11 Nov 1997 (offseason before 1998) | stats era
                    Double-A        129 G 541 PA 500 AB 149 H 31 2B  9 3B  5 HR  24 BB  58 SO  6 HBP  8 SF 27 SB | OBP .333 SLG .426 | OPS index 99  SO 10.7% (index 71)  BB 4.4% (index 50)
     1995 (age 22)  High-A           94 G 441 PA 405 AB 112 H 13 2B  5 3B  2 HR  17 BB  49 SO  5 HBP  1 SF 33 SB | OBP .313 SLG .348 | OPS index 78  SO 11.1% (index 62)  BB 3.9% (index 41)
   source hole that touches these seasons: no Dominican Summer League lines before 2006 (Venezuelan: before 2005)
+  source hole that touches these seasons: no games by position on record before 2005: a hitter's position is not known from those seasons
 ```
 
 ```
@@ -419,6 +480,7 @@ Ed Yarnall | 01 Feb 1999 (offseason before 1999) | stats era
                    Double-A          5 G   5 GS   32.1 IP   20 H  11 R  11 ER  11 BB  32 SO  2 HR | RA9  3.06  ERA  3.06 | run index 171 (earned 146)  SO 25.2% (index 142)  BB 8.7% (index 89) | also 5 PA as a hitter
                    High-A           18 G  18 GS  105.1 IP   93 H  33 R  29 ER  30 BB 114 SO  5 HR | RA9  2.82  ERA  2.48 | run index 169 (earned 158)  SO 26.2% (index 148)  BB 6.9% (index 80)
   source hole that touches these seasons: no Dominican Summer League lines before 2006 (Venezuelan: before 2005)
+  source hole that touches these seasons: no games by position on record before 2005: a hitter's position is not known from those seasons
 ```
 
 ```
@@ -429,8 +491,7 @@ Ruben Quevedo | 31 Jul 1999 (in season 1999) | stats era
   draft: in no June draft list (signed as an amateur free agent)
   experience: professional since 1996 (pro season number 4)
   minor-league record: 3 completed season(s) with a line on record; highest level with real playing time: High-A
-  this season to date (with the club he is leaving, measured against his league's 1998 averages):
-    1999 (age 20)  Triple-A         21 G  21 GS  105.2 IP  112 H  65 R  63 ER  34 BB  98 SO 26 HR | RA9  5.54  ERA  5.37 | run index 93 (earned 85)  SO 22.1% (index 129)  BB 7.7% (index 81) | also 15 PA as a hitter
+  this season to date: NOT SHOWN: the source has no game dates before 2005: his games this season cannot be told from games played after the move, so none are shown
   completed seasons:
     1998 (age 19)  all levels       31 G  21 GS  144.2 IP  142 H  72 R  52 ER  44 BB 152 SO 15 HR | RA9  4.48  ERA  3.24 | run index 108 (earned 123)  SO 24.8% (index 120)  BB 7.2% (index 85)
                    High-A            6 G   6 GS   32.2 IP   28 H  22 R  13 ER  13 BB  35 SO  2 HR | RA9  6.06  ERA  3.58 | run index 73 (earned 103)  SO 24.5% (index 121)  BB 9.1% (index 112)
@@ -438,22 +499,23 @@ Ruben Quevedo | 31 Jul 1999 (in season 1999) | stats era
     1997 (age 18)  Rookie           13 G  11 GS   68.1 IP   46 H  37 R  27 ER  27 BB  78 SO  6 HR | RA9  4.87  ERA  3.56 | run index 128 (earned 137)  SO 27.3% (index 126)  BB 9.4% (index 101)
     1996 (age 17)  Rookie           10 G  10 GS   55.0 IP   50 H  19 R  14 ER   9 BB  49 SO  1 HR | RA9  3.11  ERA  2.29 | run index 152 (earned 156)  SO 22.2% (index 113)  BB 4.1% (index 49)
   source hole that touches these seasons: no Dominican Summer League lines before 2006 (Venezuelan: before 2005)
+  source hole that touches these seasons: no games by position on record before 2005: a hitter's position is not known from those seasons
 ```
 
 ```
 [trade: HOU to NYN; never reached the majors]
 Adam Seuss | 27 Aug 2004 (in season 2004) | stats era
   identity: by name in the register, confirmed by the clubs he played for [MLB id 454463]. played for an affiliate of the club he left and the club he joined.
-  age 24.0 (birth date from: register) | hitter, OF (role from: lines; position from: primary position) | bats L, throws R
+  age 24.0 (birth date from: register) | hitter, position not on record (role from: lines) | bats L, throws R
   draft: 2002 June draft, round 36, pick 1091 overall, out of a four-year college, aged 21.8
   experience: professional since 2002 (pro season number 3)
   minor-league record: 2 completed season(s) with a line on record; highest level with real playing time: Short-season A
-  this season to date (with the club he is leaving, measured against his league's 2003 averages):
-    2004 (age 23)  High-A          104 G 419 PA 361 AB 102 H 20 2B  0 3B  7 HR  44 BB  63 SO  9 HBP  5 SF  1 SB | OBP .370 SLG .396 | OPS index 120  SO 15.0% (index 85)  BB 10.5% (index 119)
+  this season to date: NOT SHOWN: the source has no game dates before 2005: his games this season cannot be told from games played after the move, so none are shown
   completed seasons:
     2003 (age 22)  Short-season A   73 G 298 PA 255 AB  71 H 17 2B  1 3B  6 HR  32 BB  50 SO  5 HBP  4 SF  3 SB | OBP .365 SLG .424 | OPS index 135  SO 16.8% (index 85)  BB 10.7% (index 124)
     2002 (age 21)  Short-season A   69 G 271 PA 243 AB  53 H 10 2B  2 3B  4 HR  22 BB  32 SO  3 HBP  2 SF  3 SB | OBP .289 SLG .325 | OPS index 82  SO 11.8% (index 61)  BB 8.1% (index 95)
   source hole that touches these seasons: no Dominican Summer League lines before 2006 (Venezuelan: before 2005)
+  source hole that touches these seasons: no games by position on record before 2005: a hitter's position is not known from those seasons
 ```
 
 ```
@@ -473,6 +535,7 @@ Chris Narveson | 30 Mar 2005 (offseason before 2005) | stats era
                    Single-A          9 G   9 GS   42.1 IP   49 H  24 R  21 ER   8 BB  36 SO  5 HR | RA9  5.10  ERA  4.46 | run index 89 (earned 83)  SO 19.6% (index 103)  BB 4.3% (index 50)
                    Rookie            6 G   6 GS   18.1 IP   23 H  12 R  10 ER   6 BB  16 SO  2 HR | RA9  5.89  ERA  4.91 | run index 95 (earned 93)  SO 19.3% (index 97)  BB 7.2% (index 72)
   source hole that touches these seasons: no Dominican Summer League lines before 2006 (Venezuelan: before 2005)
+  source hole that touches these seasons: no games by position on record before 2005: a hitter's position is not known from those seasons
 ```
 
 ```
@@ -497,7 +560,7 @@ Chris Tillman | 08 Feb 2008 (offseason before 2008) | stats era
 [trade: TEX to COL; never reached the majors]
 Chad Tracy | 05 Jan 2012 (offseason before 2012) | stats era
   identity: by name in the register, confirmed by the clubs he played for [MLB id 501913]. played for an affiliate of the club he left and the club he joined.
-  age 26.5 (birth date from: register) | hitter, 1B (role from: lines; position from: fielding) | bats R, throws R
+  age 26.5 (birth date from: register) | hitter, 1B (role from: lines; position from: games by position before the date) | bats R, throws R
   draft: 2006 June draft, round 3, pick 88 overall, out of a four-year college, aged 20.9
   experience: professional since 2006 (6 pro seasons behind him)
   minor-league record: 6 completed season(s) with a line on record; highest level with real playing time: Triple-A
@@ -553,7 +616,7 @@ John Sutton | 05 Dec 1977 (offseason before 1978) | pedigree era
 [rule 5: LAN to OAK; later reached the majors]
 German Rivera | 06 Dec 1982 (offseason before 1983) | pedigree era
   identity: the transaction file gives his id (exact) [MLB id 121246]. id given by the transaction file.
-  age 22.4 (birth date from: register) | hitter, IF (role from: primary position; position from: primary position) | bats R, throws R
+  age 22.4 (birth date from: register) | hitter, position not on record (role from: primary position) | bats R, throws R
   draft: not in the June draft lists; he turned professional when January and secondary drafts were still held, which the lists do not cover
   experience: professional since 1978 (5 pro seasons behind him)
   pedigree era: age and pedigree only (decisions before the stats era show no season lines)
@@ -563,7 +626,7 @@ German Rivera | 06 Dec 1982 (offseason before 1983) | pedigree era
 [rule 5: PIT to CHA; later reached the majors]
 Bobby Bonilla | 10 Dec 1985 (offseason before 1986) | pedigree era
   identity: the transaction file gives his id (exact) [MLB id 111199]. id given by the transaction file.
-  age 22.8 (birth date from: register) | hitter, IF (role from: primary position; position from: primary position) | bats S, throws R
+  age 22.8 (birth date from: register) | hitter, position not on record (role from: primary position) | bats S, throws R
   draft: not in the June draft lists; he turned professional when January and secondary drafts were still held, which the lists do not cover
   experience: professional since 1981 (5 pro seasons behind him)
   pedigree era: age and pedigree only (decisions before the stats era show no season lines)
@@ -573,7 +636,7 @@ Bobby Bonilla | 10 Dec 1985 (offseason before 1986) | pedigree era
 [rule 5: PIT to SDN; later reached the majors]
 Bip Roberts | 10 Dec 1985 (offseason before 1986) | pedigree era
   identity: the transaction file gives his id (exact) [MLB id 121280]. id given by the transaction file.
-  age 22.1 (birth date from: register) | hitter, IF (role from: primary position; position from: primary position) | bats S, throws R
+  age 22.1 (birth date from: register) | hitter, position not on record (role from: primary position) | bats S, throws R
   draft: 1981 June draft, round 5, pick 117 overall, out of a high school, aged 17.6
   experience: professional since 1982 (4 pro seasons behind him)
   pedigree era: age and pedigree only (decisions before the stats era show no season lines)
@@ -612,12 +675,27 @@ Adalberto Mendez | 06 Dec 2007 (offseason before 2008) | stats era
   source hole that touches these seasons: no Dominican Summer League lines before 2006 (Venezuelan: before 2005)
 ```
 
-## 9. Other checks
+## 9. For whoever builds the rating and the cards
+
+Things in a record that are easy to misread. The counts are over the 8,220 season lines on the stats-era records of this report.
+
+- **The indexes do not all point the same way.** Higher is better for the player on `ops_index`, `bb_index` (a hitter's walks), `ra_index`, `era_index` and `pk_index` (a pitcher's strikeouts). Higher is WORSE on `k_index` (a hitter's strikeouts) and `pbb_index` (a pitcher's walks).
+- **An index is only as good as the playing time under it.** 610 of the 4,097 lines with a hitting index rest on fewer than 20 plate appearances (829 on fewer than 50); 99 of the 4,893 with a pitching index rest on fewer than five innings (247 on fewer than 15). 48 pitching lines allowed no run at all and carry the cap, 999. Weight or shrink every index by `pa` or `outs`, and never show one without them.
+- **A pitcher's batting line is not a hitter's line.** 781 pitcher-seasons carry a hitting index from a handful of plate appearances. The record keeps the numbers, because they are true. `features()` gives each season one side of the ball (`s1_pitcher` says which) and blanks the other; pitcher-seasons that still carry a batting index in `features()`: 0.
+- **The Mexican League is off the ladder of levels.** 7 lines are entirely in it: `top_level` and the `*_rank` features are empty for them, which means "not on the ladder", not "level unknown".
+- **A to-date line is part of a season.** `league_state()`, the route the rating is fitted on, never produces one, so a rating fitted there has never seen a part-season. After `fold_current()` the line sits where last season would, still marked `to_date`, with `season_share` beside it. Its counting numbers (games, plate appearances, home runs, innings) are for part of a season and will read as a short season unless they are scaled (section 4 has the measured sizes) or left out in favour of rates and indexes. `fold_current()` also moves the age to 1 November of that season, where `league_state()` measures it.
+- **Flags that describe the source and the date, not the player, stay out of the rating**: `current_due`, `todate_ok`, `todate_partial`, `gaps`, `note`, and everything in `identity`. `features()` leaves them out.
+- **"Never reached the majors" in this report means "not by February 2022"**, when the transaction file ends. That is good enough to measure outcome-blindness. It is not an outcome to fit a rating on: outcomes belong to the value files, reached through `register().bbref`.
+- **Ages.** `age` is exact to the birth date on file; show it in whole years. The reviewer asked whether a birth date of 1 January is a stand-in for "year only". Measured: of the 149,828 professionals with a full birth date in the register, 463 were born on 1 January (0.31%), against 385 on 2 January and 396 on 1 July; one day in a year is 0.27%. So at most a small part of the 1 January dates can be stand-ins. Among the stats-era records here it is 1 of 1,731 who reached the majors and 4 of 1,261 who did not (0.17% together, fewer than chance alone would give). 1 January is therefore kept as a birthday: treating it as "year only" would take an exact age away from real birthdays, most of them of men who never made it, and so widen the gap in section 5. Where the two sources disagree, `age_conflict` says so.
+
+## 10. Other checks
 
 **Draft findings against the transaction file.** The transaction file has draft rows only for men who reached the majors, so it cannot feed a record, but it can check one. Of the 1,668 such players it shows drafted in a regular June draft before the move, the layer finds a June pick for 1,654 (99.2%); the same year in 99.2% of those and the same round in 94.7%. It finds a pick the transaction file does not have for 8 players.
 
 **League averages.** 552 league-seasons. Non-pitchers' on-base average runs from 0.311 to 0.382 (median 0.334), slugging from 0.302 to 0.484 (median 0.380), runs per nine innings from 3.82 to 7.17 (median 4.81). By construction a league's own combined line scores exactly 100 on every index (tested in `tests/test_prospects.py`).
 
-**The time machine.** `tests/test_prospects.py` rebuilds a sample of records inside a copy of the data in which everything dated after the decision has been destroyed: later seasons deleted from every table (lines, games by position, league totals, club lists, draft lists), that season's lines with any club other than the leaving organisation's deleted or overwritten with nonsense, and the register's later facts (last season, big-league seasons, a first season still ahead) scrambled. The records must come out identical. Identification is done before the wrecking and handed in: who a man is may be settled with later seasons (section 2); what was on record about him may not. The transaction file is left whole, because the one later row the builder may read (a return to the same club before the season ends) only ever removes a line.
+**The time machine.** `tests/test_prospects.py` rebuilds a sample of records inside a copy of the data in which everything dated after the decision has been destroyed: later seasons deleted from every table (lines, games by position, league totals, club lists, draft lists); every season total of the season in progress deleted or overwritten with nonsense; every dated game played on the day or after it deleted or overwritten; the register's later facts (last season, big-league seasons, a first season still ahead) removed or scrambled; every hitter's position label in the person file swapped for another at random; and the transaction file set to fail if it is opened at all. The record, the numbers handed to the rating and the printed record must all come out identical. Identification is done before the wrecking and handed in: who a man is may be settled with later seasons (section 2); what was on record about him may not. A second test points the machine at records that DO need the destroyed years and checks that it notices. With `UNDATED_TO_DATE` on, a machine of its own spares what that mode needs: the man's totals with the club he is leaving, and the transaction file.
 
-*Built in 44 seconds.*
+**A move the transaction file has the wrong way round.** `universe()` marks a move `reversed` when, in the season before it, the man played for the club the file says he JOINED and not for the club it says he LEFT, and in the season after it the other way round: 1 of 4,094 (Nate Hyatt, 2015-01-08, listed ANA to ATL). The record of the man is the same either way; what would be wrong is which club the question is asked about, so the pool stage should drop such a move or turn it round.
+
+*Built in 43 seconds.*

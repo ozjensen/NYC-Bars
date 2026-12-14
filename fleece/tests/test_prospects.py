@@ -4,7 +4,7 @@ Five groups of checks.
 
 1. PARSING. Small made-up files in the shape MLB's service returns are parsed and compared
    with what was put in: level codes, the Mexican League's half-seasons, multi-club total rows,
-   and the permitted fields of a person record. Needs no downloaded data.
+   game-by-game files, and the permitted fields of a person record. Needs no downloaded data.
 
 2. THE TABLES. Each loader returns the columns its docstring promises, keyed as promised. The
    person table holds NONE of the later facts (debut date, last-played date, "active", ...),
@@ -14,9 +14,12 @@ Five groups of checks.
 3. WHO IS WHO. Identity cases that can be checked by eye against the transaction file, the
    register and the club lists; a name that cannot be settled stays unknown.
 
-4. THE RECORD. Hand-checkable records; this season to date holds only the lines with the
-   organisation a man is leaving; nothing on a record is dated after the decision; the two
-   routes to a record (by club for a traded player, by league for everybody) agree.
+4. THE RECORD. Hand-checkable records; this season to date holds the games dated before the
+   day and no other (checked against the raw game-by-game files, including the two men an
+   independent reviewer caught playing on for the club they had "left"); before 2005, where no
+   game is dated, nobody gets a to-date line; a hitter's position never comes from the
+   whole-career label; the two routes to a record (by club for a traded player, by league for
+   everybody) agree.
 
 5. THE TIME MACHINE. For a fixed sample of minor leaguers and dates across thirty years
    (winter and mid-season, both eras, both ways of being identified), a second copy of the
@@ -26,29 +29,34 @@ Five groups of checks.
    What the wrecked copy destroys:
      * season lines and games by position of later seasons: deleted, in the one-player tables
        and in the every-minor-leaguer tables (so later league averages are gone too);
-     * the lines of the season in progress with any club that is NOT an affiliate of the
-       organisation the man is leaving (another organisation's clubs, clubs of unknown
-       parent): half deleted, half overwritten with nonsense;
+     * every season total of the season in progress, with any club: half deleted, half
+       overwritten with nonsense (a total carries no dates);
+     * every dated game played ON OR AFTER the decision day, hitting, pitching and fielding:
+       half deleted, half overwritten with nonsense;
      * for an in-season decision, the league's own totals for that season (they were not
        known on the day): deleted;
      * club lists of later seasons and draft lists not yet held on the day: deleted;
      * the register's later facts: last professional season and big-league seasons are
        removed from the table altogether, and a first professional season that still lay
-       ahead on the day is replaced with a different later year.
+       ahead on the day is replaced with a different later year;
+     * the person file's position label: every label other than "pitcher" is replaced with
+       another one at random (a record may read only whether the label says pitcher);
+     * the transaction file: replaced with something that fails when it is opened (building
+       a record reads no transaction at all).
    What is left intact, and why (the documented exceptions):
      * who the man is. Identification may use later seasons (which organisation did this
        name play for after the move); it is done before the wrecking and handed in, and so
        are the links between a draft pick filed under an id of its own and its player;
-     * the person file's primary position (the game's standing exception "a not-yet-debuted
-       player's position"); the record shows it only as C / IF / OF;
-     * the transaction file. The record-builder reads one later row from it: a return to
-       the club a man left before that season is over, which can only take a to-date line
-       away. tests/test_no_leak.py and tests/test_roster.py delete later transactions, so
-       the few trades with such a return must be kept out of the question pool
-       (prospects.returned_later says which);
+     * whether the person file calls a man a pitcher: read only for a man with no playing
+       time on record before the date;
      * the season calendar.
 
-The whole file runs in under a minute. Set FLEECED_LEAK_FULL=1 to put every identified
+   With prospects.UNDATED_TO_DATE switched on (the owner's call, off by default) a decision
+   during a season before 2005 shows a man's season total with the club he is leaving. That
+   mode has its own smaller time machine below, which keeps those totals and the transaction
+   file, as the first design's did.
+
+The whole file runs in about a minute. Set FLEECED_LEAK_FULL=1 to put every identified
 minor leaguer of the stats era through the time machine (about half an hour).
 """
 import dataclasses
@@ -65,11 +73,13 @@ import pytest
 from pipeline import fetch_prospects as fp
 from pipeline import prospects as P
 from pipeline import seasons as calendar
+from pipeline import sources
 
 T = pd.Timestamp
 FULL = os.environ.get("FLEECED_LEAK_FULL") == "1"
 HAVE_DATA = (fp.LEAGUE_INDEX.exists() and any(fp.CHADWICK.glob("people-*.csv"))
-             and (fp.MLBAM / "people" / "669256_hitting.json").exists())
+             and (fp.MLBAM / "people" / "669256_hitting.json").exists()
+             and fp.gamelog_file(669256, 2019, "hitting").exists())
 needs_data = pytest.mark.skipif(not HAVE_DATA, reason="prospect sources not downloaded (python -m pipeline.fetch_prospects)")
 
 
@@ -219,6 +229,70 @@ def test_one_player_files_are_parsed_as_written(tiny_source):
     assert "2012" not in flat and "2019" not in flat and "Champ" not in flat              # no debut, no last game
 
 
+def _game(day, team, stat, league=110, sport=13, **extra):
+    s = {"season": "2010", "date": day, "gameType": "R", "team": {"id": team}, "league": {"id": league},
+         "sport": {"id": sport}, "stat": stat}
+    s.update(extra)
+    return s
+
+
+def test_game_by_game_files_are_parsed_as_written(tmp_path):
+    h = lambda pa: {"gamesPlayed": 1, "plateAppearances": pa, "atBats": pa, "hits": 1}
+    hitting = {"stats": [{"splits": [
+        _game("2010-05-01", 500, h(4)),
+        _game("2010-05-02", 500, h(3)), _game("2010-05-02", 500, h(5)),          # a doubleheader: one row, two games
+        _game("2010-06-10", 501, h(2)),
+        _game(None, 501, h(9)),                                                  # no date: cannot be placed, dropped
+        _game("2010-09-20", 501, h(1), gameType="F"),                            # a play-off game keeps its code
+    ]}]}
+    pitching = {"stats": [{"splits": [_game("2010-05-01", 500, {"gamesPlayed": 1, "outs": 3, "battersFaced": 5})]}]}
+    fielding = {"stats": [{"splits": [
+        _game("2010-05-01", 500, {"games": 1}, position={"abbreviation": "SS"}),
+        _game("2010-05-02", 500, {"games": 1, "position": {"abbreviation": "2B"}}),
+        _game("2010-05-02", 500, {"games": 1}, position={"abbreviation": "2B"}),
+        _game("2010-06-10", 501, {"games": 1}),                                  # no position: dropped
+    ]}]}
+    paths = []
+    for group, doc in (("hitting", hitting), ("pitching", pitching), ("fielding", fielding)):
+        path = tmp_path / f"900001_2010_{group}.json"
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        paths.append(path)
+    empty = tmp_path / "900002_1998_hitting.json"
+    empty.write_text(json.dumps({"stats": []}), encoding="utf-8")
+    t = P._gamelog_tables(paths + [empty])
+    f = {(r.mlbam, r.season, r.group): r.games for r in t["files"].itertuples()}
+    assert f == {(900001, 2010, "hitting"): 6, (900001, 2010, "pitching"): 1, (900001, 2010, "fielding"): 4,
+                 (900002, 1998, "hitting"): 0}                                   # an empty file is still a file
+    d = t["lines"]
+    assert list(d.columns) == P._GAME_KEY + P.STAT_COLS and str(d.date.dtype).startswith("datetime64")
+    hit = d[d.group == "hitting"].set_index(["date", "club"])
+    assert len(hit) == 4
+    assert (hit.loc[(T("2010-05-02"), 500), "g"], hit.loc[(T("2010-05-02"), 500), "pa"]) == (2, 8)
+    assert hit.loc[(T("2010-09-20"), 501), "game_type"] == "F" and set(hit.game_type) == {"R", "F"}
+    pit = d[d.group == "pitching"].iloc[0]
+    assert (pit.date, pit.outs, pit.bf, pit.pa) == (T("2010-05-01"), 3, 5, 0)
+    g = {(str(r.date.date()), r.pos): r.g for r in t["fielding"].itertuples()}
+    assert g == {("2010-05-01", "SS"): 1, ("2010-05-02", "2B"): 2}
+
+
+def test_only_games_before_the_day_are_added_up():
+    """The one door a game comes through: _GameRows.before(). Three games for one club, one for
+    another; asked on the day of the third game."""
+    cols = {c: 0.0 for c in P._COLS}
+    rows = []
+    for day, club, pa in (("2010-05-01", 500, 4), ("2010-05-02", 500, 5), ("2010-05-03", 500, 6), ("2010-05-02", 501, 3)):
+        rows.append({**cols, "mlbam": 7, "date": T(day), "season": 2010, "level": 13, "league": 110, "club": club,
+                     "n_clubs": 1, "h_g": 1, "h_pa": pa, "club_listed": True})
+    table = pd.DataFrame(rows).sort_values(["mlbam", "season", "level", "league", "club", "date"]).reset_index(drop=True)
+    games = P._GameRows(table)
+    got = games.before(7, 2010, T("2010-05-03"))
+    by_club = {int(r[P._C["club"]]): (r[P._C["h_g"]], r[P._C["h_pa"]], r[P._C["n_clubs"]]) for r in got}
+    assert by_club == {500: (2, 9, 1), 501: (1, 3, 1)}                           # the game ON the day is not counted
+    assert games.before(7, 2010, T("2010-05-01")).shape == (0, len(P._COLS))     # the morning of his first game
+    assert games.before(7, 2010, T("2010-12-31"))[:, P._C["h_pa"]].sum() == 18
+    assert games.before(7, 2011, T("2011-12-31")).shape[0] == 0 and games.before(8, 2010, T("2010-12-31")).shape[0] == 0
+
+
 def test_season_files_are_parsed_as_written(tmp_path):
     stat = {"gamesPlayed": 50, "plateAppearances": 200, "atBats": 180, "hits": 50, "age": 22}
     doc = {"stats": [{"splits": [
@@ -358,6 +432,25 @@ def test_the_holes_the_module_names_are_really_holes():
 
 
 @needs_data
+def test_dated_games_start_in_2005_and_nowhere_earlier():
+    f, g, fl = P.game_files(), P.game_lines(), P.game_fielding()
+    assert not f.duplicated(["mlbam", "season", "group"]).any()
+    assert not g.duplicated(P._GAME_KEY).any()
+    early = f[f.season < P.FIRST_GAMELOG]
+    assert len(early) > 1000 and early.games.sum() == 0             # asked for, and the service has nothing
+    assert P.FIRST_GAMELOG == 2005 and g.season.min() == 2005 and fl.season.min() == 2005
+    first = f[(f.season == 2005) & (f.group != "fielding")].groupby("mlbam").games.sum()
+    assert (first > 0).mean() > 0.9                                 # ... and from 2005 it has them
+    assert (g.date.dt.year == g.season).all() and (g[P.STAT_COLS] >= 0).all().all()
+    assert set(g.game_type) == {"R"}, "a play-off or all-star game has appeared: check that records still leave it out"
+    # the calendar used when UNDATED_TO_DATE is on: no game on record before a level's opening day
+    for level, grp in g.groupby("level"):
+        month, day = P.CALENDAR[level]
+        opening = pd.to_datetime(dict(year=grp.date.dt.year, month=month, day=day))
+        assert (grp.date >= opening).all(), f"a {P.LEVEL_NAME[level]} game before {month}/{day}: move CALENDAR back"
+
+
+@needs_data
 def test_every_organisation_maps_to_a_club_code():
     codes = ["ANA", "ARI", "ATL", "BAL", "BOS", "CHA", "CHN", "CIN", "CLE", "COL", "DET", "HOU", "KCA", "LAN", "MIA",
              "MIL", "MIN", "NYA", "NYN", "OAK", "PHI", "PIT", "SDN", "SEA", "SFN", "SLN", "TBA", "TEX", "TOR", "WAS"]
@@ -480,12 +573,18 @@ def _raw_games(mlbam: int, group: str, season: int) -> dict:
     return out
 
 
+def _raw_dates(mlbam: int, season: int, group: str) -> list:
+    """[(date, club id)] of every game in a raw game-by-game file, for checking a record by eye."""
+    raw = json.loads(fp.gamelog_file(mlbam, season, group).read_text(encoding="utf-8"))
+    return sorted((s["date"], s["team"]["id"]) for block in raw["stats"] for s in block["splits"])
+
+
 @needs_data
 def test_a_record_checked_by_hand():
     """Nick Solak, traded by Tampa Bay to Texas on 13 July 2019."""
     s = P.state("Nick Solak", "solakni01", T("2019-07-13"), "TBA", "TEX")
     assert (s.era, s.season, s.in_season) == ("stats", 2019, True)
-    assert s.age == 24.5 and s.age_source == "register"
+    assert s.age == 24.5 and s.age_source == "register" and s.age_conflict is None
     assert (s.role, s.role_source, s.position, s.position_source) == ("hitter", "lines", "2B", "fielding")
     assert s.draft_status == "drafted" and s.times_drafted == 1
     assert (s.draft.year, s.draft.round, s.draft.pick, s.draft.team, s.draft.school_kind) == (2016, "2", 62, "NYA", "four-year college")
@@ -494,80 +593,214 @@ def test_a_record_checked_by_hand():
                                                                                   (2016, 3, 64, 279)]
     assert all(not x.to_date and x.baseline_season == x.season for x in s.lines)
     assert s.todate_ok is True and not s.todate_partial and s.current.to_date and s.current.seasons_ago == 0
-    # this season to date: his 85 games for Tampa Bay's Triple-A club and NOT the 30 he then played for Texas's
-    raw = _raw_games(669256, "hitting", 2019)
-    tb = [c for c in raw if P._club_org()[(2019, c)] == P.org_id("TBA")]
-    tx = [c for c in raw if P._club_org()[(2019, c)] == P.org_id("TEX")]
-    assert len(tb) == 1 and len(tx) == 1 and raw[tb[0]] == 85 and raw[tx[0]] == 30
+    # this season to date: the 85 games dated before 13 July (all for Tampa Bay's Triple-A club) and NOT the
+    # 30 he then played for Texas's: his season total, which carries no dates, says 115
+    games = _raw_dates(669256, 2019, "hitting")
+    assert len(games) == 115 and sum(d < "2019-07-13" for d, _c in games) == 85
+    assert _raw_games(669256, "hitting", 2019) and sum(_raw_games(669256, "hitting", 2019).values()) == 115
     assert (s.current.total.g, s.current.total.pa, s.current.total.level) == (85, 349, None)
     assert [p.level for p in s.current.parts] == [P.TRIPLE_A]
     assert s.current.baseline_season == 2018                       # measured against the league's LAST season
     assert s.note == "season lines on record" and s.gaps == ()
+    assert 0.55 < s.season_share < 0.65                            # mid-July: about three fifths of the calendar gone
 
 
 @needs_data
-def test_to_date_holds_only_the_lines_with_the_club_he_is_leaving():
+def test_to_date_is_every_game_before_the_day_whatever_the_club():
     # Jose Gomez went from Colorado to Philadelphia on 26 July 2017 and played for both that season
     s = P.state("Jose Gomez", None, T("2017-07-26"), "COL", "PHI")
-    raw = _raw_games(650506, "hitting", 2017)
-    col = sum(g for c, g in raw.items() if P._club_org()[(2017, c)] == P.org_id("COL"))
-    phi = sum(g for c, g in raw.items() if P._club_org()[(2017, c)] == P.org_id("PHI"))
-    assert col == 81 and phi == 24
+    games = _raw_dates(650506, 2017, "hitting")
+    assert len(games) == 105 and sum(d < "2017-07-26" for d, _c in games) == 81
     assert s.todate_ok and s.current.total.g == 81
-    # asked the other way round (as if Philadelphia were trading him that day) the other lines are the ones read
+    # the club he is said to leave plays no part: asked the other way round, the same record
     back = P.record(s.identity, "Jose Gomez", None, T("2017-07-26"), "PHI")
-    assert back.current.total.g == 24
-    assert back.lines == s.lines                                   # completed seasons do not depend on the club
+    assert back == s
+    # two months later his 24 games for two of Philadelphia's clubs are in the past too, and are counted
+    later = P.record(s.identity, "Jose Gomez", None, T("2017-09-30"), "PHI")
+    assert len({c for _d, c in games}) == 3
+    assert later.current.total.g == 105 and later.current.total.clubs == 3
+    assert later.lines == s.lines                                  # completed seasons do not depend on the day
+    # David Cortes's 2016 counterpart: Luis Castillo went from Miami to San Diego on 29 July 2016 and came back
+    # on 1 August. A season total cannot be split around that; dated games can.
+    for day, a, b in (("2016-07-29", "MIA", "SDN"), ("2016-08-01", "SDN", "MIA")):
+        c = P.state("Luis Castillo", "castilu02", T(day), a, b)
+        assert c.todate_ok and (c.current.total.pg, c.current.total.outs) == (20, 300) and not c.todate_partial
+        assert sum(d < day for d, _c in _raw_dates(622491, 2016, "pitching")) == 20
 
 
 @needs_data
-def test_to_date_is_withheld_when_it_cannot_be_split():
+def test_games_played_after_the_day_never_reach_a_to_date_line():
+    """The two men an independent reviewer found, from dated games, still playing for the club
+    the transaction file says they had left; and a man who played on the day itself."""
+    # Danny Christensen, Kansas City to Detroit on 13 July 2007: 27 games for Kansas City's Wichita club that
+    # season, 17 of them before the day, one on it and nine after (to 2 September)
+    s = P.state("Danny Christensen", None, T("2007-07-13"), "KCA", "DET")
+    games = _raw_dates(461218, 2007, "pitching")
+    kc = P.org_id("KCA")
+    assert all(P._club_org()[(2007, c)] == kc for _d, c in games) and len(games) == 27
+    assert [sum(d < "2007-07-13" for d, _c in games), sum(d == "2007-07-13" for d, _c in games),
+            sum(d > "2007-07-13" for d, _c in games)] == [17, 1, 9] and games[-1][0] == "2007-09-02"
+    assert s.todate_ok and s.current.total.pg == 17 and s.current.total.outs == 267
+    assert sum(_raw_games(461218, "pitching", 2007).values()) == 27          # what the season total would have shown
+    # Sean Danielson, St. Louis on 31 July 2007: 103 games for St. Louis clubs, 93 before the day
+    s = P.state("Sean Danielson", None, T("2007-07-31"), "SLN", "BOS")
+    games = _raw_dates(489717, 2007, "hitting")
+    assert len(games) == 103 and sum(d < "2007-07-31" for d, _c in games) == 93 and games[-1][0] == "2007-08-10"
+    assert s.current.total.g == 93 and (s.position, s.position_source) == ("LF", "fielding")
+    # Tim Federowicz, Boston to the Dodgers on 31 July 2011, played for Boston's club that very day
+    s = P.state("Tim Federowicz", "federti01", T("2011-07-31"), "BOS", "LAN")
+    games = _raw_dates(543148, 2011, "hitting")
+    assert sum(d == "2011-07-31" for d, _c in games) == 1 and sum(d < "2011-07-31" for d, _c in games) == 89
+    assert s.current.total.g == 89                                 # the morning of the 31st: that day's game is not there
+
+
+@needs_data
+def test_dated_games_add_up_to_the_season_total():
+    """A whole season of dated games is the season total the service gives for the same man
+    (so a to-date line is the same kind of number as a completed season's line)."""
+    lines, games = P.player_lines(), P.game_lines()
+    ids = sorted(set(games.mlbam))
+    g = games[games.game_type == "R"].groupby(["mlbam", "season", "group"])[["pa", "ab", "h", "outs", "er", "so"]].sum()
+    t = lines[lines.mlbam.isin(ids)].groupby(["mlbam", "season", "group"])[["pa", "ab", "h", "outs", "er", "so"]].sum()
+    both = g.join(t, lsuffix="_games", rsuffix="_total", how="inner")
+    assert len(both) >= 900
+    same = (both[[c + "_games" for c in g.columns]].to_numpy() == both[[c + "_total" for c in g.columns]].to_numpy()).all(axis=1)
+    assert same.mean() > 0.99, f"only {same.mean():.3f} of player-seasons add up"
+
+
+@needs_data
+def test_before_2005_nobody_gets_a_to_date_line():
+    # David Cortes: Atlanta to Colorado on 30 July 1998, and back to Atlanta on 19 August
+    s = P.state("David Cortes", "corteda01", T("1998-07-30"), "ATL", "COL")
+    assert s.current_due and s.todate_ok is False and s.current is None and s.todate_note == P.NO_DATES_NOTE
+    assert [x.season for x in s.lines] == [1997, 1996]             # the completed seasons are still there
+    assert s.note == "season lines on record"
+    # the same words for a man who made it and a man who did not, on the same day
+    for name, pid, a, b in (("Carlos Guillen", "guillca01", "HOU", "SEA"), ("Shannon Carter", None, "BAL", "TOR")):
+        x = P.state(name, pid, T("1998-07-31"), a, b)
+        assert (x.current, x.todate_ok, x.todate_note, x.todate_partial) == (None, False, P.NO_DATES_NOTE, False)
+    # the last day without dates and the first with: 2004 and 2005
+    ident = P.resolve("Nick Solak", "solakni01", T("2019-07-13"), "TBA", "TEX")
+    assert P.record(ident, "Nick Solak", "solakni01", T("2004-07-01"), "TBA").todate_note == P.NO_DATES_NOTE
+    # ... and a season from 2005 whose games were never downloaded for this man says so, and guesses nothing
+    s = P.record(ident, "Nick Solak", "solakni01", T("2018-07-01"), "TBA")
+    assert s.todate_ok is False and s.current is None and s.todate_note == P.NOT_FETCHED_NOTE
+    assert [x.season for x in s.lines] == [2017, 2016]
+    # a man whose only games were in the season of a pre-2005 move is not said to have none
+    s = P.state("Edwin Encarnacion", "encared01", T("2001-06-15"), "TEX", "CIN")
+    assert s.lines == () and s.current is None and "cannot be shown" in s.note and not s.has_lines
+
+
+@needs_data
+def test_undated_to_date_lines_when_the_owner_switches_them_on(monkeypatch):
+    """UNDATED_TO_DATE = True brings back the first design for seasons before 2005: his season
+    total with the clubs of the organisation he is leaving, withheld when it cannot be clean."""
+    monkeypatch.setattr(P, "UNDATED_TO_DATE", True)
+    # Jeff Darwin: Seattle to Florida on 27 June 1993
+    s = P.state("Jeff Darwin", "darwije01", T("1993-06-27"), "SEA", "FLO")
+    assert s.todate_ok and (s.current.total.pg, s.current.total.outs) == (27, 109) and not P.returned_later(
+        "Jeff Darwin", "darwije01", T("1993-06-27"), "SEA")
     # David Cortes: Atlanta to Colorado on 30 July 1998, and back to Atlanta on 19 August
     s = P.state("David Cortes", "corteda01", T("1998-07-30"), "ATL", "COL")
     assert s.current_due and s.todate_ok is False and s.current is None and "returns him" in s.todate_note
-    assert [x.season for x in s.lines] == [1997, 1996]             # the completed seasons are still there
     assert P.returned_later("David Cortes", "corteda01", T("1998-07-30"), "ATL")
-    # ... and on the day he went back, his line with Colorado is clean but short
     s = P.state("David Cortes", "corteda01", T("1998-08-19"), "COL", "ATL")
     assert s.todate_ok and s.todate_partial and s.current.total.pg == 6 and "30 Jul 1998" in s.todate_note
-    # Jeff Darwin: Seattle to Florida on 27 June 1993, back to Seattle in November, after the season:
-    # every game of his 1993 total with Seattle's club was played before the move
-    assert not P.returned_later("Jeff Darwin", "darwije01", T("1993-06-27"), "SEA")
-    s = P.state("Jeff Darwin", "darwije01", T("1993-06-27"), "SEA", "FLO")
-    assert s.todate_ok and (s.current.total.pg, s.current.total.outs) == (27, 109)
     # a club that is not one of the organisations
-    ident = P.resolve("Nick Solak", "solakni01", T("2019-07-13"), "TBA", "TEX")
-    s = P.record(ident, "Nick Solak", "solakni01", T("2019-07-13"), "Jalisco")
+    ident = P.resolve("David Cortes", "corteda01", T("1998-07-30"), "ATL", "COL")
+    s = P.record(ident, "David Cortes", "corteda01", T("1998-07-30"), "Jalisco")
     assert s.todate_ok is False and s.current is None and "not one of the major-league organisations" in s.todate_note
-    assert len(s.lines) == 3
-
-
-@needs_data
-def test_a_club_of_unknown_parent_never_enters_a_to_date_line():
     # Kevin Castleberry, Atlanta to the White Sox on 6 May 1991: his 1991 lines are with two White Sox clubs
     # and one club whose parent the lists do not give. None is Atlanta's, so the to-date line is empty.
     s = P.state("Kevin Castleberry", None, T("1991-05-06"), "ATL", "CHA")
     assert P.unplaced_rows(443570, 1991) == 1
     assert s.todate_ok and s.current is not None and s.current.games == 0 and s.current.parts == ()
-    assert [x.season for x in s.lines] == [1990, 1989]
-    assert any("1989" in g for g in s.gaps)                        # and the record says 1989 is an incomplete season
+    # totals the calendar cannot hold: the reviewer's five. Josh McKinley "left" on 3 April 2004 with 83 games
+    for name, pid, day, a, b in (("Josh McKinley", None, "2004-04-03", "MON", "TEX"),
+                                 ("Homer Bush", "bushho01", "1997-04-22", "SDN", "NYA"),
+                                 ("Gordie Amerson", None, "1997-04-22", "SDN", "NYA"),
+                                 ("Brian Myrow", "myrowbr01", "2004-05-15", "NYA", "LAN"),
+                                 ("Geoff Goetz", None, "1998-05-22", "NYN", "FLO")):
+        s = P.state(name, pid, T(day), a, b)
+        assert s.todate_ok is False and s.current is None and "more games than had been played" in s.todate_note, name
+    # from 2005 the switch changes nothing: dated games are used
+    assert P.state("Nick Solak", "solakni01", T("2019-07-13"), "TBA", "TEX").current.total.g == 85
+
+
+def test_the_calendar_test_catches_only_the_impossible():
+    row = lambda level, **k: [k.get(c, 0.0) if c != "level" else level for c in P._COLS]
+    one = lambda level, **k: np.array([row(level, **k)])
+    assert P.calendar_allows(one(P.TRIPLE_A, h_g=20), T("1997-04-22"))          # 20 games in 21 days: possible
+    assert not P.calendar_allows(one(P.TRIPLE_A, h_g=38), T("1997-04-22"))      # 38 in 21: not
+    assert not P.calendar_allows(one(P.DOUBLE_A, p_g=15, p_gs=15), T("1998-05-22"))     # 15 starts in 51 days
+    assert P.calendar_allows(one(P.DOUBLE_A, p_g=11, p_gs=11), T("1998-05-22"))
+    assert not P.calendar_allows(one(P.SHORT_A, h_g=30), T("2000-06-20"))       # short-season ball starts in June
+    assert P.calendar_allows(np.zeros((0, len(P._COLS))), T("2000-04-01"))      # no games: nothing to object to
 
 
 @needs_data
 def test_no_to_date_line_out_of_season_and_none_in_the_pedigree_era():
     s = P.state("Kyle Drabek", "drabeky01", T("2009-12-16"), "PHI", "TOR")
     assert not s.in_season and not s.current_due and s.current is None and s.todate_ok is None
-    assert [x.season for x in s.lines] == [2009, 2008, 2007] and s.season == 2010
+    assert [x.season for x in s.lines] == [2009, 2008, 2007] and s.season == 2010 and s.season_share is None
     s = P.state("Steve Henderson", "hendest01", T("1977-06-15"), "CIN", "NYN")
     assert s.era == "pedigree" and s.in_season and not s.current_due and s.lines == () and s.current is None
     assert s.seasons_played == 0 and s.career_top_level is None and s.gaps == ()
-    assert s.age is not None and s.role == "hitter" and s.position in ("C", "IF", "OF")   # never LF / CF / RF / DH
+    assert s.age is not None and (s.role, s.role_source) == ("hitter", "primary position")
+    assert s.position is None and s.position_source == ""          # no position from the whole-career label
     # the same man, same date, with the era forced (the rating's fitting may; a card may not)
     ident = P.resolve("Dave Martinez", None, T("1990-12-04"), "CAL", "BAL")
     late = P.record(ident, "Dave Martinez", None, T("1990-12-04"), "CAL")
     early = P.record(ident, "Dave Martinez", None, T("1990-10-31"), "CAL")
     assert late.era == "stats" and early.era == "pedigree"
     assert len(late.lines) > 0 and early.lines == ()
+
+
+@needs_data
+def test_a_hitters_position_comes_from_games_played_or_not_at_all():
+    assert not P.position_on_record(T("2004-12-31")) and P.position_on_record(T("2005-07-01"))
+    assert P.position_on_record(T("2005-12-01")) and not P.position_on_record(T("2005-03-01"))
+    # Travis d'Arnaud, December 2009: a catcher by the games he caught in 2009
+    s = P.state("Travis d'Arnaud", "darnatr01", T("2009-12-16"), "PHI", "TOR")
+    assert (s.role, s.position, s.position_source) == ("hitter", "C", "fielding")
+    # Carlos Guillen, July 1998: a hitter by his lines; the person file has a position for him, the record has none
+    s = P.state("Carlos Guillen", "guillca01", T("1998-07-31"), "HOU", "SEA")
+    assert P.facts(136722).primary_pos in P.POS_GROUP
+    assert (s.role, s.role_source, s.position, s.position_source) == ("hitter", "lines", None, "")
+    assert any("position" in g for g in s.gaps)
+    f = P.features(s)
+    assert f["pos_known"] == 0.0 and all(math.isnan(f[k]) for k in ("grp_c", "grp_if", "grp_of", "pos_ss"))
+    # a pitcher is a pitcher in any year
+    s = P.state("Freddy Garcia", "garcifr02", T("1998-07-31"), "HOU", "SEA")
+    assert (s.role, s.position, s.position_source) == ("pitcher", "P", "lines")
+    # this season's games by position count only up to the day: Sean Danielson again, asked on Opening Day 2007
+    ident = P.resolve("Sean Danielson", None, T("2007-07-31"), "SLN", "BOS")
+    early = P.record(ident, "Sean Danielson", None, T("2007-04-10"), "SLN")
+    assert early.current.games <= 5 and early.position_source == "fielding"
+    played_2006 = {pos for season, _c, pos, _g in P._fielding_index(True)[489717] if season == 2006}
+    assert early.position in played_2006
+
+
+@needs_data
+def test_a_move_the_file_has_the_wrong_way_round_is_flagged():
+    # 8 January 2015: the file sends Nate Hyatt from the Angels to Atlanta and Kyle Kubitza from Atlanta to the
+    # Angels. Hyatt pitched for Atlanta's clubs in 2014 and the Angels' in 2015: he went with Kubitza.
+    hyatt = P.resolve("Nate Hyatt", None, T("2015-01-08"), "ANA", "ATL")
+    assert hyatt.mlbam == 571801 and "only in the season after" in hyatt.note
+    assert P.looks_reversed(571801, T("2015-01-08"), "ANA", "ATL")
+    assert not P.looks_reversed(571801, T("2015-01-08"), "ATL", "ANA")
+    assert not P.looks_reversed(605323, T("2015-01-08"), "ATL", "ANA")          # Kubitza: the right way round
+    assert not P.looks_reversed(None, T("2015-01-08"), "ANA", "ATL") and not P.looks_reversed(571801, T("2015-01-08"), "ANA", None)
+
+
+@needs_data
+def test_two_birth_dates_that_disagree_are_flagged():
+    # Yudith Ozorio: the register says 1 January 1975, MLB's file 1 January 1974
+    s = P.state("Yudith Ozorio", None, T("1996-01-22"), "NYN", "SLN")
+    who = P.facts(445844)
+    assert (who.birth, who.birth_alt, who.birth_source) == (T("1975-01-01"), T("1974-01-01"), "register")
+    assert s.age == 21.1 and s.age_conflict == 1.0 and "differs by 1.0 years" in P.describe(s)
+    assert P.state("Nick Solak", "solakni01", T("2019-07-13"), "TBA", "TEX").age_conflict is None
 
 
 @needs_data
@@ -754,9 +987,17 @@ def test_nothing_on_a_record_is_dated_after_the_decision(sample):
             assert P._draft_on_record(s.draft.year, date)
         if s.era == "pedigree":
             assert s.lines == () and s.current is None and s.seasons_played == 0 and not s.current_due
-        if s.position_source == "primary position" and s.role == "hitter":
-            assert s.position in ("C", "IF", "OF")
+        if s.role == "hitter":
+            assert (s.position is None and s.position_source == "") or s.position_source == "fielding"
+            assert s.position is None or P.position_on_record(date)
+        if s.role == "pitcher":
+            assert s.position == "P" and s.position_source == s.role_source
         assert s.current_due == (s.era == "stats" and s.in_season and s.resolved)
+        assert (s.season_share is not None) == at.in_season
+        if s.current_due:                                            # dated games from 2005, nothing before
+            assert (s.current is not None) == (at.season >= P.FIRST_GAMELOG) == bool(s.todate_ok)
+            assert not s.todate_partial and s.todate_note == ("" if s.todate_ok else P.NO_DATES_NOTE)
+            assert (ident.mlbam, at.season) in P._game_have()
 
 
 def test_a_combined_line_is_the_sum_of_its_parts(sample):
@@ -800,6 +1041,16 @@ def test_features_are_numbers_and_carry_no_identity(sample):
         assert f["stats_era"] == float(s.era == "stats") and f["n_lines"] == len(s.lines)
         assert f["s1_played"] == float(any(x.seasons_ago == 1 for x in s.lines))
         assert f["s0_played"] == float(s.current is not None)
+        assert math.isnan(f["season_share"]) == (not s.in_season)
+        for x in s.lines:                                            # one side of the ball per season
+            k = f"s{x.seasons_ago}"
+            assert f[k + "_pitcher"] == float(x.is_pitcher)
+            if x.is_pitcher:
+                assert f[k + "_outs"] == float(x.total.outs) and math.isnan(f[k + "_pa"]) and math.isnan(f[k + "_ops_index"])
+            else:
+                assert f[k + "_pa"] == float(x.total.pa) and math.isnan(f[k + "_outs"]) and math.isnan(f[k + "_ra_index"])
+    # what describes the source and the date, not the player, is not offered to the rating
+    assert not {"todate_ok", "todate_partial", "current_due"} & set(keys) and "season_share" in keys
     f = P.features(unknown)
     assert f["resolved"] == 0.0 and math.isnan(f["age"]) and math.isnan(f["is_pitcher"]) and f["n_lines"] == 0.0
 
@@ -816,10 +1067,19 @@ def test_fold_current_turns_a_to_date_line_into_the_latest_season(sample):
         assert folded.lines[0].season == s.season and folded.lines[0].seasons_ago == 1 and folded.lines[0].to_date
         assert folded.lines[0].total == s.current.total
         assert [x.seasons_ago for x in folded.lines] == sorted(x.seasons_ago for x in folded.lines)
-        assert all(x.seasons_ago <= P.SEASONS_SHOWN for x in folded.lines) and folded.age == s.age
+        assert all(x.seasons_ago <= P.SEASONS_SHOWN for x in folded.lines)
+        # his age where league_state() measures it, on 1 November: the same number league_state() gives him
+        assert folded.age == round(s.age + (T(s.season, 11, 1) - date).days / 365.25, 1) and s.age < folded.age < s.age + 0.7
+        assert folded.season_age == s.season_age + 1 and (folded.date, folded.season_share) == (s.date, s.season_share)
+        assert (folded.current_due, folded.todate_ok, folded.todate_partial, folded.todate_note) == (False, None, False, "")
         f = P.features(folded)
-        assert f["s1_to_date"] == 1.0 and f["s0_played"] == 0.0 and f["s1_g"] == float(s.current.total.g)
-    assert done >= 20
+        side = "pg" if s.current.is_pitcher else "g"
+        assert f["s1_to_date"] == 1.0 and f["s0_played"] == 0.0 and f["s1_" + side] == float(getattr(s.current.total, side))
+        assert f["season_share"] == s.season_share
+    assert done >= 15
+    # the same age as the league route gives the same man after the same season
+    name, pid, date, a, ident, s = next(c for c in sample if c[0] == "Nick Solak")
+    assert abs(P.fold_current(s).age - P.league_state(ident.mlbam, 2019).age) < 0.11
 
 
 def test_describe_prints_a_record_without_error(sample):
@@ -841,12 +1101,15 @@ def test_the_layer_cannot_reach_the_outcome_side():
 
 
 _LATER_FACTS = ["pro_last", "mlb_first", "mlb_last"]
+_HITTER_LABELS = ["C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "OF", "IF", "DH"]
 
 
 def wrecked_tables(date: pd.Timestamp, leaving: dict, links: dict, seed: int = 0) -> dict:
     """Copies of the layer's tables in which everything dated after `date` is destroyed (see the
-    top of this file for the list). leaving = {MLB id: the organisation id he is leaving}, for
-    the men whose records will be rebuilt; links = prospects.draft_links() from the real data.
+    top of this file for the list). links = prospects.draft_links() from the real data.
+    leaving = {} normally: every season total of the season in progress is then destroyed. Only
+    the UNDATED_TO_DATE time machine passes {MLB id: the organisation id he is leaving}, which
+    spares his totals with that organisation's clubs (what an undated to-date line is made of).
     Returns {loader name: what it should return}. Call it BEFORE patching anything."""
     date = pd.Timestamp(date)
     at = calendar.locate(date)
@@ -859,12 +1122,22 @@ def wrecked_tables(date: pd.Timestamp, leaving: dict, links: dict, seed: int = 0
         if at.in_season:
             org = np.array([club_org.get((int(s), int(c))) or -1 for s, c in zip(d.season, d.club)])
             his = np.array([leaving.get(int(m)) or -2 for m in d.mlbam])
-            future = (d.season == at.season).to_numpy() & (org != his)      # not provably before the move
+            future = (d.season == at.season).to_numpy() & (org != his)      # a total carries no dates
             drop = future & (rng.random(len(d)) < 0.5)
             junk = future & ~drop
             d.loc[junk, numbers] = rng.integers(0, 700, (int(junk.sum()), len(numbers)))
             d = d[~drop]
         return d.reset_index(drop=True)
+
+    def by_day(d: pd.DataFrame, numbers: list) -> pd.DataFrame:
+        d = d.copy()
+        future = (d.date >= date).to_numpy()                        # played on the day or after it
+        drop = future & (rng.random(len(d)) < 0.5)
+        junk = future & ~drop
+        d.loc[junk, numbers] = rng.integers(0, 40, (int(junk.sum()), len(numbers)))
+        if "pos" in d.columns:
+            d.loc[junk, "pos"] = rng.choice(["C", "SS", "CF", "1B", "DH"], int(junk.sum()))
+        return d[~drop].reset_index(drop=True)
 
     reg = P.register().drop(columns=_LATER_FACTS).copy()
     ahead = (reg.pro_first > at.last_season).to_numpy()             # a first season not yet complete on the day
@@ -874,34 +1147,52 @@ def wrecked_tables(date: pd.Timestamp, leaving: dict, links: dict, seed: int = 0
     assert held[:int(held.sum())].all()                             # the picks are in year order: a clean cut
     aff = P.affiliates()
     ll, lf = P.league_lines(), P.league_fielding()
+    per = P.persons().copy()
+    labelled = per.pos.isin(_HITTER_LABELS).to_numpy()              # any label but "pitcher": another one at random
+    per.loc[labelled, "pos"] = rng.choice(_HITTER_LABELS, int(labelled.sum()))
+    files = P.game_files().copy()
+    files["games"] = rng.integers(0, 200, len(files))               # how many games a season held in the end
     return {
         "player_lines": by_club(P.player_lines(), P.STAT_COLS),
         "player_fielding": by_club(P.player_fielding(), ["g"]),
+        "game_lines": by_day(P.game_lines(), P.STAT_COLS),
+        "game_fielding": by_day(P.game_fielding(), ["g"]),
+        "game_files": files,
         "league_lines": ll[ll.season <= at.last_season].reset_index(drop=True),
         "league_fielding": lf[lf.season <= at.last_season].reset_index(drop=True),
         "affiliates": aff[aff.season <= keep_to].reset_index(drop=True),
         "draft_picks": picks[held].copy(),
         "draft_links": {k: m for k, m in links.items() if k < int(held.sum())},
         "register": reg,
+        "persons": per,
     }
 
 
-class Wrecked:
-    """Run the layer inside wrecked copies of its tables, and put everything back afterwards."""
+def _no_transactions():
+    raise AssertionError("building a record opened the transaction file")
 
-    def __init__(self, tables: dict):
-        self.tables, self.saved = tables, {}
+
+class Wrecked:
+    """Run the layer inside wrecked copies of its tables, and put everything back afterwards.
+    Unless keep_transactions, the transaction file fails when it is opened."""
+
+    def __init__(self, tables: dict, keep_transactions: bool = False):
+        self.tables, self.saved, self.keep_transactions = tables, {}, keep_transactions
 
     def __enter__(self):
         for name, value in self.tables.items():
             self.saved[name] = getattr(P, name)
             setattr(P, name, lambda value=value: value)
+        self.transactions = sources.transactions
+        if not self.keep_transactions:
+            sources.transactions = _no_transactions
         _clear()
         return self
 
     def __exit__(self, *exc):
         for name, fn in self.saved.items():
             setattr(P, name, fn)
+        sources.transactions = self.transactions
         _clear()
 
 
@@ -917,22 +1208,26 @@ def _first_difference(a, b) -> str:
     return "nothing"
 
 
-def _run_time_machine(cases: list, links: dict) -> tuple:
-    """cases = [(name, pid, date, from club, identity, real record)]. Returns (failures, rows destroyed)."""
+def _run_time_machine(cases: list, links: dict, undated: bool = False) -> tuple:
+    """cases = [(name, pid, date, from club, identity, real record)]. Returns (failures, rows destroyed).
+    undated: the UNDATED_TO_DATE machine (a man's totals with the club he is leaving are spared, and so is the
+    transaction file)."""
     failures, destroyed = [], 0
-    real_lines = P.player_lines()
+    real_lines, real_games = P.player_lines(), P.game_lines()
     for date in sorted({c[2] for c in cases}):
         group = [c for c in cases if c[2] == date]
         at = calendar.locate(date)
         leaving = {}
-        for name, pid, _d, a, ident, _s in group:
-            if at.in_season:
-                assert leaving.get(ident.mlbam, P.org_id(a)) == P.org_id(a), "one man, two clubs, one day: not in this sample"
-            leaving[ident.mlbam] = P.org_id(a)
+        if undated:
+            for name, pid, _d, a, ident, _s in group:
+                if at.in_season:
+                    assert leaving.get(ident.mlbam, P.org_id(a)) == P.org_id(a), "one man, two clubs, one day: not in this sample"
+                leaving[ident.mlbam] = P.org_id(a)
         tables = wrecked_tables(date, leaving, links)
         ids = {c[4].mlbam for c in group}
         destroyed += int(real_lines.mlbam.isin(ids).sum()) - int(tables["player_lines"].mlbam.isin(ids).sum())
-        with Wrecked(tables):
+        destroyed += int(real_games.mlbam.isin(ids).sum()) - int(tables["game_lines"].mlbam.isin(ids).sum())
+        with Wrecked(tables, keep_transactions=undated):
             for name, pid, _d, a, ident, real in group:
                 again = P.record(ident, name, pid, date, a)
                 if again != real:
@@ -959,6 +1254,19 @@ def test_records_survive_a_wrecked_future(sample):
     assert destroyed > 5 * len({c[4].mlbam for c in cases}), "the wrecking removed too little to prove anything"
     # the real tables are back
     assert "mlb_first" in P.register().columns and P.league_lines().season.max() == P.LAST_STATS
+    assert sources.transactions is not _no_transactions and len(P.game_lines()) > 40000
+
+
+def test_undated_lines_survive_their_own_time_machine(sample, monkeypatch):
+    """With the owner's switch on: the in-season records of 1991-2004, each rebuilt where every
+    season total of that season is destroyed except his own with the club he is leaving."""
+    monkeypatch.setattr(P, "UNDATED_TO_DATE", True)
+    cases = [(name, pid, date, a, ident, P.record(ident, name, pid, date, a)) for name, pid, date, a, ident, s in sample
+             if s.current_due and s.season < P.FIRST_GAMELOG]
+    assert len(cases) >= 10 and sum(c[5].current is not None and c[5].current.games > 0 for c in cases) >= 8
+    failures, destroyed = _run_time_machine(cases, dict(P.draft_links()), undated=True)
+    assert not failures, " | ".join(failures[:5])
+    assert destroyed > 0
 
 
 def test_the_time_machine_can_see_a_leak(sample):
@@ -969,19 +1277,33 @@ def test_the_time_machine_can_see_a_leak(sample):
     assert len(group) >= 5
     real_later = {c[0]: P.record(c[4], c[0], c[1], later, c[3]) for c in group}
     assert any(any(x.season > 2009 for x in s.lines) for s in real_later.values())
-    with Wrecked(wrecked_tables(date, {c[4].mlbam: P.org_id(c[3]) for c in group}, links)):
+    with Wrecked(wrecked_tables(date, {}, links)):
         inside = {c[0]: P.record(c[4], c[0], c[1], later, c[3]) for c in group}
         assert P.league_lines().season.max() == 2009 and P.player_lines().season.max() == 2009
         assert "mlb_first" not in P.register().columns
     changed = [n for n in real_later if real_later[n] != inside[n]]
     assert len(changed) >= len(group) - 1, "records two years on should have lost their 2010 and 2011 lines"
-    # and a naive this-season line (every club that season) is exactly what the wrecking breaks
+    # a naive this-season line (the season total, or every dated game) is exactly what the wrecking breaks
     name, pid, d, a, ident, real = next(c for c in sample if c[0] == "Nick Solak")
-    naive = lambda: int(P.player_lines().query("mlbam == 669256 and season == 2019 and group == 'hitting'").g.sum())
-    before = naive()
-    with Wrecked(wrecked_tables(d, {ident.mlbam: P.org_id(a)}, links)):
-        assert naive() != before and P.record(ident, name, pid, d, a) == real
-    assert before == 115 and naive() == 115
+    total = lambda: int(P.player_lines().query("mlbam == 669256 and season == 2019 and group == 'hitting'").g.sum())
+    games = lambda: int(P.game_lines().query("mlbam == 669256 and group == 'hitting'").g.sum())
+    def before_day():
+        g = P.game_lines()
+        return int(g[(g.mlbam == 669256) & (g.group == "hitting") & (g.date < d)].g.sum())
+    month_on = P.record(ident, name, pid, d + pd.Timedelta(days=30), a)
+    assert (total(), games(), before_day()) == (115, 115, 85) and month_on.current.total.g > 85
+    with Wrecked(wrecked_tables(d, {}, links)):
+        assert total() != 115 and games() != 115 and before_day() == 85
+        assert P.record(ident, name, pid, d, a) == real
+        # a to-date line that looked a month past the day would have read the wreckage, and it shows
+        assert P.record(ident, name, pid, d + pd.Timedelta(days=30), a) != month_on
+    assert (total(), games()) == (115, 115)
+    # the label: a record that showed the person file's position would change, because in there the labels are
+    # different for tens of thousands of men; only who is called a pitcher is the same
+    labels = P.persons().pos.to_numpy().copy()
+    with Wrecked(wrecked_tables(d, {}, links)):
+        shuffled = P.persons().pos.to_numpy()
+        assert (shuffled != labels).sum() > 10000 and ((shuffled == "P") == (labels == "P")).all()
 
 
 @needs_data

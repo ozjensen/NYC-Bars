@@ -2,7 +2,7 @@
 
 Run:  python -m pipeline.roster_fit        fits, prints the constants and saves them to constants.json
                                            under "roster" and "_roster_report" (other keys untouched).
-                                           About a minute and a half. Run it again after pipeline.fit
+                                           About four minutes. Run it again after pipeline.fit
                                            has refitted the projection constants: the charts are built
                                            on those projections.
 
@@ -13,17 +13,20 @@ sits on the fitting side, like fit.py, and roster.py must never import it.
 Nothing here looks at which moves the game asks about: every club-season is used.
 
 What is fitted, and on what (every club's chart on Opening Day morning, 1969-2019)
+  home_margin        how many wins a move off his own position must gain the club before the chart
+                     makes it: the value, from a grid, that predicts best out of sample what clubs
+                     got at each position
+  off_position       what a man dealt to a position he had not played produced, relative to a
+                     man at his own position: the discount that reproduces itself
   lineup weights     per win of projection, how much a second-string man, a third-string man and
                      the rest produced for their club, relative to a first-string man
   rotation, bullpen  the same by place in the queue of starters and of relievers (smoothed so
                      that a weight can only go down the queue)
-  off_position       what a man dealt to a position he had not played produced, relative to a
-                     man at his own position: the discount that reproduces itself
   fade               how much of a chart's edge is still there one and two seasons on, by unit
-  squeeze            whether the cost the chart puts on crowding a unit is really paid: the acquisition
+  squeeze            how much of the cost the chart puts on crowding a unit is really paid: the acquisition
                      test (every winter trade and signing of an established player, the cost the chart
-                     predicted that morning against what the club then got). By unit: 0 where the test
-                     does not find the cost, up to 1 where it does. marginal() blends by it.
+                     predicted that morning against what the club then got). By unit, between 0 and 1;
+                     0 where the test cannot find the cost. marginal() blends by it. See SQUEEZE_RULE.
 The study that chose the forms, with the out-of-sample checks, is research/roster.py -> roster.md.
 """
 from __future__ import annotations
@@ -40,6 +43,8 @@ FIT_FIRST, FIT_LAST = 1969, 2019      # chart seasons used (the transaction file
 DATA_LAST = 2025                      # last season with both WAR and games by position
 QUEUE_PLACES = 10                     # places in a queue of arms that get their own weight; the rest share one
 OFF_GRID = (0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0)
+MARGIN_GRID = (0.0, 0.25, 0.5, 0.75, 1.0, 2.0)   # wins a move off his own position must gain (roster: home_margin)
+OFF_START = 0.85                      # the discount assumed while the margin is chosen (re-checked afterwards)
 FOLDS = (("fitted on odd seasons, tested on even", 1), ("fitted on even seasons, tested on odd", 0))
 BOOT = 400                            # bootstrap draws (whole seasons are resampled)
 BUCKETS = roster.FIELD + ("DH", "PH", "SP", "RP")
@@ -148,48 +153,56 @@ def chart_date(season: int, when: str = "opening") -> pd.Timestamp:
 
 
 def frames(first: int = FIT_FIRST, last: int = FIT_LAST, when: str = "opening", off: float | None = None,
-           consts: dict | None = None) -> dict:
+           consts: dict | None = None, margin: float | None = None) -> dict:
     """Every club's chart on the chosen morning of every season, as long tables.
 
     cells   one row per season, club, horizon h, position and string: who was dealt there
-            (pid, his projection for season+h, the credited value, native = he has played there)
-    bench   hitters left over after three strings
+            (pid, his projection for season+h, the credited value, native = he has played there,
+            home = it is his own position)
+    bench   hitters left over after three strings (idle = the lineups show him not starting)
     arms    starters and relievers in queue order
-    men     every member with his role, main position and projections
-    The deal for horizon h uses the projections for season+h, as roster.marginal does."""
+    men     every member with his role, own position and projections
+    The deal for horizon h uses the projections for season+h, exactly as roster.chart() deals it
+    (roster._deploy): out of season the planned deal, on 1 July the lineups for this season's card and
+    no regular place for an idle man on any.
+    off, margin: try another discount off position / another margin for keeping a man at his own position."""
     consts, rc, key = roster._resolve(consts)
-    off = rc["off_position"] if off is None else off
+    rc = dict(rc)
+    if off is not None:
+        rc["off_position"] = off
+    if margin is not None:
+        rc["home_margin"] = margin
     cells, bench, arms, men = [], [], [], []
     for S in range(first, last + 1):
         date = chart_date(S, when)
         D = roster._ymd(date)
-        sp, frac_left = roster._season_point(date)
+        cal = roster.season_point(date)
         for lg in ("AL", "NL"):
             dh = roster.has_dh(lg, S)
-            slots = roster.FIELD + (("DH",) if dh else ())
             for fr in roster.league_clubs(lg, S):
-                entries = [roster._base(m.pid, sp.season, key) for m in roster._members(fr, D)]
+                entries = list(roster._roster(fr, D, key)[0])
+                _, window, _ = roster._window(fr, D, cal)
                 for e in entries:
-                    men.append((S, fr, e.pid, e.kind, e.pos, e.age) + tuple(e.proj))
-                hitters = [e for e in entries if e.kind == "H"]
+                    men.append((S, fr, e.pid, e.kind, e.pos, e.age, e.idle, e.rookie) + tuple(e.proj))
                 for h in range(MAX_H):
-                    strings, left = roster._deal_hitters(hitters, slots, h, off)
-                    for s, lst in strings.items():
+                    card = roster._deploy(entries, dh, rc, h, window if h == 0 else 0, lineups_read=window > 0)
+                    for s, lst in card.strings.items():
                         for k, (e, v) in enumerate(lst):
-                            cells.append((S, fr, h, s, k + 1, e.pid, e.proj[h], v, s in e.elig, e.pos))
-                    for e in left:
-                        bench.append((S, fr, h, e.pid, e.proj[h]))
-                    for kind in ("SP", "RP"):
-                        q = sorted((e for e in entries if e.kind == kind), key=lambda e: (-e.proj[h], e.pid))
-                        for k, e in enumerate(q):
-                            arms.append((S, fr, h, kind, k + 1, e.pid, e.proj[h]))
+                            cells.append((S, fr, h, s, k + 1, e.pid, e.proj[h], v, s in e.elig or e.started(s) > 0,
+                                          e.pos, s == e.pos))
+                    for e in card.bench:
+                        bench.append((S, fr, h, e.pid, e.proj[h], bool(roster._sidelined(e, window > 0))))
+                    for kind, q in (("SP", card.rotation), ("RP", card.bullpen)):
+                        for k, (e, _) in enumerate(q):
+                            arms.append((S, fr, h, kind, k + 1, e.pid, e.proj[h],
+                                         bool(kind == "SP" and roster._sidelined(e, window > 0))))
     pc = [f"p{h}" for h in range(MAX_H)]
     return {
-        "cells": pd.DataFrame(cells, columns=["S", "fr", "h", "slot", "k", "pid", "proj", "v", "native", "pos"]),
-        "bench": pd.DataFrame(bench, columns=["S", "fr", "h", "pid", "proj"]),
-        "arms": pd.DataFrame(arms, columns=["S", "fr", "h", "kind", "k", "pid", "proj"]),
-        "men": pd.DataFrame(men, columns=["S", "fr", "pid", "kind", "pos", "age"] + pc),
-        "when": when, "off": off,
+        "cells": pd.DataFrame(cells, columns=["S", "fr", "h", "slot", "k", "pid", "proj", "v", "native", "pos", "home"]),
+        "bench": pd.DataFrame(bench, columns=["S", "fr", "h", "pid", "proj", "idle"]),
+        "arms": pd.DataFrame(arms, columns=["S", "fr", "h", "kind", "k", "pid", "proj", "idle"]),
+        "men": pd.DataFrame(men, columns=["S", "fr", "pid", "kind", "pos", "age", "idle", "rookie"] + pc),
+        "when": when, "off": rc["off_position"], "margin": rc.get("home_margin", 0.0),
     }
 
 
@@ -372,9 +385,14 @@ def departures(first: int = FIT_FIRST, last: int = FIT_LAST, consts: dict | None
 # =============================================================================== is the squeeze real?
 EST = {"H": 1.0, "SP": 1.0, "RP": 0.4}      # an "established" acquisition: projected wins that season, by role
 UNIT_OF = {"H": "lineup", "SP": "rotation", "RP": "bullpen"}
-SQUEEZE_RULE = ("the chart's cost counts in the blend for a unit only if the acquisition test finds it there out of "
-                "sample (the 95% interval of the pair coefficient lies wholly below zero); the share is then the "
-                "size found, at most 1")
+SQUEEZE_RULE = (
+    "Two readings of the acquisition test, by unit, each the wins lost per win of cost the chart predicted (0 = "
+    "none of it, 1 = all of it; kept between 0 and 1). The first counts what the club itself got from the "
+    "newcomer and the man he pushed aside. The second counts what the two men did wherever they played: a man "
+    "pushed aside and traded on is not a pure loss to a club that got something for him. The first overstates "
+    "the cost, the second understates it, so the share is the middle of the two. It is used only where the cost "
+    "is FOUND: the first reading's 95% interval, out of sample, lies wholly below zero. Anywhere else the unit "
+    "counts the old way. This rule was written after seeing the results.")
 
 
 def established(d: pd.DataFrame, kind: str) -> pd.DataFrame:
@@ -384,16 +402,23 @@ def established(d: pd.DataFrame, kind: str) -> pd.DataFrame:
 
 def with_pair(d: pd.DataFrame, kind: str, place_rate: dict) -> pd.DataFrame:
     """Add to a table of acquisitions:
-      cost  what the chart says the squeeze costs: the newcomer's projection minus the chart's gain
-      G     the 'pair': the newcomer's wins for the club plus the incumbent's shortfall, which is the
-            incumbent's wins for the club minus what a man in his place normally delivers. For hitters
-            'normally' is the rate of the first-string men at the other positions of the same charts;
-            for pitchers the fitted rate of the 5th starter / the 7th reliever (place_rate)."""
+      cost   what the chart says the squeeze costs: the newcomer's projection minus the chart's gain
+      G      the 'pair' for the club: the newcomer's wins for the club plus the incumbent's shortfall, which is
+             the incumbent's wins for the club minus what a man in his place normally delivers. For hitters
+             'normally' is the rate of the first-string men at the other positions of the same charts; for
+             pitchers the fitted rate of the 5th starter / the 7th reliever (place_rate).
+      G_any  the same pair counting both men's wins wherever they played that season."""
     d = d.copy()
     d["cost"] = d.p0 - d.chart0
-    ctl = float(d.other_here.sum() / d.other_proj.sum()) if kind == "H" else float(place_rate[kind])
+    if kind == "H":
+        ctl = float(d.other_here.sum() / d.other_proj.sum())
+        ctl_any = float(d.other_any.sum() / d.other_proj.sum())
+    else:
+        ctl = ctl_any = float(place_rate[kind])
     d["G"] = d.here0 + d.inc_here0 - ctl * d.inc_p0
+    d["G_any"] = d.any0 + d.inc_any0 - ctl_any * d.inc_p0
     d.attrs["ctl"] = ctl
+    d.attrs["ctl_any"] = ctl_any
     return d
 
 
@@ -432,17 +457,34 @@ def squeeze_test(AO: pd.DataFrame, place_rate: dict) -> dict:
     """The acquisition test, by unit. If the chart is right, each win of cost it predicts shows up as
     a win the pair did not deliver: a coefficient of -1 on cost (with the newcomer's own projection in
     the equation). If adding up projections is right, 0. Winter moves by established players only (the
-    pair cannot be measured for a move inside a season: the incumbent's season is one row)."""
+    pair cannot be measured for a move inside a season: the incumbent's season is one row).
+
+    Per unit: the pair for the club, the pair wherever the two men played, the newcomer alone, how closely
+    the predicted cost follows the projection of the man pushed aside (when it follows it very closely the
+    test cannot tell a cost of crowding from plain depth), and the share by SQUEEZE_RULE."""
     off = AO[~AO.in_season & AO.inc_pid.notna()]
     out = {}
     for kind in ("H", "SP", "RP"):
         d = with_pair(established(off, kind), kind, place_rate)
-        b, se, lo, hi, n = coef_spread(d, ["p0", "cost"], "G", 1)
-        share = round(float(min(1.0, -b)), 2) if hi < 0 else 0.0
-        out[UNIT_OF[kind]] = {"cases": n, "average_projection": round(float(d.p0.mean()), 3),
-                              "average_cost_predicted": round(float(d.cost.mean()), 3),
-                              "pair_coefficient": round(b, 3), "se": round(se, 3), "lo": round(lo, 3), "hi": round(hi, 3),
-                              "share": share}
+        club = coef_spread(d, ["p0", "cost"], "G", 1)
+        anyw = coef_spread(d, ["p0", "cost"], "G_any", 1)
+        own = coef_spread(d, ["p0", "cost"], "here0", 1)
+        own_any = coef_spread(d, ["p0", "cost"], "any0", 1)
+        held = coef_spread(d, ["p0", "cost", "inc_p0"], "G", 1)
+        found = club[3] < 0
+        mid = (min(max(-club[0], 0.0), 1.0) + min(max(-anyw[0], 0.0), 1.0)) / 2.0
+        key = lambda t: {"coefficient": round(t[0], 3), "se": round(t[1], 3), "lo": round(t[2], 3), "hi": round(t[3], 3)}
+        out[UNIT_OF[kind]] = {
+            "cases": club[4], "average_projection": round(float(d.p0.mean()), 3),
+            "average_cost_predicted": round(float(d.cost.mean()), 3),
+            "cost_90th_percentile": round(float(d.cost.quantile(0.9)), 3),
+            "pair_for_the_club": key(club), "pair_wherever_they_played": key(anyw),
+            "newcomer_alone": key(own), "newcomer_alone_any_club": key(own_any),
+            "pair_with_incumbent_projection_held": key(held),
+            "cost_follows_incumbent_projection": round(float(np.corrcoef(d.cost, d.inc_p0)[0, 1]), 3),
+            # kept under the old names for readers of earlier reports
+            "pair_coefficient": round(club[0], 3), "se": round(club[1], 3), "lo": round(club[2], 3), "hi": round(club[3], 3),
+            "found": bool(found), "share": round(float(mid), 2) if found else 0.0}
     return out
 
 
@@ -548,13 +590,13 @@ def weights_from(P: pd.DataFrame) -> dict:
 
 
 # =============================================================================== the discount off position
-def off_profile(first: int = FIT_FIRST, last: int = FIT_LAST, grid: tuple = OFF_GRID) -> list:
+def off_profile(first: int = FIT_FIRST, last: int = FIT_LAST, grid: tuple = OFF_GRID, margin: float | None = None) -> list:
     """For each candidate discount: deal every chart with it, then see what the first-string men who
     were dealt to a position they had NOT played delivered per win of projection, relative to the
     first-string men at their own positions. The discount that reproduces itself is the fitted one."""
     rows = []
     for off in grid:
-        P = people_frame(frames(first, last, off=off))
+        P = people_frame(frames(first, last, off=off, margin=margin))
         d = P[(P.group == "H") & (P.place == 1)]
         nat, non = d[d.native], d[~d.native]
         dh, fld = non[non.slot == "DH"], non[non.slot != "DH"]
@@ -738,18 +780,60 @@ def compare(F: dict, off_fixed: dict, horizons: tuple = (0, 1, 2)) -> pd.DataFra
 
 
 # =============================================================================== the fit
+def margin_profile(first: int = FIT_FIRST, last: int = FIT_LAST, off: float = OFF_START, grid: tuple = MARGIN_GRID) -> list:
+    """For each candidate margin (the wins a move off his own position must gain the club before the chart
+    makes it): how well the chart then predicts, out of sample, what clubs got at each position this season;
+    how many first-string men end up off their own position; and how many first-string men who then played
+    regularly for the club played mostly where the chart had them."""
+    a = actual()
+    a = a[a.bucket.isin(roster.FIELD + ("DH",))]
+    main = a.sort_values("pt").groupby(["year", "fr", "pid"]).tail(1).set_index(["year", "fr", "pid"]).bucket.to_dict()
+    ptot = a.groupby(["year", "fr", "pid"]).pt.sum().to_dict()
+    rows = []
+    for m in grid:
+        F = frames(first, last, off=off, margin=m)
+        cm = compare(F, {"off_position": off}, horizons=(0,))
+        r = cm[cm.target == "any position"].iloc[0]
+        c = F["cells"]
+        c = c[(c.h == 0) & (c.k == 1)]
+        reg = [(main.get((S, fr, pid)) == slot) for S, fr, slot, pid in zip(c.S, c.fr, c.slot, c.pid)
+               if ptot.get((S, fr, pid), 0.0) >= 0.3]
+        rows.append({"margin": m, "r2_depth_chart": round(float(r.r2_chart), 4), "rmse_depth_chart": round(float(r.rmse_chart), 4),
+                     "first_string_off_own_position": round(float((~c.home).mean()), 4),
+                     "first_string_where_never_played": round(float((~c.native).mean()), 4),
+                     "regulars_who_played_mostly_there": round(float(np.mean(reg)), 4), "regulars": int(len(reg))})
+    return rows
+
+
+def margin_from(profile: list) -> float:
+    """The margin that predicts best out of sample (the smaller one on a tie)."""
+    best = max(profile, key=lambda r: (r["r2_depth_chart"], -r["margin"]))
+    return float(best["margin"])
+
+
 def fit(first: int = FIT_FIRST, last: int = FIT_LAST, verbose: bool = True, keep: dict | None = None) -> dict:
     """Fit every depth-chart constant. Returns {"roster": {...}, "_roster_report": {...}}.
     keep: an empty dict to be filled with the working tables (for the study, which reuses them)."""
     say = print if verbose else (lambda *a, **k: None)
+    say("  the margin for keeping a man at his own position ...")
+    mprof = margin_profile(first, last, off=OFF_START)
+    margin = margin_from(mprof)
+    say(f"    home_margin = {margin}")
     say("  the discount off position ...")
-    prof = off_profile(first, last)
+    prof = off_profile(first, last, margin=margin)
     off = off_from(prof)
     say(f"    off_position = {off}")
-    F = frames(first, last, off=off)
+    mprof2 = margin_profile(first, last, off=off)
+    if margin_from(mprof2) != margin:                  # the two were chosen one after the other: settle them together
+        margin = margin_from(mprof2)
+        prof = off_profile(first, last, margin=margin)
+        off = off_from(prof)
+        mprof2 = margin_profile(first, last, off=off)
+        say(f"    settled together: home_margin = {margin}, off_position = {off}")
+    F = frames(first, last, off=off, margin=margin)
     P = people_frame(F)
     w = weights_from(P)
-    rc = {"off_position": off, **w}
+    rc = {"off_position": off, "home_margin": margin, **w}
     say(f"    lineup {w['lineup']}\n    rotation {w['rotation']}\n    bullpen {w['bullpen']}")
     U = unit_frame(F, rc, horizons=(0, 1, 2, 3, 4))
     slopes = fade_slopes(U, horizons=(0, 1, 2, 3, 4))
@@ -758,7 +842,7 @@ def fit(first: int = FIT_FIRST, last: int = FIT_LAST, verbose: bool = True, keep
     rc["fade"] = fade
     say(f"    fade {fade}")
     # how well it predicts, out of sample
-    cmp_ = compare(F, {"off_position": off})
+    cmp_ = compare(F, {"off_position": off, "home_margin": margin})
     kept = cmp_[cmp_.target.isin(["any position", "lineup", "rotation", "bullpen", "pitching", "club"])]
     # the weights when fitted on each half of the seasons (how much they move)
     halves = {name: weights_from(P[P.S % 2 == par]) for name, par in FOLDS}
@@ -780,6 +864,7 @@ def fit(first: int = FIT_FIRST, last: int = FIT_LAST, verbose: bool = True, keep
                           "se": round(float(se[i]), 3), "lo": round(float(lo[i]), 3), "hi": round(float(hi[i]), 3)}
                          for i, (k, r) in enumerate(g.iterrows())]
     say("  the acquisition test (is the cost of a squeeze really paid?) ...")
+    rc["squeeze"] = {"lineup": 1.0, "rotation": 1.0, "bullpen": 1.0}      # (not used by the test: it reads the chart, not the blend)
     AO = acquisitions_out_of_sample(rc, halves, first, last)
     sq = squeeze_test(AO, place_rates(spread))
     rc["squeeze"] = {u: v["share"] for u, v in sq.items()}
@@ -788,6 +873,8 @@ def fit(first: int = FIT_FIRST, last: int = FIT_LAST, verbose: bool = True, keep
         keep.update({"F": F, "P": P, "U": U, "compare": cmp_, "acq_oos": AO})
     report = {
         "seasons": [first, last], "club_seasons": int(U[U.h == 0].shape[0]),
+        "home_margin_profile": mprof2,
+        "home_margin_profile_at_start_discount": mprof,
         "off_position_profile": prof,
         "delivery_by_place": spread,
         "weights_by_half": halves,

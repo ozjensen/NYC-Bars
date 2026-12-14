@@ -43,3 +43,63 @@ wait a minute and try again. Do not patch prospects.py yourself.
 - At equal experience, men who made it have three season lines a little more often (4 completed seasons: 95.7%
   against 88.7%). The number of lines present is therefore not a clean feature: do not let "a season is missing"
   carry weight of its own.
+
+## DONE (14 December, fixer finished). Exactly what changed in behaviour
+
+Unchanged: every public name and signature that existed, the keys and order of `features()`, `CACHE_VERSION` (3) and
+every cached table that existed. New cache files only: `data/derived/prospects/gamelogs.pkl`, `season_positions.pkl`.
+Tests: 64 pass. Report regenerated: `reports/prospects_data.md`.
+
+1. THIS SEASON TO DATE (`ProspectState.current`)
+   - In-season decision, season 2005 or later: the sum of his games DATED BEFORE the decision day FOR THE CLUBS OF THE
+     ORGANISATION HE IS LEAVING (`from_team`), from the game-by-game files. A game on the day itself is not counted.
+     Checked against the reviewer's own logs: 729 of 729 lines equal exactly those games.
+   - Games before the day for any other club are NOT on the line (13 of 823 men already have a game for the club they
+     are joining dated before the file's day: the file's day is sometimes late). When such games exist,
+     `todate_partial` is True and `todate_note` says on how many days (18 records). It is read from the dated games,
+     nothing later.
+   - In-season decision before 2005: `current` is None for everyone, `todate_ok` False, `todate_note == NO_DATES_NOTE`.
+     Switch for the owner: `UNDATED_TODATE = False` (it was called UNDATED_TO_DATE for a few hours; that name is gone).
+     With it on, the old season total with the leaving club comes back, minus totals the calendar cannot hold.
+   - No record reads a row of the transaction file dated after the day any more. `returned_later()` still exists but
+     nothing in a record calls it (it is a helper for the pool, needed only if the owner turns the switch on).
+   - `current_due`, `todate_ok`, `todate_partial`, `todate_note` are KEPT as attributes. They now depend only on the
+     date, the identity and games dated before the day. They are still not features (`features()` leaves them out).
+   - `dated_rows()` returns `(done, current, todate_ok, note, partial)`: the fifth item is now a bool.
+2. POSITION
+   - A hitter's `position` exists only when `position_source == "fielding"` (games by position before the date, 2005
+     on; for the season in progress only games before the day for the leaving organisation's clubs). Otherwise it is
+     None and `position_source == ""`. The person-file label is never returned or printed. A pitcher is "P" (source
+     "lines", or "primary position" when he has no playing time yet: that reads only "pitcher or not").
+   - The position printed on each season row was tested as a dated source and turned down: from 2005 it matches games
+     played (95.3% for men who made it, 95.0% for men who did not) but adds nothing; before 2005 it is a placeholder
+     ("DH" on 54% of rows). `season_row_positions()` holds it for the report only.
+3. AGES
+   - `age` is an int: whole years on the date. `Draft.age` is an int. `fold_current()` gives the whole-year age on
+     1 November of the season (the same number `league_state()` gives). `features()["age"]` is that whole number.
+   - A birth date of 1 January is read as a birth year: `age_source` is then
+     "register (year only: 1 January is a placeholder)". With whole-year ages this changes no number.
+   - Season ages on lines for a man with only a birth year are now season minus birth year (they used the season
+     file's age before).
+4. "HAS NOT PLAYED YET"
+   - New field `ProspectState.record_kind`, one of `RECORD_KINDS`: "season lines", "has not played yet",
+     "first season under way", "no line on record", "pedigree era", "no MLB id", "not identified".
+   - "has not played yet": `note == NOT_PLAYED_NOTE` (one fixed sentence), `lines == ()`, no games to date. It is a
+     complete record (11 in the stats era, 9 of them from November 2019 on): rate it from age and pedigree.
+   - "first season under way": moved during his first season before 2005; no completed season and no dated games
+     (3 records). It cannot say "has not played yet" because he may have.
+   - Old notes that changed wording: "no minor-league games on record before this date" is now NOT_PLAYED_NOTE.
+5. DIRECTION
+   - `Identity.direction_suspect` (new field, default False) is set by `resolve()` when the man played for the club he
+     is said to leave only in the season after the move. 10 moves, all in the stats era, Nate Hyatt among them.
+     `universe()` has the column too. Nothing in a record depends on it; the pool should drop those moves.
+     `Identity(...)` built by hand with seven positional values still works.
+6. INDEXES
+   - New: `INDEX_DIRECTION`, `INDEX_TIME`, `index_reading(line, name) -> (value, playing time, unit, direction)`.
+     `describe()` prints a legend saying which way each index points, on every record that has a line.
+7. New helper names: `direction_suspect()`, `whole_years()`, `season_row_positions()`, `NO_ORG_NOTE`,
+   `PLACEHOLDER_BIRTHDAY`, `NOT_PLAYED_NOTE`, `RECORD_KINDS`.
+
+What this means for the rating: fit on completed seasons as before. A to-date line, when present, is now clean but
+covers only the leaving club's games; if `todate_partial` is True, prefer not to use it. Treat `record_kind ==
+"has not played yet"` as its own case. Use `season_age`; `age` is now a whole number.

@@ -209,6 +209,12 @@ G. WHICH MOVES ARE FIT TO BE QUESTIONS (pipeline/pool.py)
          in-season record has completed seasons only; that is a complete record (the card says this season's
          games are not on dated record) and the trade still qualifies.
        - "Has not played yet" is a complete record.
+       - Keep out a trade in which any minor leaguer's record is todate_partial (18 in-season records: his line
+         leaves out games before the day for another club, mostly a late date in the transaction file), or is a
+         "first season under way" record (3 men moved during their first season before 2005: no completed season
+         and no dated games).
+       - A hitter has a position only where prospects says one is on record (dated games by position, 2005 on);
+         before that the card has no position line and the chart treats him as a bench piece.
        - SAME-DAY MOVES: when a club made another dated move the same day (22.9% of trade sides), its chart that
          morning does not include it. If roster.marginal() accepts also=[...], pass the club's other moves of
          that day that the file orders earlier; otherwise leave it and report how many pool trades are affected.

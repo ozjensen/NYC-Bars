@@ -170,8 +170,10 @@ Decisions:
   never reached the majors (2,309 such names in trades), so nothing could be shown about him.
 - Holes in the minor-league record, confirmed against the service: nothing before 1988; 1989
   has no short-season, Rookie or South Atlantic League rows; 1992 has no Carolina or Florida
-  State League rows; no fielding (position) rows before 2005 (a hitter's position is then shown
-  only as C / IF / OF); Dominican Summer League only from 2006, Venezuelan 2005-2015; no 2020
+  State League rows; no fielding (position) rows before 2005 (a hitter then has NO position on
+  his card: the person file's label reflects his later career and gave the outcome away);
+  dated game logs only from 2005 (so a "this season to date" line exists only from 2005 on,
+  3,541 log files); Dominican Summer League only from 2006, Venezuelan 2005-2015; no 2020
   season. Season totals are fetched league by league (asked for a whole level, the service
   merges a player's clubs across leagues and bends the league averages).
 - **The minor-league record begins on 1 November 1990** (`prospects.STATS_ERA_START`: the first
@@ -241,7 +243,7 @@ Decisions:
   | Stage | State |
   |---|---|
   | Standings and playoff odds | Built, reviewed, fixed. Done. |
-  | Prospect records (`pipeline/prospects.py`) | Built, reviewed ("pass with fixes"). **Fixes in progress.** |
+  | Prospect records (`pipeline/prospects.py`) | Built, reviewed, fixed. Done. Interface: `research/briefs/prospects_data_api.md`. |
   | Club depth charts (`pipeline/roster.py`) | Built, reviewed ("pass with fixes"). **Fixes in progress.** |
   | Prospect rating (`pipeline/prospect_value.py`) | Draft nearly complete (cut off). Being finished, then reviewed. |
   | New grade (`pipeline/grade.py`) | Not built. Brief ready; needs the three above. |

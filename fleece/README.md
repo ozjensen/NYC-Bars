@@ -1,9 +1,10 @@
 # FLEECED
 
-A daily browser game for would-be baseball general managers. Every day: ten real front-office
-decisions (trades, free-agent signings, Rule 5 picks), shown blind. No names, no clubs, no year.
-You make the call, name the one factor that matters most, and are graded on the **thinking, not
-the result**. Then the real names and what actually happened are revealed.
+A daily browser game for would-be baseball general managers. Every day: five real front-office
+decisions that count ("Today's five": trades and free-agent signings) and five more for fun
+("Extra innings", which may include a Rule 5 pick), all shown blind. No names, no clubs, no year.
+You make the call, pick the one fact that decides it, and are graded on the **thinking, not the
+result**. Then the real names, the arithmetic and what actually happened are revealed.
 
 This folder holds two things:
 
@@ -22,7 +23,8 @@ python -m http.server 8000 --directory site
 ```
 
 Open http://localhost:8000. Add `?day=12` to play any set as practice (practice never touches
-your streak or stats).
+your streak or stats). The site opens in the Nightgame look; add `?theme=cardboard` (or
+`#cardboard`) for the other one, `?theme=plain` for the bare one.
 
 ## How a day gets made
 
@@ -30,11 +32,19 @@ your streak or stats).
 python -m pipeline.fetch      # download the sources into data/raw/      (minutes, once)
 python -m pipeline.fetch_prospects   # minor-league records and draft lists (about 20 minutes, once)
 python -m pipeline.fit        # fit every constant on league history     (a few minutes)
-python -m pipeline.pool       # grade every move; pick the fair questions (about a minute)
-python -m pipeline.days       # deal the questions into days             (seconds)
-python -m pipeline.validate --deep   # check every day file              (under a minute)
-python -m pytest tests        # rules, no-future-data proof, day files   (a few minutes)
+python -m pipeline.roster_fit # fit the depth-chart constants; ALWAYS after pipeline.fit (minutes)
+python -m pipeline.pool       # grade every move; pick the fair questions (about three minutes)
+python -m pipeline.days       # deal the questions into days             (a few minutes)
+python -m pipeline.validate --deep   # check every day file, and render every question in a
+                              # phone-sized browser in each look          (several minutes)
+python -m pytest tests        # rules, no-future-data proof, day files   (about twelve minutes)
 ```
+
+`pipeline.fit` rewrites `pipeline/constants.json`; `pipeline.roster_fit` then adds the
+depth-chart numbers to it. Run one without the other and the grades will not match the tests.
+`python -m pipeline.validate` without `--deep` is the quick check (seconds): it re-derives every
+sentence and every number on every question from the data. `--deep` also rebuilds every sealed
+answer from scratch and needs Node with Playwright for the browser check.
 
 `pipeline.days` writes `site/days/0001.json`, `0002.json`, ... plus `site/days/index.json`, and
 records which move went to which day in `pipeline/ledger.json`.
@@ -50,8 +60,10 @@ records which move went to which day in `pipeline/ledger.json`.
 appears at midnight Eastern time. Set `launch_date` to your real launch day before deploying.
 
 **The rules** are in `site/config.json`: points for the call (7 / 4 / 1 / 0), points for the
-factor (3), the titles and their cut-offs, and `result_weight`. `result_weight` is 0, so results
-never count; it is the single dial to raise if you ever want outcomes to matter.
+reason (3), the titles and their cut-offs, `scored_per_day` and `result_weight`. With five scored
+questions the page shows the same points doubled (14 / 8 / 2 / 0 and 6) so a day is still out of
+100; set `scored_per_day` to 10 and rebuild the days to score all ten. `result_weight` is 0, so
+results never count; it is the single dial to raise if you ever want outcomes to matter.
 
 ## Refreshing the data
 
@@ -99,8 +111,12 @@ Nothing in `data/` is committed to the repository (see the licences below).
 | `tests/test_scoring.py` | The scoring rules, as worked examples |
 | `tests/test_scoring_parity.py` | The Python scoring and the JavaScript in the game give the same answer on thousands of cases, including the midnight-Eastern rollover |
 | `tests/test_no_leak.py` | **Grades never use the future.** It scrambles everything after each decision date (stats, standings, awards, salaries, later transactions) and checks every grade comes out identical. It also checks that the grading code cannot even import the outcome code |
-| `tests/test_days.py` | Every day file passes the validator; no question repeats; rebuilding gives identical files; locked days never change; a player who always taps the same answer cannot score above Intern; fifteen kinds of planted damage are each caught |
-| `node tests/e2e/play_day.cjs 1 mixed shots/` | Plays a whole day in a phone-sized browser, checks the screen against the rules at every step, and saves screenshots |
+| `tests/test_days.py` | Every day file passes the validator; no question repeats; rebuilding gives identical files; locked days never change; a player who always taps the same answer cannot score above Intern; planted damage of many kinds is each caught |
+| `tests/test_grade_v2.py` | The grade: each input can be switched off on its own, the key reason is the input that moves the verdict most, each input's effect splits by player and adds up, known hand-made cases come out right |
+| `tests/test_words.py` | Every sentence the player reads is a template with a truth test; planted false sentences are caught |
+| `tests/test_roster.py`, `tests/test_prospects.py`, `tests/test_prospect_value.py` | Depth charts, minor-league records and the prospect rating, each including its own no-future-data check |
+| `node tests/e2e/play_day.cjs 1 mixed shots/ nightgame` | Plays a whole day in a phone-sized browser (any day, including today's), checks the screen against the rules at every step, and saves screenshots |
+| `node tests/e2e/render_check.cjs` | Draws every question and reveal at 360, 390 and 430 pixels wide in each look and fails on anything cut off, too wide or over the reading budgets (run by `validate --deep`) |
 
 The quick no-leak run samples seasons; `FLEECED_LEAK_FULL=1 python -m pytest tests/test_no_leak.py`
 checks every question (slow).
@@ -138,8 +154,9 @@ accounts and nothing is sent anywhere.
 
 Where the credits appear: the Retrosheet notice is in the footer of every screen and again in
 "How it works", with the Lahman and Baseball-Reference credits beside it. The page each notice
-was copied from is saved in `licenses/`. **To do before launch:** add the Chadwick Bureau credit
-to the same footer (it is in the README and `licenses/` now, not yet on the page).
+was copied from is saved in `licenses/`. The Chadwick Bureau credit is in the footer too.
+The two looks use open fonts (SIL Open Font License); each font's licence text sits beside it
+in `site/fonts/`.
 
 The game shows no MLB logos, team marks or player photos, and says it is not affiliated with
 Major League Baseball or any club. Club names appear only as plain text in the reveal.

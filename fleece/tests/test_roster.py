@@ -68,6 +68,7 @@ import copy
 import math
 import os
 import sys
+import types
 import tempfile
 from pathlib import Path
 
@@ -240,11 +241,15 @@ def test_a_strike_that_had_not_happened_is_unknown(R):
 def test_a_season_is_never_called_over_while_games_remain(R):
     """Every season in the game logs, every day from the morning after its first game to the day of
     its last: the calendar must say that season is under way. And it must be called over soon after
-    the last game: four days after it in every season but one. In 1994 nobody could know on 15 August
+    the last game: four days after it in every season but one (the last game of any kind, tie-breaks included). In 1994 nobody could know on 15 August
     that the season was finished, so it runs until late September, the usual end."""
-    from pipeline import seasons
+    from pipeline import seasons, sources
+    # the calendar reads games played, so a lone tie-break or make-up game after everybody else had finished
+    # (which seasons.season_bounds() no longer counts as the season's last day) is still a game it waits on
+    last_any = sources.games().groupby("year").date.max()
     waits = {}
-    for y, (first, last, _) in sorted(seasons.season_bounds().items()):
+    for y, (first, last_regular, _) in sorted(seasons.season_bounds().items()):
+        last = max(last_regular, last_any[y])
         opener = R.season_point(first)
         assert not opener.in_season and opener.season == y and opener.frac_left == 1.0     # nothing played yet
         d = first + pd.Timedelta(days=1)
@@ -1037,6 +1042,8 @@ def _clear_caches():
     for name, mod in list(sys.modules.items()):
         if name.startswith("pipeline.") and mod is not None:
             for attr in list(vars(mod).values()):
+                if isinstance(attr, types.ModuleType):
+                    continue        # a module another imports (grade.roster): it is visited on its own
                 clear = getattr(attr, "cache_clear", None)
                 if callable(clear):
                     clear()

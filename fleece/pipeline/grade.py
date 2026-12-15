@@ -51,7 +51,8 @@ net - net with that input neutralised (positive = it pushed toward yes):
     talent   everybody in the deal is ordinary: each big leaguer's projected RATE becomes that of an
              average regular of his kind (constants "talent"; his playing time, age path and seasons of
              control are kept), each minor leaguer becomes the usual player of his kind and level
-             (rating.typical_war6, spread over the seasons as his own rating is). Quantity, years, money
+             (rating.comps["typical_traded"], the usual traded minor leaguer at his level group, spread over
+             the seasons as his own rating is). Quantity, years, money
              and fit are left.
     need     my club is the typical club: FIT becomes FIT_typical
     race     every club values a win the same (all multipliers 1.0)
@@ -309,14 +310,19 @@ def prospect_record(asset: Asset, date: pd.Timestamp):
 
 def prospect_wins(rating, neutral: frozenset, consts: dict) -> list:
     """Expected wins by season from his rating (by_year: the decision season and the eleven after it).
-    talent switched off: the usual player of his kind and level, spread over the seasons as his own rating."""
+    talent switched off: the usual TRADED minor leaguer at his level group (rating.comps["typical_traded"],
+    the rating stage's yardstick for this switch; the league-wide typical_war6 is about a third of a traded
+    one and would make talent the hinge of nearly every prospect deal in one direction), spread over the
+    seasons as his own rating. typical_war6 only if the constants carry no traded table."""
     by = [float(x) for x in rating.by_year]
     if "talent" in neutral:
+        tt = (getattr(rating, "comps", None) or {}).get("typical_traded")
+        usual = float(tt["war6"]) if tt else float(rating.typical_war6)
         if rating.war6 > 1e-9:
-            f = rating.typical_war6 / rating.war6
+            f = usual / rating.war6
             by = [x * f for x in by]
         else:
-            by = list(prospect_value.spread(rating.typical_war6, rating.years_to, consts["prospects"]["spread"]["morning"]))
+            by = list(prospect_value.spread(usual, rating.years_to, consts["prospects"]["spread"]["morning"]))
     return by
 
 

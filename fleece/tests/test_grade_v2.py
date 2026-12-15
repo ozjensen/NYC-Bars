@@ -97,7 +97,8 @@ def test_a_prospect_rated_exactly_average_has_no_talent_delta(trades, consts, mo
 
     def average(st, c, neutral=frozenset(), traded=True):
         pv = real(st, c, neutral=neutral, traded=traded)
-        return dataclasses.replace(pv, typical_war6=pv.war6)
+        comps = dict(pv.comps, typical_traded=dict(pv.comps.get("typical_traded") or {}, war6=pv.war6))
+        return dataclasses.replace(pv, comps=comps)
     monkeypatch.setattr(prospect_value, "rate", average)
     v0 = grade.value_minor(a, tr.date, club, consts, frozenset())
     v1 = grade.value_minor(a, tr.date, club, consts, frozenset({"talent"}))
@@ -118,7 +119,8 @@ def test_a_minor_leaguers_value_worked_by_hand(trades, consts, monkeypatch):
     hand = 0.92 ** 2 * (0.5 - s2 * 0.5) + 0.92 ** 3 * (0.5 - s3 * 0.5)
     assert v.value == pytest.approx(hand, abs=1e-12)
     assert v.cost[2] == pytest.approx(s2 * 0.5) and v.proj[2] == 0.5
-    # talent off: the usual player of his kind (0.4) spread the same way -> 0.2 in each season
+    # talent off: the usual TRADED player of his kind (here no traded table: typical_war6 = 0.4) spread the same
+    # way -> 0.2 in each season
     vt = grade.value_minor(a, tr.date, club, consts, frozenset({"talent"}))
     assert vt.proj[2] == pytest.approx(0.2) and vt.proj[3] == pytest.approx(0.2)
     # money off: no cost
@@ -260,3 +262,19 @@ def test_the_pool_ids_are_unique_and_the_bars_give_four_even_answers():
     v = [d.grade.verdict for d in p if d.kind == "trade" and d.ok]
     counts = np.bincount(v, minlength=4) / len(v)
     assert counts.min() > 0.18 and counts.max() < 0.32
+
+
+def test_talent_off_uses_the_usual_traded_minor_leaguer(trades, consts, monkeypatch):
+    """The rating stage's yardstick for the talent switch is comps['typical_traded'] (the usual TRADED minor
+    leaguer at his level), not the league-wide typical_war6."""
+    tr = trades[63991]
+    a = next(x for x in tr.assets if x.kind == "minor")
+    club = context.average_club(2008, consts)
+    by = [0.0, 0.0, 0.5, 0.5] + [0.0] * 8
+
+    def rate(st, c, neutral=frozenset(), traded=True):
+        pv = _fake_rating(by, 0.4)
+        return dataclasses.replace(pv, comps={"typical_traded": {"war6": 0.6, "p_reach": 0.5}})
+    monkeypatch.setattr(prospect_value, "rate", rate)
+    vt = grade.value_minor(a, tr.date, club, consts, frozenset({"talent"}))
+    assert vt.proj[2] == pytest.approx(0.3) and vt.proj[3] == pytest.approx(0.3)

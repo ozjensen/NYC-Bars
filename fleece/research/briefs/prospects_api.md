@@ -10,12 +10,19 @@
   one value formula as by_year (expected wins by season from the decision season on), with the win multiplier of
   each season and the cost of a pre-arbitration / arbitration player from the control constants once he arrives.
   Say exactly how you turned by_year into (wins, cost) by season, and test it on a hand-worked case.
-- "talent" neutral for a prospect = typical_war6 (the usual player of his kind), spread over years the same way.
-  "age" neutral = rate(..., neutral={"age"}). "risk" neutral = rate(..., neutral={"risk"}). Know this about the top
-  of the scale: a traded prospect's war6 is capped at about 3.2 (what the best tenth of traded prospects delivered),
-  and inside the cap "value if he arrives" = cap / chance, so the risk-neutral value there is higher for the riskier
-  man. That is what the cap implies; do not patch it, but make sure no stored sentence says a capped prospect "would
-  be worth X if he were certain to arrive" unless X is on the card.
+- "talent" neutral for a prospect in a trade = the usual TRADED minor leaguer at his level group,
+  rating.comps["typical_traded"] (NOT typical_war6, which is the usual minor leaguer in the whole league and about a
+  third of a traded prospect; the lead's earlier note here was wrong and the rating's reviewer caught it).
+  "age" neutral = rate(..., neutral={"age"}). "risk" neutral = rate(..., neutral={"risk"}).
+- THE RATING WAS REVIEWED AND FIXED ON 15 DECEMBER (after this file was first written). Read
+  /tmp/claude-0/s/458394714326/scratchpad/grade_v2/RATING_CHANGES.md : it is the current truth and overrides Part 2 below wherever they differ
+  (no cap on war6 any more; day and era lines in the traded reading; each trade read with numbers fitted without its
+  own five-year block; a short to-date line no longer swings a rating; like_him bands rebuilt). The grade, the pool,
+  the verdict bars and the reports must all have been rebuilt AFTER that change (constants.json "prospects" gained
+  the keys era and traded_usual).
+- KNOWN SOFT SPOT, NOT FIXABLE NOW: top-quarter traded prospects are still rated about 0.7-1.0 WAR high in 1991-2000
+  and about 0.7 low in 2001-2014 (the block averages are fine). So report, for trades of a veteran for prospects,
+  the share graded "yes" for the side getting the prospects by five-year period; if 1991-2000 stands out, say so.
 - RULE 5 PICKS. The source lists only picks who reached the majors, so the chance cannot be tested on them. Keep the
   existing league-wide Rule 5 base value (constants "rule5"). Let the pick's own record move it by the ratio of his
   league-wide rating to the usual player of his kind (rate(..., traded=False).war6 / typical_war6), bounded, ONLY IF

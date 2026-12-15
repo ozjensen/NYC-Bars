@@ -147,6 +147,9 @@ class Work:
         # the constants on disk are the ones this run fits
         fresh = {role: F._rounded(m) for role, m in F.fit_stats(self.rows, self.x, self.shape).items()}
         shape = F.measure_shape(self.x, F.base_shape())
+        played = np.nan_to_num(self.rows.s1_played.values.astype(float)) > 0
+        shape["rate_mean"] = {k: round(float(np.nansum(self.rows[f"s1_{k}"].values[played])
+                                             / np.nansum(self.rows.s1_pa.values[played])), 5) for k in ("hr", "sb")}
         shape["pedigree_typical_age"] = F.pedigree_typical_age(self.prow, shape)
         self.same = (fresh == self.c["stats"] and shape == self.shape
                      and F._rounded(F.fit_pedigree(self.prow, self.shape)) == self.c["pedigree"]
@@ -158,9 +161,10 @@ class Work:
         self.stats_folds = F.fold_models(self.table, self.shape, self.fold_cals)
         self.ped_folds = F.pedigree_fold_models(self.pedigree, self.shape, self.ped_cals)
         league = F.rate_universe(self.records, self.consts, self.stats_folds, self.ped_folds)
-        traded_same = F.fit_traded(league) == self.c["traded"]
+        traded_fit, self.form_choice = F.fit_traded(league, self.c["era"])
+        traded_same = traded_fit == self.c["traded"]
         self.same = self.same and traded_same
-        self.u = F.read_universe(league, self.c["traded"])
+        self.u = F.read_universe(league, self.c["traded"], self.c["era"])
         self.states = dict(zip(self.records.index, self.records.state))
         say(f"universe rated out of fold; traded reading on disk {'matches' if traded_same else 'DOES NOT MATCH'}")
 
@@ -517,16 +521,23 @@ def _example(w: Work, i: int, title: str) -> list:
         steps.append(f"in-season move for his level on {st.date.strftime('%d %B')} (section 5): chance score {a:+.3f}, "
                      f"value score {b:+.3f}; chance = {p:.3f}, value = {v:.2f}")
     steps.append(f"league-wide rating = {p:.3f} x {v:.2f} = {p * v:.2f} (`rate(..., traded=False)` returns {league.war6:.2f})")
-    tr = w.c["traded"]["stats"]
+    tr = pv.traded_reading_for(w.c["traded"]["stats"], int(st.season))
+    z = pv.day_facts(st.in_season, st.date.month, x["level"][0], st.season, w.c.get("era"))
     score = float(np.log(p / (1 - p)))
-    pt = 1.0 / (1.0 + np.exp(-(tr["reach"][0] + tr["reach"][1] * score)))
-    line = float(np.exp(tr["value"][0] + tr["value"][1] * np.log(v)))
-    vt = min(line, tr["cap"] / pt)
-    steps.append(f"read as a traded player: chance score {tr['reach'][0]:.3f} + {tr['reach'][1]:.3f} x {score:.3f} = "
-                 f"{tr['reach'][0] + tr['reach'][1] * score:.3f}, chance {pt:.3f}; value e^({tr['value'][0]:.3f} + "
-                 f"{tr['value'][1]:.3f} x ln {v:.2f}) = {line:.2f}"
-                 + (f"; {pt:.3f} x {line:.2f} is above the cap for traded players ({tr['cap']:.2f}), so the value is "
-                    f"{tr['cap']:.2f} / {pt:.3f} = {vt:.2f}" if pt * line > tr["cap"] else ""))
+    zr = sum(b * float(z[k][0]) for k, b in tr.get("reach_day", {}).items())
+    zv = sum(b * float(z[k][0]) for k, b in tr.get("value_day", {}).items())
+    pt = 1.0 / (1.0 + np.exp(-(tr["reach"][0] + tr["reach"][1] * score + zr)))
+    knot = tr.get("bend", {}).get("knot")
+    lv_used = min(np.log(v), np.log(knot)) if knot else np.log(v)
+    vt = float(np.exp(tr["value"][0] + tr["value"][1] * lv_used + zv))
+    which = (f"the reading fitted without the trades of {tr['first'] if tr['first'] else 'up to'} {tr['last']}"
+             if "trades_left_out" in tr else "the reading fitted on all trades")
+    steps.append(f"read as a traded player ({which}): day facts {', '.join(f'{k} {float(z[k][0]):.3f}' for k in pv.DAY_TERMS)}; "
+                 f"chance score {tr['reach'][0]:.3f} + {tr['reach'][1]:.3f} x {score:.3f} + {zr:.3f} = "
+                 f"{tr['reach'][0] + tr['reach'][1] * score + zr:.3f}, chance {pt:.3f}; value e^({tr['value'][0]:.3f} + "
+                 f"{tr['value'][1]:.3f} x ln {np.exp(lv_used):.2f} + {zv:.3f}) = {vt:.2f}"
+                 + (f" (his league-wide value {v:.2f} is above the knot, {knot:.0f}: it counts as {knot:.0f})"
+                    if knot and v > knot else ""))
     steps.append(f"war6 = {pt:.3f} x {vt:.2f} = **{pt * vt:.2f}**")
     ok = abs(pt * vt - got.war6) < 1e-6 * max(1.0, got.war6) and abs(p * v - league.war6) < 1e-6 * max(1.0, league.war6)
     steps.append(f"`rate()` returns war6 {got.war6:.2f}, chance {got.p_reach:.3f}, value if he arrives "
@@ -593,15 +604,17 @@ def s_model(w: Work) -> tuple:
         "          (chance score = ln(chance / (1 - chance)))",
         f"    value' = e^({c['traded']['stats']['value'][0]:.3f} + {c['traded']['stats']['value'][1]:.3f} x ln(value))"
         "",
-        f"    war6 = chance' x value', never more than {c['traded']['stats']['cap']:.2f} (where it would be, value' is "
-        "lowered to the cap / chance')",
+        "    plus, on both scores, three facts of the decision day: in season at Triple-A; in season on 1 August or later; "
+        "and the era (log of the new big leaguers per season over the ten seasons before, against their average)",
+        f"    above a league-wide value of {c['traded']['stats'].get('bend', {}).get('knot', float('nan')):.0f} WAR the value line is flat: "
+        "a higher league-wide value counts as that one",
+        "    war6 = chance' x value' (no cap)",
         "",
-        f"The {c['traded']['stats']['cap']:.2f} is what the tenth of traded minor leaguers rated highest that way went on to "
-        f"deliver on average, the ones who never arrived counted as zero ({n(c['traded']['stats']['cap_players'])} men, "
-        f"those rated {c['traded']['stats']['cap_from_rating']:.1f} or more on the day). The cap is on the rating, not on "
-        "the value if he arrives: capping the value let the chance alone order the very top, and the twenty traded "
-        "prospects so ordered delivered far less than rated. `rate(..., traded=False)` gives the league-wide rating without this step: for a Rule 5 "
-        "pick, or anyone who is not in a trade.",
+        "The day lines and the knot are in constants.json; section 6e prints them and how the form was chosen (on blocks of "
+        "seasons left out, never on the trades it is judged on). **No trade is rated with its own outcome in the numbers:** "
+        "a decision inside one of the five blocks of seasons the reading was fitted on (1991-2014) is read with the reading "
+        "fitted WITHOUT that block; later decisions with the one fitted on all. `rate(..., traded=False)` gives the "
+        "league-wide rating without this step: for a Rule 5 pick, or anyone who is not in a trade.",
         "",
         "**Which rule rates a player** (it depends on the date and on what is on record, nothing else):",
         "",
@@ -905,6 +918,61 @@ def s_in_season(w: Work) -> tuple:
     return out, same
 
 
+# ================================================================== 6e. the form of the traded reading
+def traded_form_section(w) -> list:
+    rep = w.consts.get("_prospects_report", {}).get("traded", {})
+    t = w.c["traded"]["stats"]
+    ch = getattr(w, "form_choice", None) or rep.get("form_choice", {})
+    out = ["### 6e. The traded reading: its form, the day facts, and the groups the review named", "",
+           f"Shipped form: **{t.get('form', '?')}**. The forms tried and their squared error on the 1,784 trades, each "
+           "block of seasons read with a reading fitted on the other four (lower is better):", ""]
+    out += table(["form", "squared error, blocks left out"],
+                 [[k, f(v, 0)] for k, v in sorted(ch.get("sse_blocks_left_out", {}).items(), key=lambda kv: kv[1])])
+    nested = ch.get("nested", [])
+    if nested:
+        a, b = sum(r["sse_chosen"] for r in nested), sum(r["sse_straight"] for r in nested)
+        out += ["**Is choosing the form worth anything?** Nested: for each block the form is chosen WITHOUT it and then "
+                f"judged on it. Squared error {f(a, 0)} with the form so chosen against {f(b, 0)} with the plain reading "
+                f"(a difference of {pct(abs(1 - a / b), 1)}). Honestly: the choice itself adds little; what the day lines fix is the "
+                "groups below, which the plain reading gets badly wrong.", ""]
+        out += table(["block", "form chosen without it", "squared error, chosen", "squared error, plain"],
+                     [[r["block"] + 1, r["chosen_without_it"], f(r["sse_chosen"], 0), f(r["sse_straight"], 0)] for r in nested])
+    out += ["Numbers fitted on all trades (each decision in 1991-2014 is read with the same form fitted without its own "
+            "block):", "",
+            f"    chance score' = {t['reach'][0]:.3f} + {t['reach'][1]:.3f} x chance score + "
+            + " + ".join(f"{b:.3f} x {k}" for k, b in t.get("reach_day", {}).items()),
+            f"    ln value' = {t['value'][0]:.3f} + {t['value'][1]:.3f} x ln(min(value, {t.get('bend', {}).get('knot', float('nan')):.0f})) + "
+            + " + ".join(f"{b:.3f} x {k}" for k, b in t.get("value_day", {}).items()), ""]
+    era = w.c.get("era", {})
+    if era:
+        out += [f"era = ln(new big leaguers per season over the ten seasons before the decision season / {era['ref']:.1f}); "
+                "for example " + ", ".join(f"{y}: {float(pv.era_index(y, era)[0]):+.3f}" for y in (1991, 1996, 2001, 2006, 2011, 2016, 2020)),
+                "Seasons after the data use the last ten seasons on record. The era line is the least stable of the three "
+                "(fitted without 1991-95 it is "
+                f"{next((b['value_day'].get('era') for b in t.get('blocks', []) if b['last'] == 1995), float('nan')):.2f} on the value "
+                f"score against {t.get('value_day', {}).get('era', float('nan')):.2f} on all).", ""]
+    sl = rep.get("slices", {})
+    if sl:
+        out += ["Rated (the shipped reading, block left out) against delivered, for the groups the independent review "
+                "found two to four standard errors off under the previous reading:", ""]
+        out += table(["trades", "n", "rated", "delivered", "+/-", "apart (se)", "league-wide rating"],
+                     [[k, n(v["n"]), f(v["rated"], 2), f(v["delivered"], 2), f(v["se"], 2), f"{v['z']:+.1f}",
+                       f(v["league_rating"], 2)] for k, v in sl.items() if not k[0].isdigit()])
+        out += ["By block of decision seasons (and the top-rated quarter of each):", ""]
+        out += table(["decision seasons", "n", "rated", "delivered", "apart (se)", "top quarter: rated", "top quarter: delivered"],
+                     [[k, n(v["n"]), f(v["rated"], 2), f(v["delivered"], 2), f"{v['z']:+.1f}", f(v["top_quarter"]["rated"], 2),
+                       f(v["top_quarter"]["delivered"], 2)] for k, v in sl.items() if k[0].isdigit()])
+    o = rep.get("one_trade_removed", {})
+    if o:
+        out += [f"**One trade left out at a time** (the reading refitted {n(o['trades'])} times): the largest change in any "
+                f"traded rating is {pct(o['largest_change_any_rating'], 1)}, a trade's own rating moves by a median of "
+                f"{pct(o['typical_change_own_rating'], 2)} and at most {f(o['largest_own_change_war'], 2)} WAR. Among the top 5% "
+                f"that own move follows the player's own later WAR (correlation {f(o['own_change_vs_own_war6_correlation_top_5pct'], 2)}), "
+                "which is why the game never uses those numbers on the trades they were fitted on: every decision in 1991-2014 "
+                "is read with the reading fitted without its block of seasons.", ""]
+    return out
+
+
 # ================================================================== 6. the players it is used on
 def _cal(label: str, d: pd.DataFrame) -> list:
     got = d.reached > 0
@@ -920,7 +988,7 @@ CAL_HEAD = ["players", "n", "average rating", "average war6", "war6 / rating", "
 
 
 def _read(t: dict, p: np.ndarray, value: np.ndarray) -> tuple:
-    return pv.read_traded(p, value, t)          # the shipped reading, cap included
+    return pv.read_traded(p, value, t)          # a reading without its day lines
 
 
 def s_traded(w: Work) -> tuple:
@@ -1013,7 +1081,9 @@ def s_traded(w: Work) -> tuple:
     flat = np.full(len(S), w.flat)
     body = [row("the league-wide rating as it is", S.p.values, S.value.values),
             row("one level shift for traded players (chance and value each moved by one number)", p_shift, v_shift),
-            row("the two-number reading: level and spread, with its cap (`rate(..., traded=True)`)", p_read, v_read),
+            row("the plain two-number reading: level and spread only", p_read, v_read),
+            row("the shipped reading (bend, day lines, era; `rate(..., traded=True)`, block left out)", S.p_traded.values,
+                S.value_traded.values),
             [f"the flat value, {w.flat:.2f} for everyone", f(w.flat, 3), "--", f(float(((war6 - flat) ** 2).sum()), 0),
              f(poisson_loss(flat, war6), 4), "0"]]
     t_all = w.c["traded"]["stats"]
@@ -1060,14 +1130,15 @@ def s_traded(w: Work) -> tuple:
         f"chance becomes right across the range (log loss {f(F.log_loss(S.p.values, reached), 3)} to "
         f"{f(F.log_loss(p_read, reached), 3)}) and the squared error falls by {pct(1 - sse2 / sse0, 1)} (the correlation barely moves: the order is the "
         "league-wide rating's; what changes is the level and the spread). "
-        "It is the one thing in this work fitted on the traded players themselves (four numbers and a cap from "
+        "It is the one thing in this work fitted on the traded players themselves (the numbers of section 6e, from "
         f"{n(t_all['trades'])} trades, so no single trade moves it: section 8), and every check above and below rates a "
         "trade with numbers fitted WITHOUT its block of seasons. `rate(state, consts)` applies it by default "
         "(`traded=True`); `rate(..., traded=False)` is the league-wide rating, for Rule 5 picks (6d) and anyone not in a trade.",
-        f"3. *The cap.* Read that way, no traded minor leaguer's war6 is above {f(t_all['cap'], 2)} WAR: what the tenth of "
-        "traded players rated highest really delivered on average (out of fold, each block's cap is fitted on the others), "
-        "so nobody is rated above what the best band of them produced.",
+        "3. *No cap; a flat top and three day facts (section 6e).* The earlier cap on war6 put the top tenth level and "
+        "made the value if he arrives run backwards there; it is gone. The shipped reading adds the knot and the day lines "
+        "chosen out of block (the row above).",
         ""]
+    out += traded_form_section(w)
     rep_t = w.consts.get("_prospects_report", {}).get("traded", {})
     if "traded_reading" in rep_t:
         def bt(bs):
@@ -1440,7 +1511,7 @@ def main() -> None:
         f"top quarter {pct(tr['top_quarter'])} (the flat value: 10% and 25% by construction).",
         "4. *One real finding about traded players*: they are more alike than their records say. The low-rated ones "
         f"reach the majors far more often than rated, the top ones deliver less (their chance averages {pct(tr['p'])}, "
-        f"{pct(tr['reached'])} arrived). A two-number reading with a cap fixes it out of sample "
+        f"{pct(tr['reached'])} arrived). A reading fitted on all trades (two numbers each for chance and value, a flat top, and three facts of the day: in season at Triple-A, 1 August or later, the era) fixes it out of sample "
         "(each trade read with numbers fitted without his block of seasons); `rate()` applies it to trades by default "
         "(section 6b).",
         f"5. *Before the stats era* only age, experience and draft slot exist. That model's top tenth holds "

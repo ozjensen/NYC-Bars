@@ -255,7 +255,7 @@ Decisions:
   | Standings and playoff odds | Built, reviewed, fixed. Done. |
   | Prospect records (`pipeline/prospects.py`) | Built, reviewed, fixed. Done. Interface: `research/briefs/prospects_data_api.md`. |
   | Club depth charts (`pipeline/roster.py`) | Built, reviewed, fixed. Done. Interface and rulings: `research/briefs/roster_api.md`. |
-  | Prospect rating (`pipeline/prospect_value.py`) | Built and calibrated. **Independent review running** (it may refit numbers; the interface is fixed). Hand-off: `research/briefs/prospects_api.md`. |
+  | Prospect rating (`pipeline/prospect_value.py`) | Built, reviewed, fixed. Done. What the review changed: `research/briefs/rating_changes.md`. |
   | New grade (`pipeline/grade.py`) | **Build running** (script `research/briefs/wf_grade_v2.js`; progress note in the scratch folder `grade_v2/PROGRESS.md`). |
   | New reasons, write-up, cards, screens; days rebuilt | Not built. Brief ready. |
   | Two visual directions, redone on the new screens | Held until the screens exist. |
@@ -308,6 +308,15 @@ Decisions:
     numbers fitted on all 1,784 stats-era trades and capped at 3.22 WAR, what the best tenth of
     traded prospects delivered. No era term (1990-94 rated about 31% high, 2010-13 about 23%
     low): the review is checking whether that matters.
+  - *Rating as fixed after its review (15 December):* 19 tests pass. The cap is gone (a flat
+    top on value-if-he-arrives instead; highest traded rating about 6.1). In-season Triple-A men
+    and anyone moved from 1 August on are rated about half of before (they had delivered 0.32
+    against a rating of 0.70). Each trade is read with numbers fitted WITHOUT its own five-year
+    block, so no trade's future touches its own rating. A to-date line counts only from 50 PA
+    or 45 outs. The "talent" switch uses the usual TRADED prospect (`comps["typical_traded"]`).
+    **Still soft:** top-quarter traded prospects are rated about 0.7-1.0 WAR high in 1991-2000
+    and about 0.7 low in 2001-2014. Never use the MLB id or a name for any order or tie-break
+    (in 1990-97 a lower id alone predicts reaching the majors).
   - **Two limits, not one.** Besides the 5-hour limit there is a model-specific limit that
     stops the whole session until 02:00 UTC. Builder and fixer jobs therefore run on Opus
     (`model: 'opus'` in the job scripts); reviews and the lead stay on the session model.

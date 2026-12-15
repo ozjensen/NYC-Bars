@@ -90,7 +90,14 @@ def test_the_constants_are_there(consts):
         assert cal["chance"]["raw"][0] == 0.0 and cal["chance"]["raw"][-1] == 1.0
         assert cal["value"]["cap"] == cal["value"]["value"][-1] and cal["value"]["cap_players"] >= 75
         t = c["traded"][model]
-        assert t["reach"][1] > 0 and t["value"][1] > 0 and 0 < t["cap"] < cal["value"]["cap"]
+        assert t["reach"][1] > 0 and t["value"][1] > 0 and "cap" not in t       # no cap on war6 any more
+        if "bend" in t:                                  # flat above the knot, never falling
+            assert t["bend"]["slope"] + t["value"][1] >= -1e-9
+        assert set(t.get("reach_day", {})) <= set(pv.DAY_TERMS) and set(t.get("value_day", {})) <= set(pv.DAY_TERMS)
+        # one reading per block of seasons, each fitted without that block (no trade rates itself)
+        assert t["blocks"] and all(b["trades_left_out"] > 0 for b in t["blocks"])
+        assert all(b["first"] <= b["last"] for b in t["blocks"])
+    assert "era" in c and "traded_usual" in c and "all" in c["traded_usual"]
     assert set(c["stats"]) == {"hitter", "pitcher"}
     for role, names in (("hitter", pv.HITTER_TERMS), ("pitcher", pv.PITCHER_TERMS)):
         for part in ("reach", "value", "years"):
@@ -104,9 +111,9 @@ def test_the_constants_are_there(consts):
 
 # ================================================================== 2. direction
 def _capped(v: pv.ProspectValue, consts: dict) -> bool:
-    """The traded reading's cap on war6 binds (read_traded)."""
-    return (v.comps.get("reading") == "traded" and v.comps.get("rule") != "unknown"
-            and v.war6 >= consts["prospects"]["traded"][v.model]["cap"] - 1e-9)
+    """There is no cap on a traded rating any more (the value line is flat above its knot,
+    which never turns an order round). Kept so the checks below read the same."""
+    return False
 
 
 def _younger(s: prospects.ProspectState, years: int = 1) -> prospects.ProspectState:
@@ -259,7 +266,6 @@ def test_every_player_in_the_universe_gets_a_sound_rating(consts, universe):
         if v.comps["rule"] != "unknown":
             # nobody is rated above what the best band of players like him really delivered
             assert v.comps["reading"] == "traded" and league.comps["reading"] == "league"
-            assert v.war6 <= c["traded"][v.model]["cap"] + 1e-9
             assert league.war6_if_reached <= c["calibration"][v.model]["value"]["cap"] + 1e-9
         rules[v.comps["rule"]] += 1
         assert (v.model == "stats") == (v.comps["rule"] == "stats")
@@ -302,19 +308,61 @@ def test_a_man_who_has_not_played_yet_is_rated_from_his_pedigree(consts, univers
 
 
 def test_the_traded_reading_keeps_the_order(consts, universe):
-    """The traded reading pulls ratings together; it must never turn the order of the chance or
-    of the value round (both of its slopes are positive, and the cap only levels the top)."""
-    off = [s for s in universe[::10] if s.resolved and not s.in_season]     # one in-season move for all of them
-    pairs = [(pv.rate(s, consts, traded=False), pv.rate(s, consts)) for s in off]
-    pairs = [(a, b) for a, b in pairs if a.comps["rule"] == "stats"]
-    assert len(pairs) > 100
-    by_p = np.argsort([a.p_reach for a, _ in pairs], kind="stable")
-    assert np.all(np.diff([pairs[i][1].p_reach for i in by_p]) >= -1e-12)
-    free = [(a, b) for a, b in pairs if not _capped(b, consts)]       # below the cap on war6
-    by_v = np.argsort([a.war6_if_reached for a, _ in free], kind="stable")
-    assert np.all(np.diff([free[i][1].war6_if_reached for i in by_v]) >= -1e-12)
-    low = [b.p_reach - a.p_reach for a, b in pairs if a.p_reach < 0.10]
+    """The traded reading pulls ratings together; among decisions of the same season (the same
+    reading and era) and the same kind of day it must never turn the order of the chance or of
+    the value round (both slopes are positive; above its knot the value line is flat)."""
+    off = [s for s in universe[::5] if s.resolved and not s.in_season and s.era == "stats"]
+    groups = {}
+    for s in off:
+        a, b = pv.rate(s, consts, traded=False), pv.rate(s, consts)
+        if a.comps["rule"] == "stats":
+            groups.setdefault(int(s.season), []).append((a, b))
+    assert sum(len(g) for g in groups.values()) > 100
+    low = []
+    for pairs in groups.values():
+        by_p = np.argsort([a.p_reach for a, _ in pairs], kind="stable")
+        assert np.all(np.diff([pairs[i][1].p_reach for i in by_p]) >= -1e-12)
+        by_v = np.argsort([a.war6_if_reached for a, _ in pairs], kind="stable")
+        assert np.all(np.diff([pairs[i][1].war6_if_reached for i in by_v]) >= -1e-12)
+        by_w = np.argsort([a.war6 for a, _ in pairs], kind="stable")
+        low += [b.p_reach - a.p_reach for a, b in pairs if a.p_reach < 0.10]
     assert low and min(low) > 0            # a traded long shot arrives more often than his record says
+
+
+def test_a_few_games_do_not_move_the_rating(consts, universe):
+    """A to-date line is used only once it has real playing time (50 plate appearances or 45
+    outs): with less, the man is rated on his record through last season. So on a real
+    in-season trade day the rating with the to-date line's first few games equals the rating
+    with none of them."""
+    early = [s for s in universe if s.resolved and s.in_season and s.current is not None
+             and s.current.games > 0 and s.current.total.pa < prospects.REAL_PA
+             and s.current.total.outs < prospects.REAL_OUTS and not s.todate_partial]
+    assert len(early) > 20
+    for s in early[:60]:
+        record, folded = pv.as_rated(s)
+        assert record is s and not folded
+        without = dataclasses.replace(s, current=None)
+        a, b = pv.rate(s, consts), pv.rate(without, consts)
+        assert abs(a.war6 - b.war6) <= 0.10 * max(b.war6, 1e-9) + 1e-12, (s.name, s.date, a.war6, b.war6)
+
+
+def test_the_usual_traded_prospect_is_offered_beside_the_usual_minor_leaguer(consts, universe):
+    """comps["typical_traded"] (the usual traded minor leaguer at his level) is the yardstick for
+    a trade's "nothing special about him" switch; typical_war6 is the usual minor leaguer in the
+    whole league, far below it."""
+    rated = [pv.rate(s, consts) for s in universe[::25] if s.resolved]
+    tt = [v.comps["typical_traded"] for v in rated]
+    assert all(t is not None and t["war6"] > 0.5 for t in tt)
+    assert np.mean([t["war6"] for t in tt]) > 2 * np.mean([v.typical_war6 for v in rated])
+    for v in rated[:20]:
+        assert abs(v.comps["typical_traded"]["war6"] - v.comps["typical_traded"]["p_reach"]
+                   * v.comps["typical_traded"]["war6_if_reached"]) < 1e-3
+
+
+def test_like_him_rises_band_by_band(consts):
+    for model in ("stats", "pedigree"):
+        rows = consts["prospects"]["comps"]["traded"][model]["rows"]
+        assert all(b["mean_war6"] >= a["mean_war6"] for a, b in zip(rows, rows[1:]))
 
 
 # ================================================================== 5. speed and repeatability

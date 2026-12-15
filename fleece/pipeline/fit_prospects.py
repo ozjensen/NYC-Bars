@@ -811,104 +811,308 @@ def rate_universe(records: pd.DataFrame, consts: dict, stats_folds: list, pedigr
                     "age_last": float(x["age_last"][0]), "drafted": float(x["drafted"][0]),
                     "last_line_seasons_ago": float(x["last_ago"][0]),
                     "rating": v.war6, "p": v.p_reach, "value": v.war6_if_reached, "years": v.years_to,
-                    "typical": v.typical_war6, "rating_all_data": full.war6})
+                    "typical": v.typical_war6, "rating_all_data": full.war6, "p_full": full.p_reach,
+                    "value_full": full.war6_if_reached})
     return pd.concat([records.drop(columns=["state"]).reset_index(drop=True), pd.DataFrame(out)], axis=1)
 
 
 def traded_mask(rated: pd.DataFrame, model: str) -> np.ndarray:
-    """The trades the "traded" reading is measured on: identified, no big-league game yet, and
-    old enough for the outcome to be complete (decision season up to TRAIN_LAST + 1)."""
-    return ((rated.kind == "trade") & (rated.rule == model) & ~rated.prior_mlb & (rated.season <= TRAIN_LAST + 1)).values
+    """The trades a "traded" reading is measured on: identified, no big-league game yet, old
+    enough for the outcome to be complete (decision season up to TRAIN_LAST + 1). The stats
+    reading: stats-era trades rated by the stats model. The pedigree reading: trades before the
+    stats era (a stats-era man rated on his pedigree is read with the stats reading)."""
+    base = (rated.kind == "trade") & ~rated.prior_mlb & (rated.season <= TRAIN_LAST + 1) & rated.resolved
+    if model == "stats":
+        return (base & (rated.era == "stats") & (rated.rule == "stats")).values
+    return (base & (rated.era != "stats") & (rated.rule == "pedigree")).values
 
 
 def traded_sample(rated: pd.DataFrame, model: str) -> pd.DataFrame:
     return rated[traded_mask(rated, model)].reset_index(drop=True)
 
 
-def fit_traded_one(p: np.ndarray, value: np.ndarray, reached: np.ndarray, war6: np.ndarray) -> dict:
+def reader_of(rated: pd.DataFrame) -> np.ndarray:
+    """Which traded reading rate() uses: the stats one for every stats-era decision."""
+    return np.where(rated.era.values == "stats", "stats", "pedigree")
+
+
+def fit_era(careers: dict, first: int = 1950) -> dict:
+    """New big leaguers per season (first season in the WAR file), for the `era` day fact
+    (prospect_value.DAY_TERMS). ref: the average of the trailing ten-season mean over the
+    decision seasons the stats-era reading is fitted on (1991-2014), so era = 0 there on average."""
+    counts = pd.Series([ys[0] for ys, _, _ in careers.values()]).value_counts()
+    debuts = [int(counts.get(y, 0)) for y in range(first, DATA_LAST + 1)]
+    table = {"first": first, "debuts": debuts, "trail": 10, "ref": 1.0}
+    seasons = np.arange(TRAIN_FIRST + 1, TRAIN_LAST + 2)
+    table["ref"] = round(float(np.exp(pv.era_index(seasons, table).mean())), 3)
+    e = pv.era_index(seasons, table)
+    table["clip"] = [round(float(e.min()), 4), round(float(e.max()), 4)]   # never read beyond the fitted seasons
+    return table
+
+
+TRADED_DESIGNS = {
+    # name: (knot of the bend in the value line or None, day lines)
+    "straight": (None, ()),
+    "bend 3": (3.0, ()), "bend 4": (4.0, ()), "bend 6": (6.0, ()), "bend 8": (8.0, ()),
+    "bend 8 + day": (8.0, ("triple_a_in_season", "august_on")),
+    "bend 8 + day + era": (8.0, pv.DAY_TERMS),
+    "day": (None, ("triple_a_in_season", "august_on")),
+    "bend 3 + day": (3.0, ("triple_a_in_season", "august_on")),
+    "bend 4 + day": (4.0, ("triple_a_in_season", "august_on")),
+    "bend 6 + day": (6.0, ("triple_a_in_season", "august_on")),
+    "day + era": (None, pv.DAY_TERMS),
+    "bend 3 + day + era": (3.0, pv.DAY_TERMS),
+    "bend 4 + day + era": (4.0, pv.DAY_TERMS),
+    "bend 6 + day + era": (6.0, pv.DAY_TERMS),
+}
+"""The forms of the stats-era traded reading that were tried. Which one ships is chosen by
+choose_traded_design(), on trades left out by block of decision seasons, never on the trades it
+is judged on (a nested split reports how well the CHOICE does)."""
+
+
+def fit_traded_one(p: np.ndarray, value: np.ndarray, reached: np.ndarray, war6: np.ndarray, z: dict | None = None,
+                   knot: float | None = None, day: tuple = ()) -> dict:
     """How the league-wide rating has to be read on TRADED players (prospect_value.read_traded):
 
-      chance   score' = a + b x score (score = log of the odds). b below 1: traded players are
-               more alike than their records say
-      value    log value' = c + d x log value, fitted on the traded players who arrived
-      cap      the tenth of traded players rated highest by that reading (TRADED_CAP_SHARE):
-               what they delivered on average (war6, zeros included). Nobody's war6 is rated
-               above it (read_traded lowers the value to cap / chance where it binds).
-               A cap on war6 rather than on the value: a cap on the value made the chance alone
-               decide the order at the top, and the top twenty so ordered delivered far less."""
+      chance   score' = a + b x score + the day lines (score = log of the odds). b below 1:
+               traded players are more alike than their records say
+      value    log value' = c + d x log value + the day lines, fitted on the traded players who
+               arrived, with log value counted only up to log knot: above the knot (a league-wide
+               value of `knot` WAR if he arrives) the line is flat (read_traded's bend with
+               h = -d). The best league-wide values delivered no more than those at the knot.
+    No cap: the bend replaces the earlier hard cap on war6 (it put the top tenth level and ran
+    the value if he arrives backwards there)."""
+    z = z or {}
     p = np.clip(p, 1e-6, 1 - 1e-6)
     lp = np.log(p / (1 - p))
-    a = glm(np.column_stack([np.ones(len(p)), lp]), reached, "logit", ridge=1e-9)
+    zc = [np.asarray(z[k], dtype=float) for k in day]
+    a = glm(np.column_stack([np.ones(len(p)), lp] + zc), reached, "logit", ridge=1e-6)
     got = reached > 0
-    v, w = value[got], war6[got]
-    b = glm(np.column_stack([np.ones(len(v)), np.log(np.maximum(v, 1e-6))]), w, "log", ridge=1e-9)
-    t = {"reach": [round(float(a[0]), 4), round(float(a[1]), 4)], "value": [round(float(b[0]), 4), round(float(b[1]), 4)],
-         "cap": np.inf}
-    p2, v2 = pv.read_traded(p, value, t)
-    rating = p2 * v2
-    k = max(int(round(TRADED_CAP_SHARE * len(rating))), 1)
-    top = np.argsort(-rating, kind="stable")[:k]
-    t.update(cap=round(float(war6[top].mean()), 4), cap_players=int(k), cap_from_rating=round(float(rating[top].min()), 4))
+    lv = np.log(np.maximum(value, 1e-6))
+    # above the knot the value line is flat: log value counts only up to log knot
+    lv_used = lv if knot is None else np.minimum(lv, np.log(knot))
+    b = glm(np.column_stack([np.ones(int(got.sum())), lv_used[got]] + [c[got] for c in zc]), war6[got], "log", ridge=1e-6)
+    t = {"reach": [round(float(a[0]), 4), round(float(a[1]), 4)], "value": [round(float(b[0]), 4), round(float(b[1]), 4)]}
+    j = 2
+    if knot is not None:
+        t["bend"] = {"knot": float(knot), "slope": -t["value"][1]}
+    if day:
+        t["reach_day"] = {k: round(float(a[2 + i]), 4) for i, k in enumerate(day)}
+        t["value_day"] = {k: round(float(b[j + i]), 4) for i, k in enumerate(day)}
     return t
 
 
-def fit_traded(rated: pd.DataFrame) -> dict:
-    """The "traded" reading, one for each model, fitted on every trade at once from OUT-OF-FOLD
-    league-wide ratings. It is the one thing here fitted on the traded players (five numbers
-    from some 1,800 trades); traded_influence() says how little any one trade moves it."""
+def _block_index(season: np.ndarray, blocks: tuple) -> np.ndarray:
+    return np.clip(np.searchsorted(np.array([b for _, b in blocks]), season), 0, len(blocks) - 1)
+
+
+def _sse_out_of_block(d: dict, blk: np.ndarray, keep: np.ndarray, design: tuple) -> float:
+    """Squared error of war6 on the blocks in `keep`, each read with a reading fitted on the
+    OTHER kept blocks."""
+    knot, day = design
+    sse = 0.0
+    for i in np.unique(blk[keep]):
+        tr, te = keep & (blk != i), keep & (blk == i)
+        t = fit_traded_one(d["p"][tr], d["value"][tr], d["reached"][tr], d["war6"][tr],
+                           {k: v[tr] for k, v in d["z"].items()}, knot, day)
+        p2, v2 = pv.read_traded(d["p"][te], d["value"][te], t, {k: v[te] for k, v in d["z"].items()})
+        sse += float(((p2 * v2 - d["war6"][te]) ** 2).sum())
+    return sse
+
+
+def choose_traded_design(d: dict, blk: np.ndarray) -> dict:
+    """Pick the form of the stats reading. `shipped`: the form with the least squared error on
+    blocks left out one at a time (all trades). `nested`: for each block, the form chosen
+    WITHOUT it, its squared error on that block, against the straight reading's on it: what
+    choosing honestly is worth."""
+    every = np.ones(len(blk), bool)
+    scores = {name: _sse_out_of_block(d, blk, every, design) for name, design in TRADED_DESIGNS.items()}
+    shipped = min(scores, key=scores.get)
+    nested = []
+    for i in np.unique(blk):
+        inner = blk != i
+        inner_scores = {name: _sse_out_of_block(d, blk, inner, design) for name, design in TRADED_DESIGNS.items()}
+        pick = min(inner_scores, key=inner_scores.get)
+        only = blk == i
+        # the chosen form fitted on every other block, judged on this one
+        def judged(design):
+            knot, day = design
+            t = fit_traded_one(d["p"][inner], d["value"][inner], d["reached"][inner], d["war6"][inner],
+                               {k: v[inner] for k, v in d["z"].items()}, knot, day)
+            p2, v2 = pv.read_traded(d["p"][only], d["value"][only], t, {k: v[only] for k, v in d["z"].items()})
+            return float(((p2 * v2 - d["war6"][only]) ** 2).sum())
+        nested.append({"block": int(i), "chosen_without_it": pick, "sse_chosen": round(judged(TRADED_DESIGNS[pick]), 1),
+                       "sse_straight": round(judged(TRADED_DESIGNS["straight"]), 1)})
+    return {"shipped": shipped, "sse_blocks_left_out": {k: round(v, 1) for k, v in scores.items()}, "nested": nested}
+
+
+def _traded_inputs(rated: pd.DataFrame, era: dict) -> dict:
+    """What a traded reading is fitted on and applied to: the SHIPPED league-wide chance and
+    value (what rate() feeds the reading), the outcome and the day facts."""
+    return {"p": rated.p_full.values.astype(float), "value": rated.value_full.values.astype(float),
+            "reached": rated.reached.values.astype(float), "war6": rated.war6.values.astype(float),
+            "z": pv.day_facts(rated.in_season.values, pd.to_datetime(rated.date).dt.month.values, rated.level.values,
+                              rated.season.values, era)}
+
+
+def _sub(d: dict, m: np.ndarray) -> dict:
+    return {k: ({a: b[m] for a, b in v.items()} if isinstance(v, dict) else v[m]) for k, v in d.items()}
+
+
+def fit_traded(rated: pd.DataFrame, era: dict) -> tuple:
+    """The "traded" readings, fitted on every trade at once from the SHIPPED league-wide ratings
+    (with 130,000 training rows the league fit's own optimism is nil, and these are the numbers
+    rate() feeds the reading). The stats reading's form is chosen on blocks left out
+    (choose_traded_design); the pedigree reading is the straight one. Returns (readings, choice)."""
     out = {}
-    for model in ("stats", "pedigree"):
-        d = traded_sample(rated, model)
-        out[model] = fit_traded_one(d.p.values, d.value.values, d.reached.values, d.war6.values)
-        out[model]["trades"] = int(len(d))
+    S = traded_sample(rated, "stats")
+    d = _traded_inputs(S, era)
+    choice = choose_traded_design(d, _block_index(S.season.values, TRADED_BLOCKS))
+    knot, day = TRADED_DESIGNS[choice["shipped"]]
+    out["stats"] = fit_traded_one(d["p"], d["value"], d["reached"], d["war6"], d["z"], knot, day)
+    out["stats"].update(trades=int(len(S)), form=choice["shipped"],
+                        blocks=_block_readings(S, d, TRADED_BLOCKS, knot, day))
+    P = traded_sample(rated, "pedigree")
+    dp = _traded_inputs(P, era)
+    out["pedigree"] = fit_traded_one(dp["p"], dp["value"], dp["reached"], dp["war6"])
+    out["pedigree"].update(trades=int(len(P)), form="straight",
+                           blocks=_block_readings(P, dp, PEDIGREE_TRADED_BLOCKS, None, ()))
+    return out, choice
+
+
+def _block_readings(S: pd.DataFrame, d: dict, blocks: tuple, knot, day) -> list:
+    """The reading in the shipped form fitted WITHOUT each block of decision seasons. rate()
+    reads a decision in a block with that block's reading, so no trade's own future enters its
+    own rating (prospect_value.traded_reading_for); decisions after the last block use the
+    reading fitted on all."""
+    blk = _block_index(S.season.values, blocks)
+    out = []
+    for i, (a, b) in enumerate(blocks):
+        tr = blk != i
+        t = fit_traded_one(d["p"][tr], d["value"][tr], d["reached"][tr], d["war6"][tr],
+                           {k: v[tr] for k, v in d["z"].items()}, knot, day)
+        t.update(first=0 if i == 0 else int(blocks[i - 1][1]) + 1, last=int(b), trades_left_out=int((~tr).sum()))
+        out.append(t)
     return out
 
 
-def read_universe(rated: pd.DataFrame, shipped: dict) -> pd.DataFrame:
-    """Adds p_traded, value_traded, rating_traded and traded_block: every TRADE's league-wide
-    out-of-fold rating read as a traded player's, OUT OF FOLD again: with a reading fitted
-    without the trades of his block of decision seasons. Trades outside the sample (after the
-    training winters, or a man who had already played in the majors) use the reading fitted on
-    all; Rule 5 picks and unidentified players keep the league-wide numbers."""
+def read_universe(rated: pd.DataFrame, shipped: dict, era: dict) -> pd.DataFrame:
+    """Adds p_traded, value_traded, rating_traded: every identified trade's SHIPPED league-wide
+    rating read the way rate() reads it (prospect_value.traded_reading_for: a decision inside a
+    block of seasons the reading was fitted on is read with the reading fitted WITHOUT that
+    block, so these are out of sample for every trade in the samples). p_ship / value_ship /
+    rating_ship are the same numbers (kept as names for the report). Rule 5 picks and
+    unidentified players keep the league-wide numbers."""
     out = rated.copy()
-    out["p_traded"], out["value_traded"], out["traded_block"] = out.p.values, out.value.values, -1
-    for model, blocks in (("stats", TRADED_BLOCKS), ("pedigree", PEDIGREE_TRADED_BLOCKS)):
-        sample = traded_mask(rated, model)
-        every = ((rated.kind == "trade") & (rated.rule == model)).values
-        blk = np.clip(np.searchsorted(np.array([b for _, b in blocks]), rated.season.values), 0, len(blocks) - 1)
-        cols = [rated[c].values.astype(float) for c in ("p", "value", "reached", "war6")]
-        for i in range(len(blocks)):
-            use = sample & (blk == i)
-            if not use.any():
-                continue
-            t = fit_traded_one(*[c[sample & (blk != i)] for c in cols])
-            out.loc[use, "p_traded"], out.loc[use, "value_traded"] = pv.read_traded(cols[0][use], cols[1][use], t)
-            out.loc[use, "traded_block"] = i
-        rest = every & ~sample
-        if rest.any():
-            out.loc[rest, "p_traded"], out.loc[rest, "value_traded"] = pv.read_traded(cols[0][rest], cols[1][rest], shipped[model])
+    d = _traded_inputs(rated, era)
+    reader = reader_of(rated)
+    p2, v2 = out.p_full.values.astype(float).copy(), out.value_full.values.astype(float).copy()
+    trade = (rated.kind == "trade").values & rated.resolved.values
+    seasons = rated.season.values
+    for i in np.where(trade)[0]:
+        t = pv.traded_reading_for(shipped[reader[i]], int(seasons[i]))
+        a, b = pv.read_traded(d["p"][i:i + 1], d["value"][i:i + 1], t, {k: v[i:i + 1] for k, v in d["z"].items()})
+        p2[i], v2[i] = a[0], b[0]
+    out["p_traded"], out["value_traded"] = p2, v2
+    out["p_ship"], out["value_ship"] = p2, v2
     out["rating_traded"] = out.p_traded * out.value_traded
+    out["rating_ship"] = out.rating_traded
     return out
 
 
-def traded_influence(d: pd.DataFrame) -> dict:
-    """Leave one trade out, refit the reading, and see (a) how far ANY traded player's rating
-    moves and (b) how far the left-out player's OWN rating moves: how much a move's own future
-    can have to do with its grade."""
-    p, v, reached, war6 = (d[c].values.astype(float) for c in ("p", "value", "reached", "war6"))
-    bp, bv = pv.read_traded(p, v, fit_traded_one(p, v, reached, war6))
+def traded_slices(S: pd.DataFrame) -> dict:
+    """Rated (out of block) against delivered for the groups the review named: in season at
+    Triple-A, 1 August on, the rest of in season, off season, and by block of decision seasons
+    (all trades, and the top-rated quarter of each block)."""
+    month = pd.to_datetime(S.date).dt.month.values
+    ins, aaa = S.in_season.values, S.level.values == 6
+    groups = {"in season at Triple-A": ins & aaa, "in season, 1 August on": ins & (month >= 8),
+              "either of those": ins & (aaa | (month >= 8)), "in season, neither": ins & ~aaa & (month < 8),
+              "off season": ~ins, "off season at Triple-A": ~ins & aaa}
+    blk = _block_index(S.season.values, TRADED_BLOCKS)
+    for i, (a, b) in enumerate(TRADED_BLOCKS):
+        groups[f"{a}-{b}"] = blk == i
+    out = {}
+    for name, m in groups.items():
+        r, w = S.rating_traded.values[m], S.war6.values[m]
+        se = float(np.std(w) / np.sqrt(max(len(w), 1)))
+        out[name] = {"n": int(m.sum()), "rated": round(float(r.mean()), 4), "delivered": round(float(w.mean()), 4),
+                     "se": round(se, 4), "z": round(float((r.mean() - w.mean()) / se), 2) if se > 0 else 0.0,
+                     "league_rating": round(float(S.rating_all_data.values[m].mean()), 4)}
+        if name[0].isdigit():
+            q = m & (S.rating_traded.values >= np.quantile(S.rating_traded.values[m], 0.75))
+            out[name]["top_quarter"] = {"n": int(q.sum()), "rated": round(float(S.rating_traded.values[q].mean()), 4),
+                                        "delivered": round(float(S.war6.values[q].mean()), 4)}
+    return out
+
+
+def fit_traded_usual(u: pd.DataFrame) -> dict:
+    """The usual traded minor leaguer by level group (prospect_value._typical_traded): the
+    average of the shipped traded ratings of the stats-era trades in the sample at that level
+    (chance and war6 averaged; value = war6 / chance, so war6 = chance x value holds)."""
+    S = traded_sample(u, "stats")
+    group = np.array([pv.in_season_group(l) for l in S.level.values])
+    out = {}
+
+    def row(m, what):
+        p, w = float(S.p_ship.values[m].mean()), float(S.rating_ship.values[m].mean())
+        return {"what": what, "n": int(m.sum()), "p_reach": round(p, 4), "war6": round(w, 4),
+                "war6_if_reached": round(w / p, 4)}
+    for g in pv.IN_SEASON_GROUP_NAMES:
+        m = group == g
+        if m.sum() >= 30:
+            out[g] = row(m, f"the usual traded minor leaguer at {pv.IN_SEASON_GROUP_LABEL[g]}")
+    out["all"] = row(np.ones(len(S), bool), "the usual traded minor leaguer")
+    ped = (u.kind == "trade").values & (u.era == "stats").values & (u.rule == "pedigree").values & u.resolved.values
+    if ped.sum() >= 30:
+        p, w = float(u.p_ship.values[ped].mean()), float(u.rating_ship.values[ped].mean())
+        out["pedigree"] = {"what": "the usual traded minor leaguer without a season line", "n": int(ped.sum()),
+                           "p_reach": round(p, 4), "war6": round(w, 4), "war6_if_reached": round(w / p, 4)}
+    return out
+
+
+def fit_comps_rising(rating: np.ndarray, reached: np.ndarray, war6: np.ndarray, edges: tuple, min_n: int = 30) -> dict:
+    """fit_comps with bands merged (from the top down) until each holds at least min_n players
+    and what they delivered rises from band to band."""
+    e = list(edges)
+    while True:
+        k = np.searchsorted(np.array(e), rating, side="right") - 1
+        n = [int((k == i).sum()) for i in range(len(e))]
+        means = [float(war6[k == i].mean()) if n[i] else -1 for i in range(len(e))]
+        bad = [i for i in range(1, len(e)) if n[i] < min_n or means[i] < means[i - 1]]
+        if not bad:
+            return fit_comps(rating, reached, war6, tuple(e))
+        del e[bad[-1]]
+
+
+def traded_influence(d: pd.DataFrame, shipped: dict, era: dict) -> dict:
+    """Leave one trade out, refit the shipped form of the reading, and see (a) how far ANY traded
+    player's rating moves and (b) how far the left-out player's OWN rating moves, and whether
+    that move follows his own later WAR (it should not)."""
+    x = _traded_inputs(d, era)
+    knot = shipped.get("bend", {}).get("knot")
+    day = tuple(shipped.get("reach_day", {}))
+    bp, bv = pv.read_traded(x["p"], x["value"], fit_traded_one(x["p"], x["value"], x["reached"], x["war6"], x["z"], knot, day), x["z"])
     base = bp * bv
     big = base >= 0.1
-    any_, own = 0.0, np.zeros(len(d))
+    any_, own, own_war = 0.0, np.zeros(len(d)), np.zeros(len(d))
     for i in range(len(d)):
         keep = np.ones(len(d), bool)
         keep[i] = False
-        qp, qv = pv.read_traded(p, v, fit_traded_one(p[keep], v[keep], reached[keep], war6[keep]))
+        t = fit_traded_one(x["p"][keep], x["value"][keep], x["reached"][keep], x["war6"][keep],
+                           {k: v[keep] for k, v in x["z"].items()}, knot, day)
+        qp, qv = pv.read_traded(x["p"], x["value"], t, x["z"])
         ratio = (qp * qv) / base
-        any_ = max(any_, float(np.max(np.abs(ratio[big] - 1.0))))
-        own[i] = abs(float(ratio[i]) - 1.0)
+        any_ = max(any_, float(np.max(np.abs(ratio[big & keep] - 1.0))))
+        own[i] = float(ratio[i]) - 1.0
+        own_war[i] = float(base[i] - qp[i] * qv[i])
+    top = base >= np.quantile(base, 0.95)
     return {"trades": int(len(d)), "largest_change_any_rating": round(any_, 4),
-            "largest_change_own_rating": round(float(own.max()), 4), "typical_change_own_rating": round(float(np.median(own)), 5)}
+            "largest_change_own_rating": round(float(np.abs(own).max()), 4),
+            "typical_change_own_rating": round(float(np.median(np.abs(own))), 5),
+            "largest_own_change_war": round(float(np.abs(own_war).max()), 4),
+            "own_change_vs_own_war6_correlation_top_5pct": round(float(np.corrcoef(own_war[top], x["war6"][top])[0, 1]), 3),
+            "own_change_war_mean_top_5pct": round(float(own_war[top].mean()), 4)}
 
 
 # ---------------------------------------------------------------- how much one player moves the fit
@@ -1040,6 +1244,10 @@ def fit_all(rebuild: bool = False, say=lambda *a: None) -> dict:
     shape = base_shape()
     x = pv.inputs(rows, shape)
     shape = measure_shape(x, shape)
+    played = np.nan_to_num(rows.s1_played.values.astype(float)) > 0
+    shape["rate_mean"] = {s: round(float(np.nansum(rows[f"s1_{s}"].values[played]) / np.nansum(rows.s1_pa.values[played])), 5)
+                          for s in ("hr", "sb")}
+    x = pv.inputs(rows, shape)             # home-run and steal rates are pulled toward these usual rates
     prow = pedigree_rows(pedigree)
     shape["pedigree_typical_age"] = pedigree_typical_age(prow, shape)
     rated = x["has_line"] & ~np.isnan(x["is_pitcher"])
@@ -1079,6 +1287,7 @@ def fit_all(rebuild: bool = False, say=lambda *a: None) -> dict:
     say("  the players the rating is used on ...")
     records = universe_records()
     unknown = fit_unknown(records)
+    era = fit_era(_careers())
     moved = influence(rows, x, shape, model)
     say(f"  one player removed at a time: the largest change in any rating is {100 * moved['largest_change_any_rating']:.1f}%")
 
@@ -1092,21 +1301,24 @@ def fit_all(rebuild: bool = False, say=lambda *a: None) -> dict:
         "usual": usual,
         "pedigree": _rounded(pmodel),
         "unknown": unknown,
+        "era": era,
         "fitted_on": {"mornings": [TRAIN_FIRST, TRAIN_LAST], "pedigree_mornings": list(PEDIGREE_TRAIN),
                       "data_through": DATA_LAST, "full_season_war": FULL_SEASON_WAR},
     }
     # ---- the traded players: rated league-wide out of fold, then the reading fitted on all of them at once
     league = rate_universe(records, {"prospects": consts}, fold_models(table, shape, fold_cals),
                            pedigree_fold_models(pedigree, shape, ped_cals))
-    consts["traded"] = fit_traded(league)
-    u = read_universe(league, consts["traded"])
+    consts["traded"], choice = fit_traded(league, era)
+    u = read_universe(league, consts["traded"], era)
+    consts["traded_usual"] = fit_traded_usual(u)
     S, SP = traded_sample(u, "stats"), traded_sample(u, "pedigree")
+    # "players rated like him": bands of what rate() itself returns (the shipped reading)
     comps["traded"] = {
-        "stats": fit_comps(S.rating_traded.values, S.reached.values, S.war6.values, TRADED_COMP_EDGES),
-        "pedigree": fit_comps(SP.rating_traded.values, SP.reached.values, SP.war6.values, PEDIGREE_TRADED_COMP_EDGES)}
-    one_trade = traded_influence(S)
+        "stats": fit_comps_rising(S.rating_ship.values, S.reached.values, S.war6.values, TRADED_COMP_EDGES),
+        "pedigree": fit_comps_rising(SP.rating_ship.values, SP.reached.values, SP.war6.values, PEDIGREE_TRADED_COMP_EDGES)}
+    one_trade = traded_influence(S, consts["traded"]["stats"], era)
     t = consts["traded"]["stats"]
-    say(f"  traded players: {t['trades']:,} stats-era trades (nobody rated above {t['cap']:.1f} WAR), "
+    say(f"  traded players: {t['trades']:,} stats-era trades, form '{t['form']}' (chosen on blocks left out), "
         f"{consts['traded']['pedigree']['trades']:,} on the pedigree model; one trade removed at a time moves no "
         f"traded rating by more than {100 * one_trade['largest_change_any_rating']:.1f}%")
     got = reached > 0
@@ -1155,6 +1367,8 @@ def fit_all(rebuild: bool = False, say=lambda *a: None) -> dict:
                                "bands": top_bands(S.rating_traded.values, S.war6.values, idx, p=S.p_traded.values,
                                                   reached=S.reached.values, pooled=True)},
             "one_trade_removed": one_trade,
+            "form_choice": choice,
+            "slices": traded_slices(S),
         },
         "in_season": {"days_measured": [f"{m:02d}-{d:02d}" for m, d in IN_SEASON_DATES],
                       "at_the_deadline": {k: lift_report[k]["08-01"] for k in lift_report},

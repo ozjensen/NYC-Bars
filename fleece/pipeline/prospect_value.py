@@ -69,6 +69,7 @@ What the grade may switch off (neutral):
 """
 from __future__ import annotations
 
+import dataclasses
 import math
 from dataclasses import dataclass
 
@@ -228,9 +229,20 @@ def inputs(f, shape: dict, pace=None) -> dict:
     out["runs"] = blend("ra_index", "outs", b["runs"], inverse=True)
     out["so"] = blend("pk_index", "outs", b["so"])
     out["walks"] = blend("pbb_index", "outs", b["walks"])
-    pa, outs = recent("pa"), recent("outs")
-    out["hr_rate"] = 100.0 * recent("hr") / (pa + shape["rate_ballast"])
-    out["sb_rate"] = 100.0 * recent("sb") / (pa + shape["rate_ballast"])
+    def rate_of(stat: str) -> np.ndarray:
+        """Home runs or steals per 100 PA over the last three seasons (weighted 1, 1/2, 1/4 like the
+        indexes), with rate_ballast plate appearances at the usual rate mixed in: a short line
+        (a to-date line in April) is pulled to the usual rate, not to zero."""
+        num, den = np.zeros(n), np.zeros(n)
+        for k in range(3):
+            c, t = _nz(_arr(f, f"s{k + 1}_{stat}")), _nz(_arr(f, f"s{k + 1}_pa"))
+            ok = played[k] & (t > 0)
+            num += np.where(ok, weight[k] * c, 0.0)
+            den += np.where(ok, weight[k] * t, 0.0)
+        rb, usual = shape["rate_ballast"], shape.get("rate_mean", {}).get(stat, 0.0)
+        return 100.0 * (num + rb * usual) / (den + rb)
+
+    out["hr_rate"], out["sb_rate"] = rate_of("hr"), rate_of("sb")
     out["pa"] = np.minimum(recent("pa", True), shape["pt_cap"]["hitter"])
     out["outs"] = np.minimum(recent("outs", True), shape["pt_cap"]["pitcher"])
     games = recent("pg")
@@ -358,20 +370,78 @@ def calibrate(p, value, cal: dict) -> tuple:
             np.interp(np.asarray(value, dtype=float), va["raw"], va["value"]))
 
 
-def read_traded(p, value, t: dict) -> tuple:
+DAY_TERMS = ("triple_a_in_season", "august_on", "era")
+"""Facts of the decision day the traded reading uses beside the league-wide rating:
+  triple_a_in_season  1 when the decision falls during a season and his level is Triple-A
+  august_on           1 when the decision falls during a season, on 1 August or later
+  era                 log of the new big leaguers per season over the ten seasons before the
+                      decision season, against their average over the fitted seasons
+                      (consts["prospects"]["era"]): how wide the door to the majors was, known
+                      on the day."""
+
+
+def era_index(season, table: dict | None) -> np.ndarray:
+    """The `era` day fact for decision seasons (see DAY_TERMS). Seasons past the table use its
+    last ten seasons; before it, its first ten."""
+    season = np.atleast_1d(np.asarray(season, dtype=float))
+    if not table:
+        return np.zeros(len(season))
+    first, debuts, trail = int(table["first"]), np.asarray(table["debuts"], dtype=float), int(table["trail"])
+    out = np.empty(len(season))
+    for i, s in enumerate(season):
+        hi = int(np.clip(s - first, trail, len(debuts)))        # seasons before s: indexes [hi - trail, hi)
+        out[i] = math.log(debuts[hi - trail:hi].mean() / table["ref"])
+    if table.get("clip"):              # no extrapolation past the seasons the reading was fitted on
+        out = np.clip(out, *table["clip"])
+    return out
+
+
+def day_facts(in_season, month, level, season, era_table: dict | None) -> dict:
+    """The DAY_TERMS for arrays of decisions (level: prospects.LEVEL_RANK of his rated level,
+    NaN when unknown)."""
+    ins = np.atleast_1d(np.asarray(in_season, dtype=bool))
+    level = np.atleast_1d(np.asarray(level, dtype=float))
+    return {"triple_a_in_season": (ins & (np.nan_to_num(level, nan=-9.0) == 6)).astype(float),
+            "august_on": (ins & (np.atleast_1d(np.asarray(month)) >= 8)).astype(float),
+            "era": era_index(season, era_table)}
+
+
+def read_traded(p, value, t: dict, z: dict | None = None) -> tuple:
     """A league-wide (chance, value) read as a TRADED minor leaguer's, with the numbers of one
     model in consts["prospects"]["traded"]:
-        chance   score' = a + b x score          (score = log of the odds; b below 1 pulls
-                                                  the chances together)
-        value    log value' = c + d x log value
-        cap      chance' x value' is never more than `cap`: what the top-rated tenth of traded
-                 players really delivered (zeros included). Where it binds, the value is
-                 lowered to cap / chance', so war6 = chance x value still holds. Capping the
-                 product, not the value, keeps the league-wide order at the top."""
+        chance   score' = a + b x score + the day lines     (score = log of the odds; b below 1
+                                                             pulls the chances together)
+        value    log value' = c + d x log value + h x (log value - log knot, where above 0)
+                              + the day lines
+    The day lines ("reach_day", "value_day": coefficient per DAY_TERMS name) read `z`
+    (day_facts); without z they count as zero. h bends the value line above the knot: the
+    best league-wide values deliver less than a straight line says, but more is still more
+    (d + h is never below 0, so the order of the value is kept and war6 = chance x value).
+    Older constants carry a "cap" on chance' x value' instead; it is honoured when present."""
     p = np.clip(np.asarray(p, dtype=float), 1e-9, 1.0 - 1e-9)
     value = np.maximum(np.asarray(value, dtype=float), 1e-9)
-    p2 = _logistic(t["reach"][0] + t["reach"][1] * np.log(p / (1.0 - p)))
-    return p2, np.minimum(_exp(t["value"][0] + t["value"][1] * np.log(value)), t["cap"] / p2)
+    z = z or {}
+    zr = sum((b * np.asarray(z.get(k, 0.0), dtype=float) for k, b in t.get("reach_day", {}).items()), 0.0)
+    zv = sum((b * np.asarray(z.get(k, 0.0), dtype=float) for k, b in t.get("value_day", {}).items()), 0.0)
+    p2 = _logistic(t["reach"][0] + t["reach"][1] * np.log(p / (1.0 - p)) + zr)
+    lv = np.log(value)
+    bend = t.get("bend") or {}
+    above = np.maximum(lv - math.log(bend["knot"]), 0.0) * bend["slope"] if bend else 0.0
+    v2 = _exp(t["value"][0] + t["value"][1] * lv + above + zv)
+    if t.get("cap") is not None:
+        v2 = np.minimum(v2, t["cap"] / p2)
+    return p2, v2
+
+
+def traded_reading_for(t: dict, season: int) -> dict:
+    """The traded reading for a decision season: when the reading carries "blocks" (the same
+    form fitted WITHOUT each block of decision seasons it was measured on), a decision inside a
+    block gets that block's reading, so no trade's own outcome is part of the numbers that rate
+    it; any other season gets the reading fitted on all."""
+    for b in t.get("blocks", ()):
+        if b["first"] <= season <= b["last"]:
+            return b
+    return t
 
 
 def lift_in_season(p, value, years, level, table: dict, day_of_year: float, to_date: bool) -> tuple:
@@ -394,6 +464,11 @@ def lift_in_season(p, value, years, level, table: dict, day_of_year: float, to_d
     p = np.clip(p, 1e-9, 1.0 - 1e-9)
     return (_logistic(np.log(p / (1.0 - p)) + on_day("reach")), value * np.exp(on_day("value")),
             (years + (1.0 if to_date else 0.0)) * np.exp(on_day("years")))
+
+
+IN_SEASON_GROUP_NAMES = ("triple_a", "double_a", "high_a", "single_a_and_below")
+IN_SEASON_GROUP_LABEL = {"triple_a": "Triple-A", "double_a": "Double-A", "high_a": "High-A",
+                         "single_a_and_below": "Single-A or below"}
 
 
 def in_season_group(level) -> str:
@@ -436,6 +511,13 @@ def as_rated(state: prospects.ProspectState) -> tuple:
     (he also has games before the day for another club, so the line is only part of his
     season) it is left out and he is rated on his record through last season."""
     if state.era != "stats" or getattr(state, "todate_partial", False):
+        return state, False
+    cur = getattr(state, "current", None)
+    if cur is not None and cur.total.pa < prospects.REAL_PA and cur.total.outs < prospects.REAL_OUTS:
+        # Too little of this season yet (the data layer's own floor for real playing time: 50
+        # plate appearances or 45 outs). Folding a handful of games in would make them "last
+        # season", halve the weight of the real last season and add a year to his age for the
+        # level; he is rated on his record through last season instead.
         return state, False
     folded = prospects.fold_current(state)
     return folded, folded is not state
@@ -486,8 +568,71 @@ def _result(p, value, years, model, comps, spread_table, neutral, typical=None) 
                          by_year=spread(war6, years, spread_table), model=model, comps=comps, typical_war6=usual)
 
 
+TODATE_RAMP = (50.0, 250.0)
+"""A this-season-to-date line enters the rating gradually: below 50 plate appearances (or the
+same in outs: 45 outs = 50) it is left out; from there to 250 the rating moves in a straight
+line (on the scale of the odds and of log value) from "record through last season" to "this
+season to date folded in". A design choice, not fitted: it keeps a few games from swinging a
+rating that the end-of-season model would read as a whole season."""
+
+
+def todate_weight(state) -> float:
+    """How much of the "this season to date" rating a record gets (see TODATE_RAMP)."""
+    cur = getattr(state, "current", None)
+    if state.era != "stats" or not state.resolved or cur is None or cur.games == 0 or getattr(state, "todate_partial", False):
+        return 0.0
+    pt = max(float(cur.total.pa), float(cur.total.outs) * prospects.REAL_PA / prospects.REAL_OUTS)
+    lo, hi = TODATE_RAMP
+    return float(min(max((pt - lo) / (hi - lo), 0.0), 1.0)) if pt >= lo else 0.0
+
+
+def _blend(a: ProspectValue, b: ProspectValue, w: float, neutral) -> ProspectValue:
+    """w of the to-date rating `a`, 1 - w of the through-last-season rating `b`."""
+    def mix_p(x, y):
+        if x >= 1.0 or y >= 1.0:
+            return 1.0 if x >= 1.0 and y >= 1.0 else w * x + (1 - w) * y
+        x, y = min(max(x, 1e-9), 1 - 1e-9), min(max(y, 1e-9), 1 - 1e-9)
+        return float(_logistic(w * math.log(x / (1 - x)) + (1 - w) * math.log(y / (1 - y))))
+
+    def mix_v(x, y):
+        return float(math.exp(w * math.log(max(x, 1e-12)) + (1 - w) * math.log(max(y, 1e-12))))
+    p = 1.0 if "risk" in neutral else mix_p(a.p_reach, b.p_reach)
+    value = mix_v(a.war6_if_reached, b.war6_if_reached)
+    war6 = p * value
+    by = np.array(a.by_year) * w + np.array(b.by_year) * (1 - w)
+    by = by * (war6 / by.sum()) if by.sum() > 0 else by
+    comps = dict(a.comps)
+    comps["basis"] = (f"{a.comps['basis']}, weighted {w:.0%} against his record through last season "
+                      "(this season's line is still short)")
+    comps["todate_weight"] = round(w, 3)
+    ta, tb = a.comps.get("typical"), b.comps.get("typical")
+    typical = mix_v(a.typical_war6, b.typical_war6)
+    if ta and tb and "p_reach" in ta and "p_reach" in tb:
+        tp = 1.0 if "risk" in neutral else mix_p(ta["p_reach"], tb["p_reach"])
+        tv = mix_v(ta["war6_if_reached"], tb["war6_if_reached"])
+        typical = tp * tv
+        comps["typical"] = dict(ta, war6=typical, p_reach=tp, war6_if_reached=tv)
+    return ProspectValue(war6=war6, p_reach=p, war6_if_reached=value, years_to=w * a.years_to + (1 - w) * b.years_to,
+                         by_year=tuple(float(v) for v in by), model=a.model, comps=comps, typical_war6=typical)
+
+
 def rate(state: prospects.ProspectState, consts: dict, neutral: frozenset = frozenset(),
          traded: bool = True) -> ProspectValue:
+    """What this minor leaguer was worth on the morning of state.date, from his record alone.
+    See _rate_one() for the arguments and the result; a short this-season-to-date line is
+    phased in (TODATE_RAMP)."""
+    w = todate_weight(state)
+    if 0.0 < w < 1.0:
+        a = _rate_one(state, consts, neutral, traded)
+        b = _rate_one(dataclasses.replace(state, current=None), consts, neutral, traded)
+        if a.model == b.model:
+            return _blend(a, b, w, frozenset(neutral))
+        return a
+    return _rate_one(state, consts, neutral, traded)
+
+
+def _rate_one(state: prospects.ProspectState, consts: dict, neutral: frozenset = frozenset(),
+              traded: bool = True) -> ProspectValue:
     """What this minor leaguer was worth on the morning of state.date, from his record alone.
 
     consts    the whole constants dict (fit.load()); this reads consts["prospects"]
@@ -582,15 +727,37 @@ def rate(state: prospects.ProspectState, consts: dict, neutral: frozenset = froz
             p, value, years = lift_in_season(p, value, years, x["level"], c["in_season"], day, is_folded)
             value = np.minimum(value, cal["value"]["cap"])
         if traded:
-            p, value = read_traded(p, value, c["traded"][rule])
+            p, value = read_traded(p, value, traded_reading_for(c["traded"][reader], int(state.season)), z)
         return p, value, years
 
+    # The traded reading: the stats-era one for every stats-era decision (a stats-era man rated
+    # on his pedigree included), the pre-1990 one only before the stats era.
+    reader = "stats" if state.era == "stats" else "pedigree"
+    z = day_facts(state.in_season, state.date.month, x["level"][0] if rule == "stats" else np.nan,
+                  state.season, c.get("era"))
     p, value, years = finish(t)
     tp, tv, _ = finish(_as_usual(t, lines, usual))
     like = c["comps"]["traded"][rule] if traded else c["comps"][rule]
     comps = {"rule": rule, "basis": basis, "reading": reading, "like_him": band(float(p[0] * value[0]), like),
              "movers": _movers(t, finish, usual, groups, set(lines))[:3],
-             "typical": {"what": what}, "in_season": in_season}
+             "typical": {"what": what}, "in_season": in_season,
+             "typical_traded": _typical_traded(c, in_season_group(x["level"][0]) if rule == "stats" else "pedigree",
+                                               neutral)}
     if rule == "stats":
         comps.update(level=LEVEL_LABEL[key], role=role)
     return _result(p[0], value[0], years[0], rule, comps, table, neutral, (tp[0], tv[0]))
+
+
+def _typical_traded(c: dict, group: str, neutral) -> dict | None:
+    """The usual TRADED minor leaguer at his level (consts["prospects"]["traded_usual"]): the
+    average of what rate() gives the stats-era traded minor leaguers of that level group (the
+    pedigree model: all of its stats-era traded players). This, not typical_war6, is the
+    yardstick for "what if there were nothing special about this prospect" in a trade:
+    typical_war6 is the usual minor leaguer in the whole league, about a third of a traded one."""
+    table = c.get("traded_usual")
+    if not table:
+        return None
+    row = dict(table.get(group) or table["all"])
+    if "risk" in neutral:
+        row.update(p_reach=1.0, war6=row["war6_if_reached"])
+    return row

@@ -362,6 +362,55 @@ def test_hinges_are_the_inputs_that_change_the_verdict(trades, consts):
         assert g.hinges == sorted(g.hinges, key=lambda f: -abs(g.deltas[f]))
 
 
+def test_the_key_input_is_the_one_that_moves_the_verdict_most(trades, consts):
+    """The owner's rule: the key is the input that moves the VERDICT most when it is switched off. So when any
+    input changes the verdict the key is one of them, and no other input crosses the yes/no line if the key
+    does not."""
+    for tid, tr in trades.items():
+        for side in tr.teams[:2]:
+            g = grade.grade_trade(tr, side, consts)
+            assert g.key == grade.key_factors(g.deltas, g.verdict, g.what_if)
+            assert 1 <= len(g.key) <= 2 and set(g.key) <= set(g.chips)
+            best = max(grade.key_rank(f, g.deltas, g.verdict, g.what_if) for f in g.deltas)
+            assert grade.key_rank(g.key[0], g.deltas, g.verdict, g.what_if) == best
+            if g.hinges:
+                assert g.key[0] in g.hinges
+
+
+def test_key_rule_on_hand_made_cases():
+    k = grade.key_factors
+    # Lean yes. a pulls against (-2.0, off: Do it), b helps a little (off: still Lean yes), c helps (off: Lean no)
+    assert k({"a": -2.0, "b": 0.3, "c": 1.5}, 1, {"a": 0, "b": 1, "c": 2}) == ["c"]      # c crosses the line
+    assert k({"a": -2.0, "b": 0.3}, 1, {"a": 0, "b": 1}) == ["a"]                         # a moves it a step
+    # Do it that nothing overturns: the key is the biggest reason FOR it, not the bigger pull against it
+    assert k({"a": -2.0, "b": 1.9, "c": 0.2}, 0, {"a": 0, "b": 0, "c": 0}) == ["b"]
+    # two inputs both cross the line and are close in wins: both accepted
+    assert k({"a": 1.0, "b": 0.9, "c": 0.2}, 0, {"a": 2, "b": 2, "c": 0}) == ["a", "b"]
+    # close in wins but only one crosses: one key
+    assert k({"a": 1.0, "b": 0.9, "c": 0.2}, 0, {"a": 2, "b": 1, "c": 0}) == ["a"]
+    # nothing moves anything
+    assert k({"a": 0.0, "b": 0.0}, 0, {"a": 0, "b": 0}) == ["a"]
+    # every case is stable under a reordering of the table
+    d, w = {"x": 0.7, "y": -1.2, "z": 0.65}, {"x": 2, "y": 0, "z": 2}
+    assert set(k(d, 1, w)) == set(k(dict(reversed(list(d.items()))), 1, w)) == {"x", "z"}
+
+
+def test_the_stored_pool_follows_the_key_rule():
+    if not pool.OUT.exists():
+        pytest.skip("pool not built (python -m pipeline.pool)")
+    n = 0
+    for d in pool.load():
+        g = d.grade
+        if not d.ok or g is None:
+            continue
+        n += 1
+        assert g.key == grade.key_factors(g.deltas, g.verdict, g.what_if), d.id
+        assert set(g.key) <= set(g.chips), d.id
+        if g.hinges:
+            assert g.key[0] in g.hinges, d.id
+    assert n > 1500
+
+
 def test_no_stored_story_shows_a_position_falling_when_a_man_is_added():
     """In the built pool: where a hitter is added and nobody at that position leaves in the same move, that
     position's value after the move is never below its value before IN SEASON (review: a backup 'displacing' a

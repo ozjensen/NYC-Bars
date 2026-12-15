@@ -433,8 +433,8 @@ def build(consts: dict | None = None, verbose: bool = False) -> list:
 
 
 def restamp(pool: list, consts: dict) -> None:
-    """Recompute every verdict and what-if verdict from the stored nets with the bars in `consts` (after the
-    bars are refitted). Nothing else in a grade depends on the bars."""
+    """Recompute every verdict, what-if verdict, hinge, key input and chip set from the stored nets with the
+    bars in `consts` (after the bars are refitted). Nothing else in a grade depends on the bars."""
     for d in pool:
         g = d.grade
         if g is None:
@@ -443,6 +443,10 @@ def restamp(pool: list, consts: dict) -> None:
         g.verdict = grade.verdict_from(g.net, size, consts, g.kind)
         g.what_if = {f: grade.verdict_from(g.net - dv, size, consts, g.kind) for f, dv in g.deltas.items()}
         g.hinges = [f for f, _ in sorted(g.deltas.items(), key=lambda kv: -abs(kv[1])) if g.what_if[f] != g.verdict]
+        # the key input is chosen by how far it moves the verdict, so it and the chips follow the bars too
+        factors = {"trade": grade.TRADE_FACTORS, "fa": grade.FA_FACTORS, "rule5": grade.R5_FACTORS}[g.kind]
+        g.key = grade.key_factors(g.deltas, g.verdict, g.what_if)
+        g.chips = grade.pick_chips(g.deltas, g.key, factors, seed=int(g.extra.get("tid", 0) or 0))
 
 
 def load(path=OUT) -> list:

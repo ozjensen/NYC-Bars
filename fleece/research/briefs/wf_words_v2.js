@@ -35,14 +35,15 @@ WHAT THE PLAYER READ UNTIL NOW (the thing being replaced)
   * The club panel showed a record and a payroll rank. Nothing about the roster.
   * Every minor leaguer was the same card: "treat him as an average prospect."
 
-THE LOGIC HAS JUST BEEN REBUILT (grade v2, built and independently verified). You build on it; you do not change it.
-${A.grade_summary || ''}
-
-EXACTLY WHAT A GRADE NOW CARRIES (from the people who built it)
-${A.grade_fields || '(read the docstring at the top of pipeline/grade.py)'}
-
-THE QUESTION POOL NOW
-${A.pool_counts || '(run python -m pipeline.pool)'}
+THE LOGIC HAS JUST BEEN REBUILT (grade v2: built, independently reviewed, fixed). You build on it; you do not
+change it. READ THIS FILE FIRST, ALL OF IT, BEFORE ANYTHING ELSE: ${SCRATCH}/words_v2/GRADE_HANDOFF.md
+It says where the grade stands, how the key reason is chosen (changed on 15 December), the truth about team needs
+(they are shown and said, and almost never decide a deal: the words must not claim otherwise), why Rule 5 picks
+never count toward the score, the shortcuts the validator must play, what a Grade carries, and the pool's counts.
+WHERE THAT FILE CONFLICTS WITH THE DESIGN OR THE PLAYABILITY SECTIONS BELOW, THE FILE WINS.
+${A.note || ''}
+The pool is built (data/derived/pool.pkl, 716 trades, 701 signings, 642 Rule 5 picks). Do not rebuild it unless
+you must; if you do, run \`python -m pipeline.pool\` and nothing else from the fitting chain.
 
 RESEARCH TO READ FIRST: ${ROOT}/research/ootp_forum_brief.md, above all its sections 2 (how needs are shown),
 3 (a menu of 53 reasons in front-office language), 4 (wording) and 5 (pitfalls). Its wording advice in one line:
@@ -107,15 +108,18 @@ thing and report the difference)
    In this order, all built from the Grade:
      verdict      the sharp call.
      summary      ONE sentence in plain English that a baseball person would say, chosen by the key input and its
-                  direction, with the deal's facts in it. e.g. "He filled your weakest spot in a year you were two
-                  games out." / "Two months of him for seventeen seasons of them." Never generic.
+                  direction, with the deal's facts in it. e.g. "Two months of him for seventeen seasons of them." /
+                  "You were two games out, and he is worth most to a club in that spot." Never generic. A summary
+                  about the club's hole or surplus ("He filled your weakest spot") ONLY when need is in the key or
+                  the hinges (hand-off file, section 3).
      for / against  up to two bullets each: the inputs pushing toward yes and toward no, biggest first. Each
                   bullet = the fact, then what it did, with the numbers: "Shortstop was your weakest position (27th
                   of 30). He projects for 3.1 WAR a season; the man he replaces, 0.4." and a small tag "+1.6 wins".
                   Exact ranks, playoff odds and projections may be shown here (the answer is in).
-     hinge        the key input stated as a what-if from Grade.what_if: "Take away the hole at short and this is a
-                  Walk away." When neutralising the key does not change the verdict, say what it does do, honestly
-                  ("Nothing flips it on its own; your place in the race moved it most, by 1.1 wins").
+     hinge        the key input stated as a what-if from Grade.what_if, exactly when g.key[0] is in g.hinges:
+                  "Take away his age and this is a Do it." / "Without the race you are in, this is a Walk away."
+                  When g.hinges is empty, say so honestly ("Nothing flips this one on its own. The biggest reason
+                  for it: three more seasons of him").
      math         two or three short lines so the reader can see it add up: what you get is worth X wins to your
                   club, what you give up Y, net Z on a deal this size.
      club_after   the club's strengths-and-weaknesses strip as it stands after the deal (see 3).
@@ -188,10 +192,11 @@ thing and report the difference)
 
 6. DAYS (pipeline/days.py)
    * A reason is {"f","text"} in the public question; "key" in the sealed answer stays a list of input ids.
-   * The day's mix: trades 5 to 7, signings 2 to 4, a Rule 5 pick on some days (as now), ten in all, never the
-     same mix three days running. Deadline-style deals (a veteran for prospects) now qualify: spread them.
+   * The day's mix: ten in all (see P5 for the scored five and the five extra innings). Scored questions are
+     trades and signings only; a Rule 5 pick, at most one, only among the extras. Never the same mix three days
+     running. Deadline-style deals (a veteran for prospects) now qualify: spread them, from both chairs.
    * Variety inside a day: at least three different key inputs among the ten questions, no input the key more
-     than four times, at least two sharp answers on each side (yes / no), as now.
+     than four times; in the scored five both yes and no appear and the split varies from day to day.
    * Bump the day-file version to 2 and SEED to "fleeced-v2". No day has been published (ledger locked_through is
      0): rebuild every day from scratch. No question may repeat.
 
@@ -278,11 +283,12 @@ P5. THE DAY HAS A SHAPE AND IS SHORT. Each day file still holds 10 questions, or
       "The closer". At most 4 cards on any scored question; bigger deals go to extra innings (at most 6 cards) or
       are not used.
       Variety inside the scored five: at least two kinds of move; no more than two questions whose key input is the
-      same; at most two whose key is talent or price; at least one where need or the race is among the top two
-      inputs when the pool has one; at most one "twist" (the sharp call is three steps from what the plain
+      same; at most two whose key is talent or price; at least one whose accepted key or hinge is the race when
+      the pool allows, and a decision where need is a hinge about one day in five (there are only 28: see the
+      hand-off file, section 3); at most one "twist" (the sharp call is three steps from what the plain
       buyer-or-seller reading of the standings suggests), and its reveal is labelled "The twist".
-      Rule 5 picks go in the scored five only if Rule 5 verdicts in the pool include real "no" calls (at least 15%);
-      otherwise only in extra innings, with the card saying plainly that a pick costs almost nothing.
+      Rule 5 picks are never scored (every one of the 642 is a yes: hand-off file, section 4): at most one a day,
+      in extra innings only, with the question saying plainly that a pick costs almost nothing.
 P6. REASONS. One line each at 390 wide (at most 60 characters). They appear INLINE under the cards after the call is
     tapped (scroll to them), never in a fixed dock that covers the cards. Call first, then reason, in every look.
     Every question has at least one reason that is true, vivid and NOT the key, so that "pick the scariest
@@ -400,15 +406,32 @@ CHECKS (do all; report numbers and quote sentences)
      does the summary say something a sharp baseball person would say about THIS deal? Do the bullets support the
      verdict, or does the detail contradict it? Is anything model-speak, repetitive across questions, or simply
      dull? Is the hinge sentence true (recompute the what-if) and does it read naturally? Quote the worst.
-  5. NEED IS VISIBLE. In questions where the key is "need", can the player actually see it coming from the strip
-     and the FIT lines before answering? In ten such questions say whether the public half gives a fair chance.
+  5. NEED IS TOLD TRUTHFULLY (hand-off file, section 3). Find every question in the day files where need is in
+     the key or the hinges, and thirty more where a position the deal touches is flagged weak or strong. For each:
+     can the player see the roster fact before answering (strip, fit line)? Does any public or sealed sentence say
+     or imply that the club's need decided the deal when need is NOT in the key or hinges? Does the roster-fit
+     line state a size that matches Grade.deltas["need"]? Is anything printed that the story marks not printable,
+     withheld, off the card or sidelined? Quote every miss.
   6. PLAY IT. Run tests/e2e/play_day.cjs for three different days in each of the three looks at 390 x 844 and at
      360 wide; zero console errors. Take screenshots (deviceScaleFactor 1) of every screen kind and LOOK at them:
      overflow, clipped sentences, unreadable strip, cramped reasons, tap targets under 44 pixels, focus order.
   7. Run python -m pipeline.validate --deep and the full pytest suite; then break a copy of a day file six
      different ways (a name in a reason, a false reason, a repeated question, a too-long reason, a banned word, a
      number not on screen) and confirm the validator catches each.
-  8. Scoring parity (core.js against scoring.py) still holds with the new reason objects.
+  8. Scoring parity (core.js against scoring.py) still holds with the new reason objects, for scored_per_day 5
+     and 10.
+  9. THE PLAYABILITY DECISIONS, ONE BY ONE (P1 to P11), measured in the browser at 390 x 844 on three days: the
+     real names sit inside the first screen of every reveal and are not under the Next bar; words visible on a
+     reveal before any tap (at most 90) and behind "Read the memo" (at most 160); prose words on each question
+     screen (at most 120) and cards (at most 4 on a scored question); the GET / GIVE row; reasons one line each and
+     inline; the coach mark shows once; the share string has no name, club or year and colours squares by the call;
+     the end screen order; extra innings never touch the score, streak or averages; the site opens in Nightgame.
+     Report the measured distribution for each budget, not a yes or no.
+ 10. THE SCORED SETS. No Rule 5 pick is ever scored. Recompute on the scored questions only: the split of yes and
+     no by day (never 5-0, not always 3-2), how often each input is the key per day, and the three shortcuts of
+     the hand-off file's section 5 (a, b, c) plus the builder's own lazy players. Report each average out of 100.
+     Then over every run of ten days: how often the club getting the prospects is a yes, and the club getting the
+     veteran.
 Return the structured review. A finding needs evidence you produced yourself.
 `
 

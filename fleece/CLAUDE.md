@@ -149,9 +149,30 @@ Decisions:
   measured on history. A player who does not fit still has value (he can be moved again).
 - **Minor leaguers are rated, not averaged** (rule 3): `pipeline/prospects.py` (the dated
   record) and `pipeline/prospect_value.py` (the rating, fitted on every minor leaguer).
-- **The inputs a decision turns on** (each can be switched off to see how far the answer moves;
-  the biggest mover is the key reason, as the owner's first spec defines it): the talent changing
-  hands, the club's needs, its place in the race, years of control, the money, age, risk.
+- **The inputs a decision turns on** (each can be switched off to see how far the answer
+  moves): the talent changing hands, the club's needs, its place in the race, years of control,
+  the money, age, risk.
+- **The key reason is the input that moves the VERDICT most** (the owner's rule, read literally;
+  `grade.key_factors`): first an input whose removal carries the verdict across the line between
+  yes and no, then by verdict steps, then (only among inputs that move the verdict nowhere) one
+  pushing toward the verdict's own side, then by wins. A second key is accepted when close (75%
+  of the wins). The first build ranked by wins alone: the key then pulled AGAINST the verdict in
+  46% of trades and left the verdict unchanged in 34%. Now 12% and 15% (`reports/grade_v2.md`
+  section 9). `Grade.hinges` lists every input that changes the verdict; write "take away X and
+  this is a ..." only for a hinge.
+- **Team needs are shown and said, and almost never decide a deal. Do not write as if they do.**
+  Need is the key reason in 2 of 716 trades and a hinge in 17 (signings: 0 and 11). At the top of
+  the range the roster study allows it would be the key in 3; at three times that, 15. Why: a
+  regular pushed aside still gave his club about 91% of his projection (136 cases), and the usual
+  valuation already assumes the new man plays every day in place of a replacement-level player.
+  Pitchers carry no need term (the study could not test one). The owner has been told; raising
+  it beyond the data would be his call (`roster.squeeze`, `roster.in_season_share`).
+- **Rule 5 picks never count toward the score**: every one of the 642 is a yes, always answering
+  Lean yes earns 82% of the call points, and the grade has no relation to results (0.07). They
+  appear only in Extra innings, at most one a day.
+- **A day is five scored questions ("Today's five") plus five optional "Extra innings"**
+  (`scored_per_day` in `site/config.json`; 10 means no extras). Decided from the playtest
+  (`research/playtest.md`); the owner was asked and may switch it back to ten.
 - **Reasons are facts about this deal, not labels.** Each of the three or four choices is one
   true statement built from what is on the screen ("Shortstop is your weakest spot", "2 games
   back with 58 to play", "He is a free agent this autumn"), one per input. The validator checks
@@ -241,7 +262,7 @@ Decisions:
   in `metric.py` so another metric can be swapped in. Ask Sports Reference or switch before a
   public launch.
 
-## Where things stand (14 December 2026)
+## Where things stand (15 December 2026)
 
 - Checkpoint 1 delivered (pipeline, `reports/famous_moves.md`, `reports/backtest.md`,
   `reports/checkpoint1.md`). Checkpoint 2 built on the OLD logic: scoring + tests,
@@ -256,8 +277,8 @@ Decisions:
   | Prospect records (`pipeline/prospects.py`) | Built, reviewed, fixed. Done. Interface: `research/briefs/prospects_data_api.md`. |
   | Club depth charts (`pipeline/roster.py`) | Built, reviewed, fixed. Done. Interface and rulings: `research/briefs/roster_api.md`. |
   | Prospect rating (`pipeline/prospect_value.py`) | Built, reviewed, fixed. Done. What the review changed: `research/briefs/rating_changes.md`. |
-  | New grade (`pipeline/grade.py`) | **Build running** (script `research/briefs/wf_grade_v2.js`; progress note in the scratch folder `grade_v2/PROGRESS.md`). |
-  | New reasons, write-up, cards, screens; days rebuilt | Not built. Brief ready. |
+  | New grade (`pipeline/grade.py`) | Built, reviewed, fixed. Done. Report: `reports/grade_v2.md` (regenerate with `PYTHONPATH=. python research/grade_v2_report.py`). Review and fix reports: `research/briefs/grade_v2_review.json`, `grade_v2_fix_report.json`. |
+  | New reasons, write-up, cards, screens; days rebuilt | **Build running** (script `research/briefs/wf_words_v2.js`; it reads `research/briefs/grade_v2_handoff.md`; progress note in the scratch folder `words_v2/PROGRESS.md`). `tests/test_days.py` fails one test until this stage rebuilds the day files. |
   | Two visual directions, redone on the new screens | Held until the screens exist. |
 
   The usage limit has cut work off four times; a stage cut off mid-build is partly redone.
@@ -317,6 +338,20 @@ Decisions:
     **Still soft:** top-quarter traded prospects are rated about 0.7-1.0 WAR high in 1991-2000
     and about 0.7 low in 2001-2014. Never use the MLB id or a name for any order or tie-break
     (in 1990-97 a lower id alone predicts reaching the majors).
+  - *Grade v2 as fixed after its review (15 December):* 716 trades, 701 signings, 642 Rule 5
+    picks qualify. The reviewer's own time machine (everything on or after the day destroyed)
+    regraded 60 decisions identically, and 25 trades recomputed from scratch matched to 15
+    decimal places. Against what happened, on the same 626 trades: correlation 0.236 (old grade)
+    to 0.260. Fixed: in season a newcomer takes a job only if he projects at least as well as
+    the man starting there (`roster.newcomer_margin` 0.0, fitted on 1,669 arrivals: right 59%
+    against 37%); a hurt or benched regular leaving is no longer booked as need
+    (`hitter_removed_sidelined`); minor leaguers are off the big-league chart until expected
+    (`roster.OFF_CARD`); need is withheld when the club moved a hitter the same day in a move
+    the file cannot order (110 trades, 130 signings); a real leak in that new check was caught
+    by the no-leak test and fixed (completed seasons only). Trade bars 1.129 / 0.564, signing
+    bars 0.699 / 0.28. Shortcuts the validator must play are in the hand-off file, section 5.
+    The full half-hour prospect time machine was rerun on the final code (see the checkpoint
+    report for its result).
   - **Two limits, not one.** Besides the 5-hour limit there is a model-specific limit that
     stops the whole session until 02:00 UTC. Builder and fixer jobs therefore run on Opus
     (`model: 'opus'` in the job scripts); reviews and the lead stay on the session model.

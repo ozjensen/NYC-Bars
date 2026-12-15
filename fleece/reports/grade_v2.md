@@ -4,7 +4,7 @@ _Generated from the built question pool, the pool as it stood before this work (
 
 ## 1. What changed in the logic
 
-The grade still asks one question: how many wins of surplus does this move give my club, using only what was known that morning? Three things are new. **Minor leaguers are rated, not averaged**: each one gets his own dated record (age, level, recent seasons, draft slot) and a rating fitted on every minor leaguer, so a top prospect is no longer worth the same as an organisation filler. **The club's needs count**: the club's depth chart is rebuilt that morning, with the move in and out, and the grade adds what the move does to this roster (a hole filled, a better man blocked) compared with what the same move does for a typical club. **The reasons are the real inputs of a trade**: the talent changing hands, the club's needs, its place in the race, years of control, the money, age and risk. Each is switched off in turn; the one that moves the answer most is the key reason ("price", which was everything at once, is gone for trades). The verdict bars were refitted so the four answers stay about equally common among trades. Trades with a minor leaguer before 1 November 1990 are kept out (no record existed then for most who never made it), and trades during a season that a stoppage was about to cut short are kept out.
+The grade still asks one question: how many wins of surplus does this move give my club, using only what was known that morning? Three things are new. **Minor leaguers are rated, not averaged**: each one gets his own dated record (age, level, recent seasons, draft slot) and a rating fitted on every minor leaguer, so a top prospect is no longer worth the same as an organisation filler. **The club's needs count**: the club's depth chart is rebuilt that morning, with the move in and out, and the grade adds what the move does to this roster (a hole filled, a better man blocked) compared with what the same move does for a typical club. **The reasons are the real inputs of a trade**: the talent changing hands, the club's needs, its place in the race, years of control, the money, age and risk. Each is switched off in turn; the one that moves the VERDICT most is the key reason: first an input that carries the verdict across the line between yes and no, then by verdict steps, then by wins (section 9; "price", which was everything at once, is gone for trades). The verdict bars were refitted so the four answers stay about equally common among trades. Trades with a minor leaguer before 1 November 1990 are kept out (no record existed then for most who never made it), and trades during a season that a stoppage was about to cut short are kept out.
 
 ## 2. Twelve worked examples (chosen by rule, not by hand)
 
@@ -23,7 +23,7 @@ Rules: the 3 trades where the club's need moved the answer most (largest need de
 - Out: Josh Barfield leaves 2B. 2B before: 2.3 WAR, rank 3 of 16 (strength); after: 0.0, rank 16 (weakness).
 - Need: FIT -0.35 wins for this club against +0.24 for the typical club (need delta -0.59).
 - Deltas (wins; positive pushed toward yes): talent -1.18, need -0.59, race -0.71, control -1.57, money +2.41, age -3.07, risk +4.90
-- Verdict: old Walk away (net -6.98, key price/risk); new **Walk away** (net -7.33, key risk). What-if: without age -> Lean no
+- Verdict: old Walk away (net -6.98, key price/risk); new **Walk away** (net -7.33, key age). What-if: without age -> Lean no
 
 What happened (kept apart from the grade): realised +10.59 wins for this club.
 
@@ -40,7 +40,7 @@ What happened (kept apart from the grade): realised +10.59 wins for this club.
 - Out: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
 - Need: FIT -0.04 wins for this club against -0.54 for the typical club (need delta +0.50).
 - Deltas (wins; positive pushed toward yes): talent +3.93, need +0.50, race +1.22, control -1.12, money -2.84, age -1.74, risk -4.13
-- Verdict: old Do it (net +4.53, key price); new **Lean yes** (net +3.58, key risk/talent). What-if: without talent -> Lean no, without money -> Do it, without age -> Do it, without risk -> Do it
+- Verdict: old Do it (net +4.53, key price); new **Lean yes** (net +3.58, key talent). What-if: without talent -> Lean no, without money -> Do it, without age -> Do it, without risk -> Do it
 
 What happened (kept apart from the grade): realised -16.73 wins for this club.
 
@@ -136,7 +136,7 @@ What happened (kept apart from the grade): realised +12.23 wins for this club.
 - Out: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
 - Need: FIT -0.01 wins for this club against -0.14 for the typical club (need delta +0.13).
 - Deltas (wins; positive pushed toward yes): talent +2.20, need +0.13, race +2.26, control -4.26, money -0.00, age -0.79, risk -0.83
-- Verdict: old Do it (net +2.42, key price); new **Do it** (net +2.21, key control). What-if: without talent -> Lean yes, without need -> Lean yes, without race -> Lean no
+- Verdict: old Do it (net +2.42, key price); new **Do it** (net +2.21, key race). What-if: without talent -> Lean yes, without need -> Lean yes, without race -> Lean no
 
 What happened (kept apart from the grade): realised -3.79 wins for this club.
 
@@ -173,7 +173,7 @@ What happened (kept apart from the grade): realised +3.83 wins for this club.
 - Out: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
 - Need: FIT -0.05 wins for this club against -0.09 for the typical club (need delta +0.04).
 - Deltas (wins; positive pushed toward yes): talent +0.30, need +0.04, race +1.51, control -2.19, money -0.87, age -2.10, risk -2.38
-- Verdict: old Do it (net +1.96, key price); new **Lean yes** (net +1.33, key risk/control). What-if: without race -> Lean no, without control -> Do it, without money -> Do it, without age -> Do it, without risk -> Do it
+- Verdict: old Do it (net +1.96, key price); new **Lean yes** (net +1.33, key race). What-if: without race -> Lean no, without control -> Do it, without money -> Do it, without age -> Do it, without risk -> Do it
 
 What happened (kept apart from the grade): realised +12.63 wins for this club.
 
@@ -234,16 +234,17 @@ Share of qualifying decisions whose first key reason is each input (old pool on 
 
 | Input | Trades before | Trades after | Signings before | Signings after | Rule 5 before | Rule 5 after |
 |---|---:|---:|---:|---:|---:|---:|
-| age | 164 (23%) | 174 (24%) | 73 (10%) | 74 (11%) | 117 (18%) | 117 (18%) |
-| control | 70 (10%) | 111 (16%) |  |  |  |  |
-| length |  |  | 174 (25%) | 176 (25%) |  |  |
-| money |  | 91 (13%) |  |  |  |  |
-| price | 373 (52%) |  | 271 (39%) | 266 (38%) |  |  |
-| race |  | 1 (0%) |  | 54 (8%) |  | 19 (3%) |
+| age | 164 (23%) | 247 (34%) | 73 (10%) | 67 (10%) | 117 (18%) | 194 (30%) |
+| control | 70 (10%) | 108 (15%) |  |  |  |  |
+| length |  |  | 174 (25%) | 174 (25%) |  |  |
+| money |  | 62 (9%) |  |  |  |  |
+| need |  | 2 (0%) |  |  |  |  |
+| price | 373 (52%) |  | 271 (39%) | 322 (46%) |  |  |
+| race |  | 27 (4%) |  | 60 (9%) |  | 155 (24%) |
 | record | 7 (1%) |  | 55 (8%) |  | 19 (3%) |  |
-| risk | 98 (14%) | 151 (21%) | 129 (18%) | 131 (19%) | 448 (70%) | 448 (70%) |
-| roster |  |  |  |  | 58 (9%) | 58 (9%) |
-| talent |  | 188 (26%) |  |  |  |  |
+| risk | 98 (14%) | 80 (11%) | 129 (18%) | 78 (11%) | 448 (70%) | 266 (41%) |
+| roster |  |  |  |  | 58 (9%) | 27 (4%) |
+| talent |  | 190 (27%) |  |  |  |  |
 
 Qualifying decisions: trades 712 before, 716 after; signings 702 / 701; Rule 5 642 / 642.
 
@@ -253,24 +254,24 @@ Trades: how often each input is an accepted key reason (one or two per trade) an
 
 | Input | Key | In the top two |
 |---|---:|---:|
-| talent | 251 (35%) | 339 (47%) |
-| need | 0 (0%) | 0 (0%) |
-| race | 5 (1%) | 21 (3%) |
-| control | 158 (22%) | 238 (33%) |
-| money | 119 (17%) | 168 (23%) |
-| age | 260 (36%) | 359 (50%) |
-| risk | 219 (31%) | 307 (43%) |
+| talent | 216 (30%) | 339 (47%) |
+| need | 2 (0%) | 0 (0%) |
+| race | 35 (5%) | 21 (3%) |
+| control | 155 (22%) | 238 (33%) |
+| money | 75 (10%) | 168 (23%) |
+| age | 300 (42%) | 359 (50%) |
+| risk | 116 (16%) | 307 (43%) |
 
 Signings:
 
 | Input | Key | In the top two |
 |---|---:|---:|
-| price | 333 (48%) | 457 (65%) |
+| price | 345 (49%) | 457 (65%) |
 | need | 0 (0%) | 1 (0%) |
-| race | 78 (11%) | 138 (20%) |
-| length | 220 (31%) | 254 (36%) |
-| age | 118 (17%) | 210 (30%) |
-| risk | 206 (29%) | 342 (49%) |
+| race | 82 (12%) | 138 (20%) |
+| length | 205 (29%) | 254 (36%) |
+| age | 91 (13%) | 210 (30%) |
+| risk | 95 (14%) | 342 (49%) |
 
 Verdict bars (a 'strong' verdict needs net beyond BOTH the absolute bar and the share of the decision's size):
 
@@ -328,7 +329,7 @@ The depth-chart story was drawn for 716 of 716 qualifying trades and 701 of 701 
 
 - |need delta| above half a win: 2 of 716 trades; above one win: 0.
 - Switching need off changes the verdict of 17 of 716 trades (2.4%) and 11 of 701 signings.
-- Need is an accepted key reason in 0 trades and among the top two inputs in 0 (0.0%); for signings 0 and 1.
+- Need is an accepted key reason in 2 trades and among the top two inputs in 0 (0.0%); for signings 0 and 1.
 - Signings: median need delta +0.000, 90th percentile of its size 0.113.
 - Why it is small: the roster study measured the depth chart's effect at between a quarter and all of its cost, so it enters at the fitted shares of the chart's figure for hitters: 0.70 / 0.56 / 0.44 in winter (this season, next, the one after) and 0.35 / 0.28 / 0.22 in season (in-season share 0.5); pitchers 0 (the record cannot show a cost of crowding a staff, so a pitcher carries no need term). Need shows mostly on the screen (the club strip, who steps in), and enters the number at its measured size.
 
@@ -470,11 +471,52 @@ In qualifying trades, big-league hitters added in season and made first string: 
 
 **Another move by the club the same day.** When the club moved a big-league hitter the same day in a move the file cannot order, its chart may miss the move that matters (Seattle signed a shortstop the day it traded one), so need is now the typical club's and the story is marked withheld: 110 of 716 trades and 130 of 701 signings (other same-day moves at all, ordered or not: 198 trades, 223 signings).
 
-**The key reason is not always the hinge.** The key is the biggest mover; the hinge is an input whose switching-off changes the verdict (`Grade.hinges`). The first key is also a hinge in 475 of 716 trades; no single input changes the verdict in 109. The write-up should say 'take away X and this is a Walk away' only for a hinge.
+**The key reason was not always the hinge.** As reviewed, the key was the input that moved the most wins; a hinge is an input whose switching-off changes the verdict (`Grade.hinges`). The rule for the key was changed after the review (section 9): the first key is now a hinge in 607 of 716 trades, and no single input changes the verdict in the other 109. The write-up should say 'take away X and this is a Walk away' only for a hinge.
 
-**Need as a reason.** Need is an accepted key reason in 0 trades before and 0 now, and in the top two in 1 before and 0 now. This follows the rule the owner set (the key reason is the input that moves the verdict most) and the measured size of roster fit; changing it is the owner's decision. Pitchers carry no need term.
+**Need as a reason.** Need is an accepted key reason in 0 trades before and 2 now, and in the top two in 1 before and 0 now. This follows the rule the owner set (the key reason is the input that moves the verdict most) and the measured size of roster fit; changing it is the owner's decision. Pitchers carry no need term.
 
-**Rule 5.** Every pick is a yes, yet the key reason pushes toward no in 641 of 642 picks, every input offered pushes toward no (or not at all) in 256, and every input does in 256. The words stage needs its own framing for Rule 5 (the standing reason for yes is that a pick is nearly free) and its check that the mix of reasons does not give the answer away must treat Rule 5 separately.
+**Rule 5.** Every pick is a yes, yet the key reason pushes toward no in 387 of 642 picks, every input offered pushes toward no (or not at all) in 256, and every input does in 256. The words stage needs its own framing for Rule 5 (the standing reason for yes is that a pick is nearly free) and its check that the mix of reasons does not give the answer away must treat Rule 5 separately.
 
 Verdicts that changed between the reviewed pool and now, among trades qualifying in both: 7.
+
+## 9. Changed by the lead after the review: how the key reason is chosen
+
+The owner's rule: the key reason is the input that moves the verdict most when it is switched off. As first built, that was read as 'moves the most wins'. The review showed what that does: the key reason pulled AGAINST the verdict in nearly half of trades (a 'Do it' whose key reason was the player's age), and in a third of trades switching it off left the verdict where it was. The rule now reads the owner's words literally (`grade.key_factors`): inputs are ordered by whether switching one off carries the verdict across the line between yes and no, then by how many verdict steps it moves, then (only among inputs that move the verdict nowhere) by pushing toward the verdict's own side, then by wins. A second input is accepted when it is close: the same on the first and third tests, moving the verdict if the first does, and at least 75% of the wins.
+
+| | first key pulls against the verdict | first key changes the verdict | first key carries it across yes/no |
+|---|---:|---:|---:|
+| trades: most wins (as reviewed) | 328 (46%) | 475 (66%) | 209 (29%) |
+| trades: moves the verdict most (now) | 83 (12%) | 607 (85%) | 289 (40%) |
+| signings: most wins (as reviewed) | 133 (19%) | 547 (78%) | 267 (38%) |
+| signings: moves the verdict most (now) | 35 (5%) | 634 (90%) | 358 (51%) |
+| Rule 5: most wins (as reviewed) | 641 (100%) | 177 (28%) | 0 (0%) |
+| Rule 5: moves the verdict most (now) | 387 (60%) | 205 (32%) | 0 (0%) |
+
+First key reason under each rule (trades):
+
+| input | most wins (as reviewed) | moves the verdict most (now) |
+|---|---:|---:|
+| talent | 188 (26%) | 190 (27%) |
+| need | 0 (0%) | 2 (0%) |
+| race | 1 (0%) | 27 (4%) |
+| control | 111 (16%) | 108 (15%) |
+| money | 91 (13%) | 62 (9%) |
+| age | 174 (24%) | 247 (34%) |
+| risk | 151 (21%) | 80 (11%) |
+
+Signings: price 266 -> 322, need 0 -> 0, race 54 -> 60, length 176 -> 174, age 74 -> 67, risk 131 -> 78.
+
+Nothing else in a grade changed: nets, verdicts, deltas and what-ifs are the same; the key reason and the chips offered follow from them (`pool.restamp`).
+
+**Could need ever be the reason? Not at any size the roster study supports.** Need for hitters counts at 0.7 of the chart's figure, and half of that for a move made in season (the roster study's range for the first number runs from 0.29 to 1.00; the second is a stated judgment). Both this club's figure and the typical club's are proportional to those shares, so the table below is the stored need times a factor, with every verdict and key reason redone.
+
+| setting | trades: need is the first key | need changes the verdict | verdicts that differ from the game's | median need (wins) | largest | above half a win |
+|---|---:|---:|---:|---:|---:|---:|
+| as built (0.7 of the chart, 0.5 of that in season) | 2 of 716 | 17 | 0 | 0.016 | 0.59 | 2 |
+| top of the study's range (all of it, in season too) | 3 of 716 | 25 | 8 | 0.030 | 0.84 | 5 |
+| three times that (beyond anything measured) | 15 of 716 | 57 | 40 | 0.091 | 2.53 | 100 |
+
+Signings, same three settings, need is the first key: 0, 0, 5 of 701.
+
+Why it is small: the roster study measured that a regular pushed to the bench by a newcomer still gave his club about 91% of his projection (136 cases), and the chart's weights say the same (a second-string hitter counts at 0.88 of his projection). Clubs find playing time for good players. So crowding costs little, a typical club loses under a tenth of a win per win of hitter it adds, and a club with a hole gains about that much over the typical club. Pitchers carry no need term at all (the study could not test one). The club's strengths and weaknesses are shown on every question and written into the reasons; they rarely decide the answer, and the game should not say they do.
 

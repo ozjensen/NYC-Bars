@@ -9,10 +9,18 @@ import pandas as pd
 
 from pipeline import fit, grade, players, pool, sources, prospects
 
-SCR = "/tmp/claude-0/s/458394714326/scratchpad/grade_v2"
+import os
+import pathlib
+
+# inputs that are not in the pool: the constants as they stood before grade v2, and the season-bounds check
+# (both small, kept in research/grade_v2_inputs). The pool as the independent review found it is a 100 MB
+# pickle kept outside the repository; set FLEECED_REVIEW_POOL to its folder to redo the before/after columns
+# of section 8 (without it the section is left as last written).
+INP = pathlib.Path(__file__).resolve().parent / "grade_v2_inputs"
+SCR = os.environ.get("FLEECED_REVIEW_POOL", "/tmp/claude-0/s/458394714326/scratchpad/grade_v2")
 OUT = sources.ROOT / "reports" / "grade_v2.md"
 consts = fit.load()
-start = json.load(open(f"{SCR}/constants_start.json"))
+start = json.load(open(INP / "constants_start.json"))
 P = pool.load()
 V1 = pool.load(pool.V1)
 old = {d.id: d for d in V1}
@@ -20,7 +28,7 @@ new = {d.id: d for d in P}
 book = players.book()
 V = grade.VERDICTS
 TF = grade.TRADE_FACTORS
-bounds_fx = json.load(open(f"{SCR}/bounds_effect.json"))
+bounds_fx = json.load(open(INP / "bounds_effect.json"))
 
 q = [d for d in P if d.ok]
 qt = [d for d in q if d.kind == "trade"]
@@ -313,8 +321,9 @@ L = ["# FLEECED: grade v2", "",
      "chart is rebuilt that morning, with the move in and out, and the grade adds what the move does to this roster "
      "(a hole filled, a better man blocked) compared with what the same move does for a typical club. **The reasons "
      "are the real inputs of a trade**: the talent changing hands, the club's needs, its place in the race, years of "
-     "control, the money, age and risk. Each is switched off in turn; the one that moves the answer most is the key "
-     "reason (\"price\", which was everything at once, is gone for trades). The verdict bars were refitted so the four "
+     "control, the money, age and risk. Each is switched off in turn; the one that moves the VERDICT most is the "
+     "key reason: first an input that carries the verdict across the line between yes and no, then by verdict "
+     "steps, then by wins (section 9; \"price\", which was everything at once, is gone for trades). The verdict bars were refitted so the four "
      "answers stay about equally common among trades. Trades with a minor leaguer before 1 November 1990 are kept "
      "out (no record existed then for most who never made it), and trades during a season that a stoppage was about "
      "to cut short are kept out.", "",
@@ -559,10 +568,11 @@ L += ["", f"In qualifying trades, big-league hitters added in season and made fi
       f"so need is now the typical club's and the story is marked withheld: {len(wt)} of {len(qt)} trades and "
       f"{len(wf)} of {len(qf)} signings (other same-day moves at all, ordered or not: {same_t} trades, {same_f} "
       "signings).", "",
-      "**The key reason is not always the hinge.** The key is the biggest mover; the hinge is an input whose "
-      f"switching-off changes the verdict (`Grade.hinges`). The first key is also a hinge in {key_hinge} of {len(qt)} "
-      f"trades; no single input changes the verdict in {no_hinge}. The write-up should say 'take away X and this is "
-      "a Walk away' only for a hinge.", "",
+      "**The key reason was not always the hinge.** As reviewed, the key was the input that moved the most wins; "
+      "a hinge is an input whose switching-off changes the verdict (`Grade.hinges`). The rule for the key was "
+      f"changed after the review (section 9): the first key is now a hinge in {key_hinge} of {len(qt)} trades, and "
+      f"no single input changes the verdict in the other {no_hinge}. The write-up should say 'take away X and this "
+      "is a Walk away' only for a hinge.", "",
       f"**Need as a reason.** Need is an accepted key reason in {need_key_b} trades before and {share_key['need']} now, "
       f"and in the top two in {need_top2_b} before and {share_top2['need']} now. This follows the rule the owner set "
       "(the key reason is the input that moves the verdict most) and the measured size of roster fit; changing it "
@@ -572,5 +582,95 @@ L += ["", f"In qualifying trades, big-league hitters added in season and made fi
       "stage needs its own framing for Rule 5 (the standing reason for yes is that a pick is nearly free) and its "
       "check that the mix of reasons does not give the answer away must treat Rule 5 separately.", "",
       f"Verdicts that changed between the reviewed pool and now, among trades qualifying in both: {len(changed_v)}.", ""]
+
+
+# ---------------------------------------------------------------- 9. the key rule, and need at larger sizes
+def side(v):
+    return 1 if v <= 1 else -1
+
+
+def biggest(d):
+    return max(d.grade.deltas, key=lambda f: abs(d.grade.deltas[f]))
+
+
+def key_counts(ds, first_of):
+    n = len(ds)
+    first = Counter(first_of(d) for d in ds)
+    against = sum(1 for d in ds if d.grade.deltas[first_of(d)] * side(d.grade.verdict) < 0)
+    hinge = sum(1 for d in ds if d.grade.what_if[first_of(d)] != d.grade.verdict)
+    cross = sum(1 for d in ds if side(d.grade.what_if[first_of(d)]) != side(d.grade.verdict))
+    return first, against, hinge, cross, n
+
+
+def need_at(ds, kind, winter, in_season):
+    """Need for hitters is linear in the lineup share and the in-season share, for this club and for the typical
+    club alike, so a larger setting is the stored need times a factor. Nothing is regraded."""
+    first = flips = moved = 0
+    sizes = []
+    for d in ds:
+        g = d.grade
+        f = in_season if g.club.in_season else winter
+        dl = dict(g.deltas)
+        net = g.net + (f - 1.0) * dl["need"]
+        dl["need"] *= f
+        size = g.extra["spread"] if kind == "trade" else g.scale
+        v = grade.verdict_from(net, size, consts, kind)
+        wi = {k: grade.verdict_from(net - x, size, consts, kind) for k, x in dl.items()}
+        first += grade.key_factors(dl, v, wi)[0] == "need"
+        flips += wi["need"] != v
+        moved += v != g.verdict
+        sizes.append(abs(dl["need"]))
+    return first, flips, moved, float(np.median(sizes)), float(np.max(sizes)), sum(1 for x in sizes if x > 0.5)
+
+
+L += ["## 9. Changed by the lead after the review: how the key reason is chosen", "",
+      "The owner's rule: the key reason is the input that moves the verdict most when it is switched off. As first "
+      "built, that was read as 'moves the most wins'. The review showed what that does: the key reason pulled "
+      "AGAINST the verdict in nearly half of trades (a 'Do it' whose key reason was the player's age), and in a "
+      "third of trades switching it off left the verdict where it was. The rule now reads the owner's words "
+      "literally (`grade.key_factors`): inputs are ordered by whether switching one off carries the verdict across "
+      "the line between yes and no, then by how many verdict steps it moves, then (only among inputs that move the "
+      "verdict nowhere) by pushing toward the verdict's own side, then by wins. A second input is accepted when it "
+      "is close: the same on the first and third tests, moving the verdict if the first does, and at least 75% of "
+      "the wins.", "",
+      "| | first key pulls against the verdict | first key changes the verdict | first key carries it across yes/no |",
+      "|---|---:|---:|---:|"]
+for kind, ds in (("trades", qt), ("signings", qf), ("Rule 5", qr)):
+    for label, fn in (("most wins (as reviewed)", biggest), ("moves the verdict most (now)", lambda d: d.grade.key[0])):
+        _, ag, hg, cr, n = key_counts(ds, fn)
+        L.append(f"| {kind}: {label} | {ag} ({ag / n:.0%}) | {hg} ({hg / n:.0%}) | {cr} ({cr / n:.0%}) |")
+L += ["", "First key reason under each rule (trades):", "", "| input | most wins (as reviewed) | moves the verdict most (now) |",
+      "|---|---:|---:|"]
+fb, fn_ = key_counts(qt, biggest)[0], key_counts(qt, lambda d: d.grade.key[0])[0]
+for f in TF:
+    L.append(f"| {f} | {fb[f]} ({fb[f] / len(qt):.0%}) | {fn_[f]} ({fn_[f] / len(qt):.0%}) |")
+ff_b, ff_n = key_counts(qf, biggest)[0], key_counts(qf, lambda d: d.grade.key[0])[0]
+L += ["", "Signings: " + ", ".join(f"{f} {ff_b[f]} -> {ff_n[f]}" for f in grade.FA_FACTORS) + ".", "",
+      "Nothing else in a grade changed: nets, verdicts, deltas and what-ifs are the same; the key reason and the "
+      "chips offered follow from them (`pool.restamp`).", "",
+      "**Could need ever be the reason? Not at any size the roster study supports.** Need for hitters counts at "
+      f"{RC['squeeze']['lineup']} of the chart's figure, and half of that for a move made in season (the roster "
+      "study's range for the first number runs from 0.29 to 1.00; the second is a stated judgment). Both this "
+      "club's figure and the typical club's are proportional to those shares, so the table below is the stored need "
+      "times a factor, with every verdict and key reason redone.", "",
+      "| setting | trades: need is the first key | need changes the verdict | verdicts that differ from the game's | median need (wins) | largest | above half a win |",
+      "|---|---:|---:|---:|---:|---:|---:|"]
+ls = RC["squeeze"]["lineup"]
+iss = RC["in_season_share"]
+for label, w, s_ in ((f"as built ({ls} of the chart, {iss} of that in season)", 1.0, 1.0),
+                     ("top of the study's range (all of it, in season too)", 1.0 / ls, 1.0 / (ls * iss)),
+                     ("three times that (beyond anything measured)", 3.0 / ls, 3.0 / (ls * iss))):
+    a = need_at(qt, "trade", w, s_)
+    L.append(f"| {label} | {a[0]} of {len(qt)} | {a[1]} | {a[2]} | {a[3]:.3f} | {a[4]:.2f} | {a[5]} |")
+L += ["", "Signings, same three settings, need is the first key: "
+      + ", ".join(str(need_at(qf, "fa", w, s_)[0]) for w, s_ in ((1.0, 1.0), (1.0 / ls, 1.0 / (ls * iss)),
+                                                                   (3.0 / ls, 3.0 / (ls * iss)))) + f" of {len(qf)}.", "",
+      "Why it is small: the roster study measured that a regular pushed to the bench by a newcomer still gave his "
+      "club about 91% of his projection (136 cases), and the chart's weights say the same (a second-string hitter "
+      f"counts at {RC['lineup']['w'][1]} of his projection). Clubs find playing time for good players. So crowding "
+      "costs little, a typical club loses under a tenth of a win per win of hitter it adds, and a club with a hole "
+      "gains about that much over the typical club. Pitchers carry no need term at all (the study could not test "
+      "one). The club's strengths and weaknesses are shown on every question and written into the reasons; they "
+      "rarely decide the answer, and the game should not say they do.", ""]
 OUT.write_text("\n".join(L) + "\n")
 print(f"wrote {OUT} ({len(L)} lines)")

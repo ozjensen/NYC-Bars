@@ -107,9 +107,9 @@ Grade fields (what the next stage reads; every number in wins unless said)
                   ways the set holds at least one pushing toward yes and one toward no
   what_if         {input: the verdict (0-3) with that input neutralised}
   hinges          the inputs whose switching-off CHANGES the verdict, biggest mover first (empty when none does).
-                  The key input is the biggest mover; it is a hinge only if it is also in hinges. Write "take
-                  away X and this is a Walk away" only for an input in hinges (review: the key is not the hinge
-                  in about a third of trades)
+                  The key input is chosen by how far it moves the VERDICT (key_factors()), so it is a hinge
+                  whenever any input is one. Write "take away X and this is a Walk away" only for an input in
+                  hinges; when hinges is empty the key is the biggest reason on the verdict's side, not a hinge
   club            context.Club (standings line, odds, multipliers)
   gets, gives     [AssetValue] (see below); a signing / pick has one entry in gets
   generic         the net without FIT (the old formula with the new minor-league values)
@@ -565,13 +565,60 @@ def verdict_from(net: float, scale: float, consts: dict, kind: str) -> int:
     return 3
 
 
-def key_factors(deltas: dict, accept_ratio: float = KEY_RATIO) -> list:
-    ranked = sorted(deltas.items(), key=lambda kv: -abs(kv[1]))
-    if not ranked or abs(ranked[0][1]) < 1e-9:
-        return [ranked[0][0]] if ranked else []
-    keys = [ranked[0][0]]
-    if len(ranked) > 1 and abs(ranked[1][1]) >= accept_ratio * abs(ranked[0][1]):
-        keys.append(ranked[1][0])
+def yes_side(verdict: int) -> bool:
+    """Do it and Lean yes are the yes side; Lean no and Walk away the no side."""
+    return verdict <= 1
+
+
+def key_rank(f: str, deltas: dict, verdict: int, what_if: dict) -> tuple:
+    """How far switching input f off moves the VERDICT. Bigger is more: (crosses from yes to no or back,
+    verdict steps moved, pushes toward the verdict's own side, wins moved)."""
+    d = float(deltas[f])
+    w = what_if[f]
+    supports = d > 0 if yes_side(verdict) else d < 0
+    return (int(yes_side(w) != yes_side(verdict)), abs(w - verdict), int(supports), abs(d))
+
+
+def key_factors(deltas: dict, verdict: int | None = None, what_if: dict | None = None,
+                accept_ratio: float = KEY_RATIO) -> list:
+    """The key input: the one that moves the VERDICT most when it is switched off (the owner's rule).
+
+    Inputs are ordered by, in turn:
+      1. switching it off takes the verdict across the line between yes and no;
+      2. how many verdict steps it moves;
+      3. it pushes toward the verdict's own side (this only ever separates inputs that move the verdict no
+         steps at all: then the key is the biggest reason FOR a verdict nothing overturns, not the biggest
+         thing pulling against it);
+      4. how many wins it moves.
+    A second input is accepted when it is close: the same answer on 1 and 3, it moves the verdict at all if the
+    first does, and it moves at least accept_ratio as many wins.
+
+    Before the independent review the key was simply the input that moved the most WINS. That named an input
+    pulling against the verdict in 46% of trades, and one whose removal left the verdict unchanged in 34%.
+
+    Without verdict and what_if (a bare table of deltas) the order is wins moved alone."""
+    if not deltas:
+        return []
+    if verdict is None or what_if is None:
+        ranked = sorted(deltas.items(), key=lambda kv: -abs(kv[1]))
+        if abs(ranked[0][1]) < 1e-9:
+            return [ranked[0][0]]
+        keys = [ranked[0][0]]
+        if len(ranked) > 1 and abs(ranked[1][1]) >= accept_ratio * abs(ranked[0][1]):
+            keys.append(ranked[1][0])
+        return keys
+    order = list(deltas)                                   # stable for exact ties
+    rank = {f: key_rank(f, deltas, verdict, what_if) for f in order}
+    ranked = sorted(order, key=lambda f: tuple(-x for x in rank[f]))
+    first = rank[ranked[0]]
+    keys = [ranked[0]]
+    if first[3] < 1e-9 or len(ranked) < 2:
+        return keys
+    second = rank[ranked[1]]
+    close = (second[0] == first[0] and (second[1] > 0) == (first[1] > 0)
+             and (first[1] > 0 or second[2] == first[2]) and second[3] >= accept_ratio * first[3])
+    if close:
+        keys.append(ranked[1])
     return keys
 
 
@@ -606,9 +653,9 @@ def pick_chips(deltas: dict, keys: list, pool: tuple, seed: int, n: int = 4) -> 
 
 
 def _finish(kind, team, date, net, scale, spread, deltas, factors, seed, club, consts, **kw) -> Grade:
-    keys = key_factors(deltas)
     what_if = {f: verdict_from(net - d, spread, consts, kind) for f, d in deltas.items()}
     verdict = verdict_from(net, spread, consts, kind)
+    keys = key_factors(deltas, verdict, what_if)
     hinges = [f for f, _ in sorted(deltas.items(), key=lambda kv: -abs(kv[1])) if what_if[f] != verdict]
     return Grade(kind=kind, team=team, date=date, net=float(net), scale=float(scale),
                  verdict=verdict, deltas=deltas, key=keys,

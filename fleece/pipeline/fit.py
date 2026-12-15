@@ -416,6 +416,39 @@ def save(update: dict) -> dict:
     return load()      # re-read so callers always see exactly what is on disk (string keys)
 
 
+VERDICT_SHAPE = {"trade": {"abs": 1.0, "rel": 0.50}, "fa": {"abs": 0.75, "rel": 0.30}}
+"""The SHAPE of the 'strong' bar (design choice, unchanged from the first build): an absolute bar in wins and a
+share of the decision's size, in this ratio. fit_verdict_bars() scales both by one fitted number."""
+
+
+def fit_verdict_bars(pool: list, consts: dict) -> dict:
+    """The verdict bars, refitted on the qualifying decisions of a built pool so that, among qualifying trades,
+    half the nets clear the 'strong' bar (Do it / Walk away) and half do not (Lean yes / Lean no): with the
+    sign split by the grade itself, the four answers come out about equally common. Likewise for signings.
+    The shape of the bar (VERDICT_SHAPE: absolute part to relative part) is kept; one scale is fitted, the
+    median of |net| / max(abs, rel x size). Rule 5 keeps its bar (no pick grades as a no).
+    Fitted on the grades only: nothing here looks at how a move turned out."""
+    old = dict(consts.get("verdict", {}))
+    out = {"rule5": old.get("rule5", {"abs": 0.35, "rel": 0.0})}
+    rep = {"shape": VERDICT_SHAPE, "before": old}
+    for kind, shape in VERDICT_SHAPE.items():
+        x = [d.grade for d in pool if d.ok and d.kind == kind and d.grade is not None]
+        net = np.array([g.net for g in x])
+        size = np.array([g.extra["spread"] if kind == "trade" else g.scale for g in x])
+        ratio = np.abs(net) / np.maximum(shape["abs"], shape["rel"] * size)
+        lam = float(np.median(ratio)) if len(ratio) else 1.0
+        out[kind] = {"abs": round(shape["abs"] * lam, 3), "rel": round(shape["rel"] * lam, 3)}
+
+        def mix(bars):
+            strong = np.maximum(bars["abs"], bars["rel"] * size)
+            v = np.where(net >= strong, 0, np.where(net >= 0, 1, np.where(net > -strong, 2, 3)))
+            return {int(k): int((v == k).sum()) for k in range(4)}
+        rep[kind] = {"decisions": int(len(x)), "scale": round(lam, 4),
+                     "mix_with_old_bars": mix(old.get(kind, shape)) if len(x) else {},
+                     "mix_with_new_bars": mix(out[kind]) if len(x) else {}}
+    return {"verdict": out, "_verdict_report": rep}
+
+
 def refit_odds_only() -> dict:
     """Refit just the playoff-odds constants ("odds" and "_odds_report") and leave every
     other key in constants.json as it is. About ten seconds, against several minutes for

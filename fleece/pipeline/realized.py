@@ -23,9 +23,38 @@ def _scaled(year: int, war: float) -> float:
     return war * projection.season_scale(year)
 
 
+_BBREF_TO_PID: dict = {}
+
+
+def career_pid(a) -> str | None:
+    """The Lahman id under which a man's later big-league career is filed. The transaction file gives no id
+    for some minor leaguers who did reach the majors (73 traded ones): for them the career is found through
+    the register (Identity.register_key -> register().bbref -> the Lahman id), never by the file's id alone."""
+    if a.pid:
+        return a.pid
+    ident = getattr(a, "identity", None)
+    if ident is None or not getattr(ident, "register_key", None):
+        return None
+    if not _BBREF_TO_PID:
+        from . import prospects, sources
+        people = sources.people()
+        by_bbref = {b: p for p, b in zip(people.pid, people.bbref_id) if isinstance(b, str) and b}
+        reg = prospects.register()
+        for k, b in zip(reg.key, reg.bbref):
+            if isinstance(b, str) and b in by_bbref:
+                _BBREF_TO_PID[k] = by_bbref[b]
+        _BBREF_TO_PID.setdefault("", None)
+    return _BBREF_TO_PID.get(ident.register_key)
+
+
 def asset_result(av: grade.AssetValue, date: pd.Timestamp, club, consts: dict) -> dict:
     """Realised surplus wins for one asset, plus the plain numbers shown in the reveal."""
     a = av.asset
+    if a.pid is None and av.kind == "minor":
+        pid = career_pid(a)
+        if pid:
+            import dataclasses
+            a = dataclasses.replace(a, pid=pid)
     if av.kind == "mlb" and av.state is not None and av.proj:
         n = len(av.proj)
         act = outcomes.after(a.pid, date, n, a.from_team, a.to_team)

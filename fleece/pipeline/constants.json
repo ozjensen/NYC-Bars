@@ -2647,6 +2647,70 @@
     "testable": false
    }
   },
+  "typical_fit": {
+   "hitter_added": {
+    "in_season": {
+     "average_projection_this_season": 0.465,
+     "cases": 1574,
+     "ratio_by_season": [
+      -0.1539,
+      -0.0844,
+      -0.0807
+     ],
+     "this_season_95pct": [
+      -0.1639,
+      -0.1431
+     ]
+    },
+    "winter": {
+     "average_projection_this_season": 1.112,
+     "cases": 3402,
+     "ratio_by_season": [
+      -0.069,
+      -0.074,
+      -0.0746
+     ],
+     "this_season_95pct": [
+      -0.0718,
+      -0.0667
+     ]
+    },
+    "winter_regulars_only": -0.0471
+   },
+   "hitter_removed": {
+    "in_season": {
+     "average_projection_this_season": 0.53,
+     "cases": 1220,
+     "ratio_by_season": [
+      0.1251,
+      0.1125,
+      0.122
+     ],
+     "this_season_95pct": [
+      0.1139,
+      0.1385
+     ]
+    },
+    "winter": {
+     "average_projection_this_season": 1.187,
+     "cases": 1467,
+     "ratio_by_season": [
+      0.0772,
+      0.0869,
+      0.091
+     ],
+     "this_season_95pct": [
+      0.0713,
+      0.0826
+     ]
+    }
+   },
+   "rule": "What a club's roster does to a hitter's value ON AVERAGE: for every hitter added to a new club (the acquisitions above: trades and signings, projecting for at least 0.3 wins that season) and every hitter traded away by a club he was on (projecting for at least 0.3 wins), the change through the depth chart minus the change the old way, divided by the man's own projection, season by season (this season, next, the one after), as a ratio of sums. Winter moves and moves made in season are kept apart. Unblended: the grade multiplies it by the same share (squeeze x fade, x in_season_share in season) that marginal() applies, so 'the typical club' and 'this club' are measured with one yardstick. Pitchers: none (their squeeze is 0).",
+   "seasons": [
+    1969,
+    2019
+   ]
+  },
   "weights_by_half": {
    "fitted on even seasons, tested on odd": {
     "bullpen": {
@@ -2736,6 +2800,34 @@
   "mean_war_year1_if_kept": 0.084,
   "mean_war_years2to6_if_kept": 0.912,
   "picks": 630,
+  "rating": {
+   "by_era": {
+    "pedigree": 114,
+    "stats": 360
+   },
+   "coef_ratio": -0.0403,
+   "coefs_with_ratio": {
+    "age": -0.1159,
+    "const": 1.6025,
+    "first_round": 1.0335,
+    "pitcher": -0.9109,
+    "rx": -0.0403
+   },
+   "coefs_without": {
+    "age": -0.0806,
+    "const": 1.4536,
+    "first_round": 0.9609,
+    "pitcher": -0.821
+   },
+   "corr_ratio_later": 0.057,
+   "kept": 342,
+   "picks_without_big_league_time": 474,
+   "rmse_out_of_sample_with": 3.1159,
+   "rmse_out_of_sample_without": 3.113,
+   "rule": "used only if t > 2.0; ratio bounded to its 5th-95th percentiles",
+   "t_ratio": -0.77,
+   "used": false
+  },
   "returned_share": 0.235,
   "share_of_all_picks_with_5plus_over_six": 0.076,
   "share_of_all_picks_with_zero_or_less_over_six": 0.54,
@@ -2759,6 +2851,33 @@
    }
   }
  },
+ "_talent_report": {
+  "H": {
+   "player_seasons": 12253,
+   "rate": 2.2159,
+   "rate_middle_half": [
+    1.158,
+    2.894
+   ]
+  },
+  "RP": {
+   "player_seasons": 9170,
+   "rate": 1.2057,
+   "rate_middle_half": [
+    0.988,
+    1.435
+   ]
+  },
+  "SP": {
+   "player_seasons": 6267,
+   "rate": 2.432,
+   "rate_middle_half": [
+    1.577,
+    2.948
+   ]
+  },
+  "rule": "average projected rate of regulars (>= 0.5 full seasons the season before), weighted by that playing time, seasons 1969-2020"
+ },
  "_tokens_report": {
   "minor": {
    "mean_war_next_six_seasons": 0.947,
@@ -2773,6 +2892,64 @@
    "share_five_plus": 0.065,
    "share_reached_majors": 0.621,
    "share_zero_or_less": 0.7
+  }
+ },
+ "_verdict_report": {
+  "before": {
+   "fa": {
+    "abs": 0.75,
+    "rel": 0.3
+   },
+   "rule5": {
+    "abs": 0.35,
+    "rel": 0.0
+   },
+   "trade": {
+    "abs": 1.0,
+    "rel": 0.5
+   }
+  },
+  "fa": {
+   "decisions": 701,
+   "mix_with_new_bars": {
+    "0": 141,
+    "1": 149,
+    "2": 202,
+    "3": 209
+   },
+   "mix_with_old_bars": {
+    "0": 133,
+    "1": 157,
+    "2": 220,
+    "3": 191
+   },
+   "scale": 0.9318
+  },
+  "shape": {
+   "fa": {
+    "abs": 0.75,
+    "rel": 0.3
+   },
+   "trade": {
+    "abs": 1.0,
+    "rel": 0.5
+   }
+  },
+  "trade": {
+   "decisions": 720,
+   "mix_with_new_bars": {
+    "0": 189,
+    "1": 184,
+    "2": 176,
+    "3": 171
+   },
+   "mix_with_old_bars": {
+    "0": 213,
+    "1": 160,
+    "2": 158,
+    "3": 189
+   },
+   "scale": 1.1078
   }
  },
  "control": {
@@ -4773,6 +4950,32 @@
    "bullpen": 0.0,
    "lineup": 0.7,
    "rotation": 0.0
+  },
+  "typical_fit": {
+   "hitter_added": {
+    "in_season": [
+     -0.1539,
+     -0.0844,
+     -0.0807
+    ],
+    "winter": [
+     -0.069,
+     -0.074,
+     -0.0746
+    ]
+   },
+   "hitter_removed": {
+    "in_season": [
+     0.1251,
+     0.1125,
+     0.122
+    ],
+    "winter": [
+     0.0772,
+     0.0869,
+     0.091
+    ]
+   }
   }
  },
  "rule5": {
@@ -4785,6 +4988,14 @@
    "pitcher": -0.5009
   },
   "later_floor": 0.1,
+  "rating": {
+   "bounds": [
+    0.232,
+    15.744
+   ],
+   "coef": 0.0,
+   "used": false
+  },
   "roster_spot_wins": 0.106,
   "stick": {
    "const": 0.7678,
@@ -4798,6 +5009,11 @@
    "mlb_time": -0.1562
   }
  },
+ "talent": {
+  "H": 2.2159,
+  "RP": 1.2057,
+  "SP": 2.432
+ },
  "tokens": {
   "minor": {
    "arrives_in": 3,
@@ -4810,16 +5026,16 @@
  },
  "verdict": {
   "fa": {
-   "abs": 0.75,
-   "rel": 0.3
+   "abs": 0.699,
+   "rel": 0.28
   },
   "rule5": {
    "abs": 0.35,
    "rel": 0.0
   },
   "trade": {
-   "abs": 1.0,
-   "rel": 0.5
+   "abs": 1.108,
+   "rel": 0.554
   }
  }
 }

@@ -18,6 +18,23 @@ Two independent checks.
    IDENTICAL to the real build. If any part of the grade looked at the future, it would
    read nonsense and the answer would change.
 
+   Grade v2 adds three decision-side layers, and the wrecked world reaches all of them:
+       * the depth charts (pipeline/roster.py): the daily game logs its starting lineups are read from
+         are cut at that morning, games by position for the season in progress are scrambled (except a
+         mover's row with the club he is leaving, which players.py reads), later seasons are deleted, and
+         nobody has died after the date;
+       * the minor-league records (pipeline/prospects.py): the time machine of tests/test_prospects.py
+         (wrecked_tables) destroys every later season, every season total of the season in progress, every
+         dated game on or after the day (and PLANTS games that never happened), later draft lists, later
+         club lists, and the register's later facts;
+       * the rating (pipeline/prospect_value.py) reads only those records and the fitted constants.
+   The transaction file, season rows of minor leaguers and draft lists are history and stay as dated; the
+   Identity of each minor leaguer is settled when the pool is built and handed in (it may use later
+   seasons; nothing in a grade or card reads it but prospects.record()).
+   A control proves the machine bites on the new layers: the same decisions regraded in a world wrecked
+   thirty days BEFORE them must NOT come out identical, and the differences must reach the depth chart and
+   the minor-league records.
+
    What is deliberately left intact, because it was public knowledge on the day (these
    are the documented exceptions, also listed in CLAUDE.md):
        * the season calendar and postseason format (schedule, number of playoff places);
@@ -46,7 +63,7 @@ FULL = os.environ.get("FLEECED_LEAK_FULL") == "1"
 
 FUTURE_SIDE = {"outcomes", "realized", "reveal"}           # modules that are allowed to know what happened
 DECISION_SIDE = ["grade", "cards", "context", "control", "projection", "players", "market", "service",
-                 "standings", "seasons", "moves", "explain"]
+                 "standings", "seasons", "moves", "explain", "roster", "prospects", "prospect_value"]
 
 
 # ------------------------------------------------------------------ 1. the wall
@@ -110,14 +127,21 @@ class World:
     """Swap the raw-data loaders for wrecked copies, and put everything back afterwards."""
 
     def __init__(self):
-        from pipeline import metric, seasons, sources, standings
+        import tempfile
+        from pipeline import metric, prospects, roster, seasons, sources, standings
         self.sources, self.metric, self.seasons, self.standings = sources, metric, seasons, standings
+        self.roster, self.prospects = roster, prospects
         _clear_caches()
         self.real = {
             "games": sources.games(), "teams": sources.teams(), "people": sources.people(),
             "awards": sources.awards(), "allstars": sources.allstars(), "salaries": sources.salaries(),
             "transactions": sources.transactions(), "stints": metric.player_stints(),
+            "appearances": sources.appearances(),
         }
+        self.deaths = dict(roster._deaths())
+        self.gamelog = roster._gamelog_path
+        self.links = prospects.draft_links()
+        self.tmp = tempfile.TemporaryDirectory(prefix="fleeced_noleak_")
         # rules known before the season starts: the calendar and the postseason format
         self.rules = {"season_bounds": seasons.season_bounds()}
         for fn in ("formats", "schedule_lengths", "season_formats"):
@@ -130,12 +154,21 @@ class World:
             self.saved[(mod, name)] = getattr(mod, name)
         setattr(mod, name, lambda value=value: value)
 
-    def wreck(self, cutoff: pd.Timestamp, season: int, in_season: bool, keep_stints: set):
+    def wreck(self, cutoff: pd.Timestamp, season: int, in_season: bool, keep_stints: set, movers_from: dict | None = None):
         """Destroy everything dated on or after `cutoff`. `season` is the season the decisions are
         about. `keep_stints` = {(pid, stint number)}: this-season stints a traded player finished
-        BEFORE the move (with the club he is leaving, and any club before that)."""
+        BEFORE the move (with the club he is leaving, and any club before that). movers_from = {pid: the
+        club he is leaving} for the big leaguers in the moves (their row of games by position with that club
+        is what players.py reads; every other row of the season in progress is scrambled)."""
+        import sys as _sys
+        from pathlib import Path as _Path
+        _sys.path.insert(0, str(ROOT / "tests"))
+        from test_prospects import wrecked_tables          # the prospect layer's own time machine
         rng = np.random.default_rng(int(cutoff.strftime("%Y%m%d")))
         r = self.real
+        movers_from = movers_from or {}
+        # the minor-league tables: built from the REAL tables before anything is patched
+        p_tables = wrecked_tables(cutoff, {}, self.links)
 
         st = r["stints"]
         st = st[st.year <= season].copy()                        # later seasons: gone
@@ -204,7 +237,46 @@ class World:
         # already signed on the day is read (documented exception)
         self._patch(self.sources, "transactions", tr[(tr.date <= cut) | tr.type.isin(["Fg", "R"])].copy())
 
+        # games by position: later seasons gone, the season in progress scrambled for everybody but a mover's
+        # row with the club he is leaving (what players.py reads for him in season)
+        ap = r["appearances"]
+        ap = ap[ap.year <= season].copy()
+        this = (ap.year == season).values
+        keep = np.array([in_season and movers_from.get(a) == t for a, t in zip(ap.pid, ap.team)])
+        scr = this & ~keep
+        m2 = int(scr.sum())
+        for col in ["G_c", "G_1b", "G_2b", "G_3b", "G_ss", "G_lf", "G_cf", "G_rf", "G_dh"]:
+            ap.loc[scr, col] = rng.integers(0, 160, m2)
+        ap.loc[scr, "G_p"] = rng.choice([0, 70], m2)
+        ap.loc[scr, "G_all"] = 161
+        ap.loc[scr, "GS"] = rng.choice([0, 35], m2)
+        self._patch(self.sources, "appearances", ap)
+
+        # the daily game logs the depth charts read starting lineups from: cut at the cutoff; later years: none
+        y = cutoff.year
+        cut_s = cutoff.strftime("%Y%m%d")
+        real_path = self.gamelog
+        cut_file = _Path(self.tmp.name) / f"gl{y}_{cut_s}.txt"
+        src = real_path(y)
+        if src.exists() and not cut_file.exists():
+            with open(src, encoding="latin-1") as fh, open(cut_file, "w", encoding="latin-1") as out:
+                for line in fh:
+                    if line[:10].strip('",') < cut_s:
+                        out.write(line)
+        missing = _Path(self.tmp.name) / "no_such_file.txt"
+
+        def path(year, y=y, cut_file=cut_file):
+            return real_path(year) if year < y else (cut_file if year == y else missing)
+        if (self.roster, "_gamelog_path") not in self.saved:
+            self.saved[(self.roster, "_gamelog_path")] = self.roster._gamelog_path
+        self.roster._gamelog_path = path
+
+        # the minor-league tables
+        for name, value in p_tables.items():
+            self._patch(self.prospects, name, value)
+
         _clear_caches()
+        self._patch(self.roster, "_deaths", {k: v for k, v in self.deaths.items() if v < int(cut_s)})
         # rules known beforehand are restored AFTER the caches are cleared
         self._patch(self.seasons, "season_bounds", self.rules["season_bounds"])
         for fn, value in self.rules.items():
@@ -219,9 +291,19 @@ class World:
 
 
 def _snapshot(g) -> dict:
+    need = g.need or {}
+    prospects_ = []
+    for v in g.gets + g.gives:
+        if getattr(v, "rating", None) is not None:
+            prospects_.append([float(v.rating.war6), float(v.rating.p_reach)] + [float(x) for x in v.rating.by_year])
     return {"verdict": int(g.verdict), "key": list(g.key), "chips": list(g.chips), "net": float(g.net),
             "scale": float(g.scale), "deltas": {k: float(v) for k, v in g.deltas.items()},
-            "odds": float(g.club.odds_now), "mult": [float(x) for x in g.club.mult]}
+            "odds": float(g.club.odds_now), "mult": [float(x) for x in g.club.mult],
+            "what_if": dict(getattr(g, "what_if", {}) or {}), "fit": float(getattr(g, "fit", 0.0)),
+            "typical": float(getattr(g, "fit_typical", 0.0)),
+            "chart": json.dumps({k: need.get(k) for k in ("fit", "typical", "added", "removed", "before", "after")},
+                                sort_keys=True, default=str),
+            "prospects": prospects_}
 
 
 def _same(a: dict, b: dict) -> str | None:
@@ -235,6 +317,16 @@ def _same(a: dict, b: dict) -> str | None:
             return f"factor {k}: {a['deltas'][k]!r} became {b['deltas'][k]!r}"
     if not np.allclose(a["mult"], b["mult"], atol=1e-9):
         return "win multipliers changed"
+    if a["what_if"] != b["what_if"]:
+        return f"what-if verdicts {a['what_if']} became {b['what_if']}"
+    for k in ("fit", "typical"):
+        if abs(a[k] - b[k]) > 1e-9:
+            return f"{k} {a[k]!r} became {b[k]!r}"
+    if a["chart"] != b["chart"]:
+        return "the depth-chart story changed"
+    if len(a["prospects"]) != len(b["prospects"]) or not all(
+            np.allclose(x, y, atol=1e-12) for x, y in zip(a["prospects"], b["prospects"])):
+        return "a minor leaguer's rating changed"
     return None
 
 
@@ -290,16 +382,17 @@ def _run_group(world, decisions, cutoff, season, in_season, consts):
     for d in decisions:
         g = _regrade(d, consts)
         before.append((_snapshot(g), _as_question(d, g, consts)))
-    keep = set()
+    keep, movers = set(), {}
     if in_season:
         from pipeline import players
         book = players.book()
         for d in decisions:
             for a in d.source.assets:
-                if a.pid:
+                if a.pid and a.kind == "mlb":
                     done, _clean = book.split_at_move(a.pid, d.date, a.from_team, a.to_team)
                     keep.update((a.pid, int(s.stint)) for s in done)
-    world.wreck(cutoff, season, in_season, keep)
+                    movers[a.pid] = a.from_team
+    world.wreck(cutoff, season, in_season, keep, movers)
     failures = []
     try:
         for d, (snap, card) in zip(decisions, before):
@@ -375,3 +468,50 @@ def test_the_time_machine_can_see_a_leak(pool_by_group):
         projection.project = real_project
         world.restore()
     assert len(failures) >= len(decisions) * 0.8, "a planted leak went unnoticed: the time machine is not working"
+
+
+def test_the_time_machine_bites_on_the_new_layers(pool_by_group):
+    """The control. The same in-season decisions, regraded in a world wrecked THIRTY DAYS BEFORE them (so data
+    they really used is destroyed), must not come out identical, and the differences must reach the two new
+    layers: the club's depth chart (its lineups come from the cut game logs) and the minor leaguers' records
+    (their games to date come from the wrecked minor-league tables). If this passed vacuously, the two tests
+    above would prove nothing about those layers."""
+    from pipeline import fit
+    _, ins = pool_by_group
+    consts = fit.load()
+    days = [d for d in sorted(ins) if d.year >= 2005 and any(
+        any(v.kind == "minor" and v.basis == "rating" for v in x.grade.gets + x.grade.gives) for x in ins[d])]
+    days = days[:: max(1, len(days) // 3)][:3]
+    assert days
+    world = World()
+    decisions = [x for d in days for x in ins[d]]
+    changed, chart_changed, rating_changed, rated = 0, 0, 0, 0
+    for day in days:
+        group = ins[day]
+        before = [_snapshot(_regrade(d, consts)) for d in group]
+        keep, movers = set(), {}
+        from pipeline import players
+        book = players.book()
+        for d in group:
+            for a in d.source.assets:
+                if a.pid and a.kind == "mlb":
+                    done, _clean = book.split_at_move(a.pid, d.date, a.from_team, a.to_team)
+                    keep.update((a.pid, int(s.stint)) for s in done)
+                    movers[a.pid] = a.from_team
+        world.wreck(day - pd.Timedelta(days=30), day.year, True, keep, movers)
+        try:
+            for d, a in zip(group, before):
+                b = _snapshot(_regrade(d, consts))
+                changed += _same(a, b) is not None
+                chart_changed += a["chart"] != b["chart"]
+                if a["prospects"]:
+                    rated += 1
+                    rating_changed += not (len(a["prospects"]) == len(b["prospects"]) and all(
+                        np.allclose(x, y, atol=1e-12) for x, y in zip(a["prospects"], b["prospects"])))
+        finally:
+            world.restore()
+    print(f"\n  control: {changed} of {len(decisions)} grades changed; depth chart changed in {chart_changed}; "
+          f"a minor leaguer's rating changed in {rating_changed} of {rated}")
+    assert changed >= 0.8 * len(decisions)
+    assert chart_changed >= 0.5 * len(decisions)
+    assert rated and rating_changed >= 1

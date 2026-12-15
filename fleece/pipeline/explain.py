@@ -133,8 +133,17 @@ def factor_sentence(g: grade.Grade, f: str) -> str:
     d = g.deltas.get(f, 0.0)
     toward = "toward yes" if d > 0 else "toward no"
     size = f"{abs(d):.1f} win{'s' if abs(round(d, 1)) != 1.0 else ''}"
-    if f == "record":
-        return f"Your record: {odds_phrase(g.club)}. That moved the answer {size} {toward}."
+    if f == "race":
+        return f"Your place in the race: {odds_phrase(g.club)}. That moved the answer {size} {toward}."
+    if f == "talent":
+        return (f"The talent changing hands: with every player in the deal made an ordinary one of his kind, the "
+                f"answer would move {size} {'toward no' if d > 0 else 'toward yes'}.")
+    if f == "need":
+        return (f"Your roster: measured against a typical club's needs, where these players would fit on your depth "
+                f"chart moved the answer {size} {toward}.")
+    if f == "money":
+        return (f"The money: if nobody in the deal cost anything, the answer would move {size} "
+                f"{'toward no' if d > 0 else 'toward yes'}.")
     if f == "age":
         if g.kind == "trade":
             a_in, a_out = _avg_age(g.gets), _avg_age(g.gives)
@@ -167,8 +176,7 @@ def factor_sentence(g: grade.Grade, f: str) -> str:
         if g.kind == "fa":
             return (f"The price: paid like a {g.extra['paid_wins']:.1f}-win player. In a vacuum (one year, no aging, "
                     f"an average club, his record at face value) that salary against that player comes to {d:+.1f} wins.")
-        return (f"The price: in a vacuum (same aging, same years of control, an average club, every record at face "
-                f"value) the exchange comes to {d:+.1f} wins for you.")
+        return ""
     return ""
 
 
@@ -185,8 +193,9 @@ def reasons(g: grade.Grade, n: int = 3) -> list:
     return out
 
 
-FACTOR_SHORT = {"record": "the club's record", "age": "age", "control": "years of control", "length": "contract length",
-                "price": "the price", "risk": "risk", "roster": "the roster spot"}
+FACTOR_SHORT = {"race": "the club's place in the race", "age": "age", "control": "years of control",
+                "length": "contract length", "price": "the price", "risk": "risk", "roster": "the roster spot",
+                "talent": "the talent changing hands", "need": "the club's needs", "money": "the money"}
 
 
 def _count(n: int, word: str) -> str:

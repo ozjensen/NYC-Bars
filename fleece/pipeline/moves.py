@@ -24,6 +24,11 @@ class Asset:
     from_team: str
     to_team: str
     named_on: str = ""   # for ptbnl: the date he was actually named (yyyymmdd)
+    # minor leaguers only, attached by pool.attach_identities() when the pool is built (identity work may look
+    # at later seasons; the grade reads only `identity`, to call prospects.record() with the real date)
+    identity: object = None          # prospects.Identity
+    returned_later: bool = False     # traded back to the club he left before that season was over
+    reversed: bool = False           # prospects.looks_reversed(): the file probably has the direction wrong
 
 
 @dataclass

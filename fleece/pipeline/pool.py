@@ -1,35 +1,68 @@
 """Grade every move in the data and decide which ones are fit to be game questions.
 
-Run:  python -m pipeline.pool      -> data/derived/pool.pkl  (+ prints the counts)
+Run:  python -m pipeline.pool      -> data/derived/pool.pkl  (+ prints the counts, and refits the verdict bars)
 
-A record per decision: the process grade (grade.py), the actual result
-(realized.py), and `ok` / `why_not` saying whether it qualifies for the daily game.
+A record per decision: the process grade (grade.py), the actual result (realized.py), and `ok` /
+`why_not` saying whether it qualifies for the daily game.
+
+Minor leaguers (grade v2). Each one in a trade or a Rule 5 pick is IDENTIFIED once, here, with
+prospects.universe() (identity work may look at later seasons on purpose: it is how a bare name in the
+transaction file is tied to a man). The Identity is stored on the move (Asset.identity, pick["identity"]);
+the grade and everything after it call prospects.record(identity, ...) with the real decision date, so
+nothing from identity or name reaches the rating or a card. The same pass stores two more identity-like
+flags that read later rows of the transaction file: returned_later() and looks_reversed(). Cached in
+data/derived/prospect_identity.pkl (the universe takes about half a minute).
+
+Which trades are questions (grade v2):
+  * it still has an established big leaguer in it (FRINGE), and the old size, contract, season and age rules;
+  * at most ONE player to be named;
+  * no minor leaguer before the minor-league record begins (prospects.STATS_ERA_START, 1 November 1990):
+    back then a full record exists for nearly every minor leaguer who later reached the majors and for about
+    a quarter of those who never did, so a card would give the outcome away;
+  * from then on, every minor leaguer in it is identified with confirmation, his record is complete enough
+    to show (record_gap(), one function, decision-day fields only), the file does not have his direction
+    wrong, he was not traded back within the season, he had no earlier big-league time, and both clubs are
+    major-league organisations;
+  * no in-season decision of a season cut short by a stoppage that had not happened yet (found from the game
+    logs: stoppages()).
+The old rules "mostly minor leaguers" and "too many minor leaguers" are gone: with real records the veteran-
+for-prospects deal is a fair question.
 """
 from __future__ import annotations
 
 import hashlib
 import pickle
+from collections import Counter
 from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
 
-from . import fit, grade, market, moves, players, realized, seasons, sources
+from . import fit, grade, market, moves, players, prospects, realized, seasons, sources
 
 OUT = sources.DERIVED / "pool.pkl"
+V1 = sources.DERIVED / "pool_v1.pkl"
+IDENT = sources.DERIVED / "prospect_identity.pkl"
+IDENT_VERSION = 1
 
 TRADE_BLOCKERS = {"multi_team", "void", "cash", "other_consid", "ptbnl_open", "bad_date", "one_sided",
                   "no_players_one_way", "unmapped"}
 MIN_TRADE_SCALE = 1.5          # wins of total value changing hands: below this nobody would care
-MIN_MLB_SHARE = 0.60           # "most of the value sits with players who have a big-league track record"
-MAX_TOKENS = 3
 MAX_ASSETS = 7
+MAX_PTBNL = 1
 # note: "did not play in year one" is deliberately NOT a blocker: that would be choosing questions by how
 # they turned out
 FA_BLOCKERS = {"no_salary", "never_played", "bad_date", "in_season", "lower_bound", "long_unverified",
                "split_at_pay_reset", "near_minimum", "midseason_grant", "late_grant", "club_control_risk"}
 MIN_FA_PAID_WINS = 0.75        # paid like at least a three-quarter-win player
 MIN_TRACK = 0.30               # at least this much big-league playing time (full seasons) in the last three
+
+PEDIGREE_ERA = "minor leaguer before the minor-league record begins"
+STOPPED = "season cut short by a stoppage that had not happened yet"
+MINOR_REASONS = (PEDIGREE_ERA, "minor leaguer not identified", "minor leaguer identified without confirmation",
+                 "minor leaguer listed on the wrong side of the trade", "minor leaguer traded back within the season",
+                 "minor leaguer had earlier big-league time", "minor leaguer's club is not a major-league organisation")
+RECORD_PREFIX = "minor leaguer's record: "
 
 
 @dataclass
@@ -87,13 +120,171 @@ def _track(st) -> float:
         projection.playing_time(st.current, st.kind) if st.current is not None else 0.0)
 
 
-def trade_issues(tr, g) -> list:
+# ------------------------------------------------------------------ who the minor leaguers were (identity work)
+def identities(refresh: bool = False) -> dict:
+    """(kind, tid, name, from_team, to_team) -> {"identity", "returned_later", "reversed"} for every minor
+    leaguer in a trade ("trade") and every Rule 5 pick ("rule 5"). Built from prospects.universe() and cached."""
+    if IDENT.exists() and not refresh:
+        with open(IDENT, "rb") as fh:
+            got = pickle.load(fh)
+        if got.get("version") == IDENT_VERSION:
+            return got["rows"]
+    u = prospects.universe()
+    rows = {}
+    for r in u.itertuples(index=False):
+        kind, tid = r.why.rsplit(" ", 1)
+        ident = prospects.Identity(r.name, None if pd.isna(r.mlbam) else int(r.mlbam), r.how, bool(r.confirmed),
+                                   None if pd.isna(r.register_key) else r.register_key, r.note,
+                                   int(r.n_candidates), bool(r.direction_suspect))
+        pid = r.pid if isinstance(r.pid, str) and r.pid else None
+        back = bool(prospects.returned_later(r.name, pid, pd.Timestamp(r.date), r.from_team)) if kind == "trade" else False
+        rows[(kind, int(tid), r.name, r.from_team, r.to_team or "")] = {
+            "identity": ident, "returned_later": back, "reversed": bool(r.reversed)}
+    sources.DERIVED.mkdir(parents=True, exist_ok=True)
+    with open(IDENT, "wb") as fh:
+        pickle.dump({"version": IDENT_VERSION, "rows": rows}, fh)
+    return rows
+
+
+def attach_identities(tr, rows: dict | None = None) -> None:
+    """Store each minor leaguer's Identity (and the two identity-like flags) on the trade's assets."""
+    rows = identities() if rows is None else rows
+    for a in tr.assets:
+        if a.kind != "minor":
+            continue
+        got = rows.get(("trade", tr.tid, a.name, a.from_team, a.to_team or ""))
+        if got is not None:
+            a.identity, a.returned_later, a.reversed = got["identity"], got["returned_later"], got["reversed"]
+
+
+def attach_pick_identity(pick: dict, rows: dict | None = None) -> dict:
+    rows = identities() if rows is None else rows
+    book = players.book()
+    name = book.name(pick["pid"])
+    got = rows.get(("rule 5", int(pick["tid"]), name, pick["from_team"], pick["team"] or ""))
+    return dict(pick, identity=got["identity"] if got else None, name=name)
+
+
+def record_gap(st) -> str:
+    """'' when a minor leaguer's record is complete enough to show on a card; otherwise why not.
+    THE one definition, from decision-day fields of the record only:
+      complete   "season lines" (before 2005 an in-season record holds completed seasons only: complete,
+                 the card says this season's games are not on dated record) or "has not played yet";
+      not        any other record kind (first season under way, no line on record, pedigree era, no MLB id,
+                 not identified); a this-season line marked todate_partial (it leaves out games before the
+                 day for another club); no age; a hitter with no position where positions are on record."""
+    if st is None:
+        return "not identified"
+    kind = st.record_kind
+    if kind not in ("season lines", prospects.RECORD_KINDS[1]):
+        return kind
+    if st.todate_partial:
+        return "this season's line leaves out games for another club"
+    if st.age is None or st.age < 14:
+        return "no age on record"
+    if kind == "season lines" and st.role is None:
+        return "no role on record"
+    if kind == "season lines" and st.role == "hitter" and prospects.position_on_record(st.date) and st.position is None:
+        return "no position on record"
+    return ""
+
+
+def _had_mlb_time(ident, date: pd.Timestamp) -> bool:
+    """A 'minor leaguer' the register shows in the majors before this season (the transaction file named a
+    veteran instead of giving his id). Identity work: the register's big-league seasons are a later fact."""
+    if ident is None or not ident.register_key:
+        return False
+    reg = _register_first()
+    first = reg.get(ident.register_key)
+    return first is not None and first < seasons.locate(date).season
+
+
+_REG_FIRST: dict = {}
+
+
+def _register_first() -> dict:
+    if not _REG_FIRST:
+        r = prospects.register()
+        _REG_FIRST.update({k: int(v) for k, v in zip(r.key, r.mlb_first) if not pd.isna(v)})
+    return _REG_FIRST
+
+
+def minor_issues(tr, av) -> list:
+    """Every reason one minor leaguer keeps a trade out of the pool (empty = he can be shown)."""
+    a = av.asset
+    if tr.date < prospects.STATS_ERA_START:
+        return [PEDIGREE_ERA]
+    ident = a.identity
+    if ident is None or not ident.resolved:
+        return ["minor leaguer not identified"]
+    why = []
+    if not ident.confirmed:
+        why.append("minor leaguer identified without confirmation")
+    if ident.direction_suspect:
+        why.append("minor leaguer listed on the wrong side of the trade")
+    if a.returned_later:
+        why.append("minor leaguer traded back within the season")
+    if _had_mlb_time(ident, tr.date):
+        why.append("minor leaguer had earlier big-league time")
+    if prospects.org_id(a.from_team) is None or prospects.org_id(a.to_team) is None:
+        why.append("minor leaguer's club is not a major-league organisation")
+    gap = record_gap(av.prospect)
+    if gap:
+        why.append(RECORD_PREFIX + gap)
+    return why
+
+
+# ------------------------------------------------------------------ seasons cut short by a stoppage
+STOP_SHORT = 0.97        # a season whose clubs played fewer than this share of 162 games
+STOP_GAP_DAYS = 14       # a break in play longer than this inside a season (the All-Star break is 3-4 days)
+STOP_EARLY_DAYS = 14     # a season that ended more than this many days before the usual last day
+
+
+def stoppages() -> dict:
+    """season -> what the game logs show about a season that was cut short, and the dates in-season decisions
+    are kept out between (inclusive start, exclusive end). Seasons that BEGAN late with the shorter schedule
+    already known (no break in play after Opening Day, a normal last day) are listed with keep_out None."""
+    g = sources.games()
+    b = seasons.season_bounds()
+    rows = {}
+    usual_start = np.median([b[y][0].dayofyear for y in b])
+    usual_end = np.median([b[y][1].dayofyear for y in b])
+    for year, grp in g.groupby("year"):
+        y = int(year)
+        start, end, per_club = b[y]
+        if per_club >= STOP_SHORT * 162:
+            continue
+        days = np.sort(grp.date.unique())
+        gaps = np.diff(days).astype("timedelta64[D]").astype(int)
+        i = int(np.argmax(gaps)) if len(gaps) else 0
+        gap = (pd.Timestamp(days[i]), pd.Timestamp(days[i + 1]), int(gaps[i])) if len(gaps) and gaps[i] > STOP_GAP_DAYS else None
+        early = end.dayofyear < usual_end - STOP_EARLY_DAYS
+        late_start = start.dayofyear > usual_start + 7
+        usual_last = pd.Timestamp(year=y, month=1, day=1) + pd.Timedelta(days=int(usual_end) - 1)
+        if gap is not None:
+            how, keep_out = "stopped and resumed", (start, gap[1])
+        elif early:
+            how, keep_out = "stopped and never resumed", (start, usual_last + pd.Timedelta(days=1))
+        else:
+            how, keep_out = ("began late, shorter schedule known from Opening Day" if late_start else "short"), None
+        rows[y] = {"games_per_club": int(per_club), "first_game": start, "last_game": end, "longest_break": gap,
+                   "usual_last_day": usual_last, "how": how, "keep_out": keep_out}
+    return rows
+
+
+def stopped_on(date: pd.Timestamp, stops: dict | None = None) -> bool:
+    stops = stoppages() if stops is None else stops
+    s = stops.get(date.year)
+    return bool(s and s["keep_out"] and s["keep_out"][0] <= date < s["keep_out"][1])
+
+
+# ------------------------------------------------------------------ trades
+def trade_issues(tr, g, stops: dict | None = None) -> list:
     """Every reason this trade, from this chair, is NOT fit to be a game question (empty = fit)."""
     why = sorted(tr.flags & TRADE_BLOCKERS)
     vals = g.gets + g.gives
-    tokens = [v for v in vals if v.kind != "mlb"]
     mlb = [v for v in vals if v.kind == "mlb"]
-    mlb_share = sum(abs(v.value) for v in mlb) / g.scale if g.scale > 0 else 0.0
+    minors = [v for v in vals if v.kind == "minor"]
     pids = [v.asset.pid for v in vals if v.asset.pid]
     if len(pids) != len(set(pids)):
         why.append("same player on both sides")       # sent over, then sent back as the player to be named
@@ -101,16 +292,14 @@ def trade_issues(tr, g) -> list:
         why.append("one club gave nothing")
     if g.scale < MIN_TRADE_SCALE:
         why.append("too small")
-    if mlb_share < MIN_MLB_SHARE:
-        why.append("mostly minor leaguers")
-    if len(tokens) > MAX_TOKENS:
-        why.append("too many minor leaguers")
     if len(vals) > MAX_ASSETS:
         why.append("too many players")
     if any(v.state.age < 17 or v.state.age > 48 for v in mlb):
         why.append("age unknown")
     if g.club.odd_season:
         why.append("odd season (standings not comparable)")
+    if stopped_on(tr.date, stops):
+        why.append(STOPPED)
     if any(v.state.in_season and not v.state.todate_ok for v in mlb):
         why.append("this-season stats cannot be split at the trade date")
     if any(v.ctrl.basis == "contract" and v.ctrl.seasons_after >= 2 for v in mlb):
@@ -122,34 +311,47 @@ def trade_issues(tr, g) -> list:
         # a contract's end is only known when the record shows a normal grant of free agency. A release or
         # the end of his career is how things TURNED OUT, not what the contract said on the day
         why.append("veteran contract end not on record")
-    if sum(1 for v in tokens if v.kind == "ptbnl") > 1:
+    if sum(1 for v in vals if v.kind == "ptbnl") > MAX_PTBNL:
         why.append("several players to be named")
+    for v in minors:
+        for w in minor_issues(tr, v):
+            if w not in why:
+                why.append(w)
     sub = substance(g)
     if sub["recent"] < MIN_RECENT_WAR and sub["proj"] < MIN_HEADLINE_PROJ:
         why.append(FRINGE)
     return why
 
 
-def build_trades(consts: dict, both_sides: bool = False) -> list:
+def build_trades(consts: dict, both_sides: bool = False, verbose: bool = False) -> list:
     out = []
-    for tr in moves.trades():
+    rows = identities()
+    stops = stoppages()
+    trades = moves.trades()
+    for i, tr in enumerate(trades):
+        if verbose and i % 500 == 0:
+            print(f"  trades {i}/{len(trades)}", flush=True)
         if len(tr.teams) != 2:
             continue
+        attach_identities(tr, rows)
         sides = tr.teams if both_sides else (tr.teams[side_for(tr.tid)],)
         for side in sides:
             try:
-                g = grade.grade_trade(tr, side, consts)
+                g = grade.grade_trade(tr, side, consts, need=False)
             except Exception as exc:            # missing ages etc.
                 out.append(Decision(f"T{tr.tid}-{side}", "trade", tr.date, side, None, None, False,
                                     [f"ungradable: {type(exc).__name__}"], tr))
                 continue
-            why = trade_issues(tr, g)
+            why = trade_issues(tr, g, stops)
+            if not why:
+                g = grade.grade_trade(tr, side, consts, need=True)       # a question: draw the depth chart
             res = realized.trade_result(g, consts)
             out.append(Decision(f"T{tr.tid}-{side}", "trade", tr.date, side, g, res, not why, why, tr,
                                 interest=interest_of(g)))
     return out
 
 
+# ------------------------------------------------------------------ signings and Rule 5
 def build_fa(consts: dict) -> list:
     book = players.book()
     deals = market.fa_deals()
@@ -168,7 +370,7 @@ def build_fa(consts: dict) -> list:
             out.append(Decision(f"F{deal['tid']}", "fa", deal["date"], deal["team"], None, None, False,
                                 why + ["no big-league record"], deal))
             continue
-        g = grade.grade_fa(deal, consts)
+        g = grade.grade_fa(deal, consts, need=False)
         if deal["end_how"] != "free agency":
             # the length is only solid when the deal ran out in a normal grant of free agency; "he never
             # played again" is an outcome, and reading the length from it would both leak and mislead
@@ -181,6 +383,8 @@ def build_fa(consts: dict) -> list:
             why.append("no club payroll")
         if st.age < 17 or st.age > 48:
             why.append("age unknown")
+        if not why:
+            g = grade.grade_fa(deal, consts, need=True)
         res = realized.fa_result(g, consts)
         out.append(Decision(f"F{deal['tid']}", "fa", deal["date"], deal["team"], g, res, not why, why, deal,
                             interest=interest_of(g)))
@@ -190,9 +394,10 @@ def build_fa(consts: dict) -> list:
 def build_rule5(consts: dict) -> list:
     picks = market.rule5_picks()
     picks = picks[(picks.date.dt.year >= sources.FIRST_YEAR) & (picks.date.dt.year <= sources.LAST_YEAR)]
+    rows = identities()
     out = []
     for r in picks.itertuples(index=False):
-        pick = r._asdict()
+        pick = attach_pick_identity(r._asdict(), rows)
         why = sorted(pick["tags"])
         try:
             g = grade.grade_rule5(pick, consts)
@@ -209,13 +414,38 @@ def build_rule5(consts: dict) -> list:
     return out
 
 
-def build(consts: dict | None = None) -> list:
+def unique_ids(pool: list) -> list:
+    """Decision.id must be unique. Five free-agent transaction ids occur twice in the file for different deals:
+    the first keeps its id, the second (in pool order, which is the file's date order) gets '-2', and so on."""
+    seen = Counter()
+    for d in pool:
+        seen[d.id] += 1
+        if seen[d.id] > 1:
+            d.id = f"{d.id}-{seen[d.id]}"
+    ids = [d.id for d in pool]
+    assert len(ids) == len(set(ids)), "decision ids are not unique"
+    return pool
+
+
+def build(consts: dict | None = None, verbose: bool = False) -> list:
     consts = consts or fit.load()
-    return build_trades(consts) + build_fa(consts) + build_rule5(consts)
+    return unique_ids(build_trades(consts, verbose=verbose) + build_fa(consts) + build_rule5(consts))
 
 
-def load() -> list:
-    with open(OUT, "rb") as fh:
+def restamp(pool: list, consts: dict) -> None:
+    """Recompute every verdict and what-if verdict from the stored nets with the bars in `consts` (after the
+    bars are refitted). Nothing else in a grade depends on the bars."""
+    for d in pool:
+        g = d.grade
+        if g is None:
+            continue
+        size = g.extra["spread"] if g.kind == "trade" else g.scale
+        g.verdict = grade.verdict_from(g.net, size, consts, g.kind)
+        g.what_if = {f: grade.verdict_from(g.net - dv, size, consts, g.kind) for f, dv in g.deltas.items()}
+
+
+def load(path=OUT) -> list:
+    with open(path, "rb") as fh:
         return pickle.load(fh)
 
 
@@ -228,16 +458,53 @@ def summary(pool: list) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def main() -> None:
-    pool = build()
-    sources.DERIVED.mkdir(parents=True, exist_ok=True)
-    with open(OUT, "wb") as fh:
-        pickle.dump(pool, fh)
+def why_counts(pool: list, kind: str = "trade") -> Counter:
+    c = Counter()
+    for d in pool:
+        if d.kind == kind:
+            for w in d.why_not:
+                c[w.split(":")[0] + (":" + w.split(":")[1] if w.startswith(RECORD_PREFIX) else "")] += 1
+    return c
+
+
+def print_report(pool: list, consts: dict) -> None:
     s = summary(pool)
     print(s.groupby("kind").agg(all=("ok", "size"), graded=("graded", "sum"), qualify=("ok", "sum")))
     for kind in ("trade", "fa", "rule5"):
         x = s[(s.kind == kind) & s.ok]
         print(kind, "verdicts among qualifiers:", x.verdict.value_counts().sort_index().to_dict())
+    if V1.exists():
+        old = load(V1)
+        for kind in ("trade", "fa", "rule5"):
+            print(f"{kind}: qualified before (v1) {sum(1 for d in old if d.kind == kind and d.ok)}, "
+                  f"after {sum(1 for d in pool if d.kind == kind and d.ok)}")
+    print("trades: why the rest are out (a trade can have several reasons)")
+    for w, n in why_counts(pool).most_common():
+        print(f"  {n:6d}  {w}")
+    stops = stoppages()
+    print("seasons cut short (from the game logs):")
+    for y, s_ in sorted(stops.items()):
+        gap = s_["longest_break"]
+        print(f"  {y}: {s_['games_per_club']} games a club, first game {s_['first_game'].date()}, last "
+              f"{s_['last_game'].date()}, usual last day {s_['usual_last_day'].date()}, longest break "
+              f"{(str(gap[0].date()) + ' to ' + str(gap[1].date()) + f' ({gap[2]} days)') if gap else 'none over 14 days'}"
+              f" -> {s_['how']}; kept out: "
+              f"{(str(s_['keep_out'][0].date()) + ' to ' + str((s_['keep_out'][1] - pd.Timedelta(days=1)).date())) if s_['keep_out'] else 'nothing'}")
+
+
+def main() -> None:
+    import time
+    t0 = time.time()
+    consts = fit.load()
+    pool = build(consts, verbose=True)
+    print(f"built in {time.time() - t0:.0f} s; refitting the verdict bars ...")
+    consts = fit.save(fit.fit_verdict_bars(pool, consts))
+    restamp(pool, consts)
+    sources.DERIVED.mkdir(parents=True, exist_ok=True)
+    with open(OUT, "wb") as fh:
+        pickle.dump(pool, fh)
+    print_report(pool, consts)
+    print(f"python -m pipeline.pool: {time.time() - t0:.0f} s in all")
 
 
 if __name__ == "__main__":

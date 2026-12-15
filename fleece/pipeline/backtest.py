@@ -111,7 +111,7 @@ def render(df: pd.DataFrame, consts: dict) -> str:
         L.append(f"| {label} | " + " | ".join(cells) + " |")
     L += ["", "## Which factor decides", "", "Share of qualifying decisions where each factor is the key factor:", "",
           "| Factor | Trades | Signings | Rule 5 |", "|---|---:|---:|---:|"]
-    for f in ("price", "age", "control", "length", "risk", "record", "roster"):
+    for f in grade.FACTORS:
         cells = []
         for kind in ("trade", "fa", "rule5"):
             x = df[df.kind == kind]

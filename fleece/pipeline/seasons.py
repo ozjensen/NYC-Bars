@@ -14,14 +14,26 @@ import pandas as pd
 from . import sources
 
 
+END_SHARE = 0.25     # a season's last day is the last day on which at least this share of its clubs played
+
+
 @functools.lru_cache(maxsize=None)
 def season_bounds() -> dict:
-    """year -> (first game date, last regular-season game date, typical games per club)."""
+    """year -> (first game date, last regular-season day, typical games per club).
+
+    The last day is the last date on which at least a quarter of the clubs played. A one-game
+    tie-break (or a lone make-up game) played after everybody else had finished does not move
+    the calendar: it changes the end by a day or two in 1973, 1978, 1980, 1981, 1995, 1998, 1999,
+    2007, 2008, 2009, 2013 and 2018, and in no other season (checked when this rule was adopted)."""
     g = sources.games()
     out = {}
     for year, grp in g.groupby("year"):
-        per_club = pd.concat([grp.vis, grp.home]).value_counts()
-        out[int(year)] = (grp.date.min(), grp.date.max(), int(per_club.median()))
+        clubs = pd.concat([grp.vis, grp.home])
+        per_club = clubs.value_counts()
+        dates = pd.concat([grp.date, grp.date], ignore_index=True)
+        per_day = pd.DataFrame({"date": dates.values, "club": clubs.values}).groupby("date").club.nunique()
+        end = per_day[per_day >= END_SHARE * clubs.nunique()].index.max()
+        out[int(year)] = (grp.date.min(), pd.Timestamp(end), int(per_club.median()))
     return out
 
 

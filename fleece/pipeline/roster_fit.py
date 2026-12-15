@@ -908,6 +908,106 @@ def fit(first: int = FIT_FIRST, last: int = FIT_LAST, verbose: bool = True, keep
     return {"roster": rc, "_roster_report": report}
 
 
+# =============================================================================== the typical club (grade v2)
+TYPICAL_RULE = (
+    "What a club's roster does to a hitter's value ON AVERAGE: for every hitter added to a new club (the "
+    "acquisitions above: trades and signings, projecting for at least 0.3 wins that season) and every hitter "
+    "traded away by a club he was on (projecting for at least 0.3 wins), the change through the depth chart minus "
+    "the change the old way, divided by the man's own projection, season by season (this season, next, the one "
+    "after), as a ratio of sums. Winter moves and moves made in season are kept apart. Unblended: the grade "
+    "multiplies it by the same share (squeeze x fade, x in_season_share in season) that marginal() applies, so "
+    "'the typical club' and 'this club' are measured with one yardstick. Pitchers: none (their squeeze is 0).")
+
+
+def _removals(first: int, last: int, consts: dict | None = None) -> pd.DataFrame:
+    """Every hitter traded away by a club he was on, valued by removing him ALONE from that morning's chart.
+    One row per departing hitter: chart{h} and old{h} (= -his projection) by season, in_season."""
+    consts, rc, key = roster._resolve(consts)
+    t = sources.transactions()
+    t = t[(t.type == "T") & t.pid.notna() & (t.from_team != "") & (t.month > 0) & (t.day > 0)
+          & (t.year >= first - 1) & (t.year <= last)]
+    by_club: dict = {}
+    for r in t.itertuples(index=False):
+        date = pd.Timestamp(year=int(r.year), month=int(r.month), day=int(r.day))
+        by_club.setdefault((roster.franchise(r.from_team), date), set()).add(r.pid)
+    rows = []
+    for (fr, date), pids in sorted(by_club.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+        sp, frac_left = roster._season_point(date)
+        S = sp.season
+        if not (first <= S <= last) or roster.code_in(fr, S) is None:
+            continue
+        D = roster._ymd(date)
+        base = roster._entries(fr, D, sp, frac_left, key)
+        mine = [e for e in base if e.pid in pids and e.kind == "H" and e.proj[0] >= ACQ_MIN_PROJ * frac_left]
+        if not mine:
+            continue
+        before = roster._build(fr, date, base, rc)
+        for e in mine:
+            after = roster._build(fr, date, [x for x in base if x.pid != e.pid], rc)
+            row = {"date": date, "S": S, "fr": fr, "pid": e.pid, "in_season": bool(sp.in_season)}
+            for h in range(roster.HORIZONS):
+                row[f"p{h}"] = float(e.proj[h])
+                row[f"chart{h}"] = float(after.cards[h].unit["lineup"] - before.cards[h].unit["lineup"])
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def typical_fit(first: int = FIT_FIRST, last: int = FIT_LAST, consts: dict | None = None,
+                verbose: bool = True) -> dict:
+    """{"typical_fit": ...} for constants["roster"], and its report. See TYPICAL_RULE."""
+    say = print if verbose else (lambda *a, **k: None)
+    say("  the typical club: hitters added ...")
+    A = acquisitions(first, last, consts)
+    A = A[A.kind == "H"]
+    say(f"    {len(A)} hitters added; hitters removed ...")
+    Rm = _removals(first, last, consts)
+    say(f"    {len(Rm)} hitters removed")
+    out, rep = {}, {}
+    for name, d, sign in (("hitter_added", A, 1.0), ("hitter_removed", Rm, -1.0)):
+        out[name], rep[name] = {}, {}
+        for when, part in (("winter", d[~d.in_season]), ("in_season", d[d.in_season])):
+            ratios, ns = [], []
+            for h in range(roster.HORIZONS):
+                p = part[f"p{h}"].values.astype(float)
+                ch = part[f"chart{h}"].values.astype(float)
+                old = sign * p
+                den = float(p.sum())
+                ratios.append(round(float((ch - old).sum() / den), 4) if den > 0 else 0.0)
+                ns.append(int(len(part)))
+            out[name][when] = ratios
+            # the spread of the ratio, from resampling whole seasons (this season's ratio)
+            if len(part) > 20:
+                p0, c0 = part.p0.values.astype(float), part.chart0.values.astype(float)
+                _, lo, hi = boot_seasons(part.S.values, lambda ii, p0=p0, c0=c0: np.array(
+                    [((c0[ii] - sign * p0[ii]).sum()) / p0[ii].sum()]))
+                ci = [round(float(lo[0]), 4), round(float(hi[0]), 4)]
+            else:
+                ci = None
+            rep[name][when] = {"cases": int(len(part)), "ratio_by_season": ratios, "this_season_95pct": ci,
+                               "average_projection_this_season": round(float(part.p0.mean()), 3) if len(part) else None}
+    if "pos" in A.columns:
+        reg = A[A.regular] if "regular" in A.columns else A
+        rep["hitter_added"]["winter_regulars_only"] = round(float(
+            ((reg[~reg.in_season].chart0 - reg[~reg.in_season].p0).sum()) / max(reg[~reg.in_season].p0.sum(), 1e-9)), 4)
+    rep["rule"] = TYPICAL_RULE
+    rep["seasons"] = [first, last]
+    say(f"    typical fit per win: {out}")
+    return {"typical_fit": out, "report": rep}
+
+
+def save_typical(first: int = FIT_FIRST, last: int = FIT_LAST) -> dict:
+    """Add the typical-club averages to constants["roster"] (and their report to "_roster_report") without
+    touching any other roster constant. python -m pipeline.roster_fit typical"""
+    from . import fit as _fit
+    consts = _fit.load()
+    got = typical_fit(first, last, consts)
+    rc = dict(consts["roster"])
+    rc["typical_fit"] = got["typical_fit"]
+    rep = dict(consts.get("_roster_report", {}))
+    rep["typical_fit"] = got["report"]
+    return _fit.save({"roster": rc, "_roster_report": rep})
+
+
 def save(update: dict) -> dict:
     """Merge into constants.json through fit.save(), which rewrites every other key exactly as it was."""
     from . import fit as _fit
@@ -919,9 +1019,17 @@ def main() -> None:
     out = fit()
     save(out)
     roster.cache_clear()
-    print(json.dumps(out["roster"], indent=1))
+    print("the typical club ...")
+    save_typical()
+    roster.cache_clear()
+    from . import fit as _fit
+    print(json.dumps(_fit.load()["roster"], indent=1))
 
 
 if __name__ == "__main__":
+    import sys
     from pipeline import roster_fit as _rf     # run through the package so cached tables are shared
-    _rf.main()
+    if sys.argv[1:] == ["typical"]:             # only the typical-club averages (grade v2), nothing else refitted
+        _rf.save_typical()
+    else:
+        _rf.main()

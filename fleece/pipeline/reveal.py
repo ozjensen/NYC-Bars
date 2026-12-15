@@ -78,7 +78,7 @@ def _asset_after(av, res: dict, date: pd.Timestamp, to_name: str) -> dict:
             lead = f"Named on {date_text(nd)}. "
         except Exception:
             lead = ""
-    if a.pid is None:
+    if a.pid is None and res["seasons"] == 0:
         fate = "He never reached the majors."
     elif res["seasons"] == 0:
         fate = "He did not play in the majors in the next eight seasons."
@@ -86,7 +86,8 @@ def _asset_after(av, res: dict, date: pd.Timestamp, to_name: str) -> dict:
         n = res["seasons"]
         fate = (f"He produced {res['war_window']:.1f} WAR over his first {n} big-league "
                 f"season{'s' if n != 1 else ''} after the move.")
-    out["text"] = f"{lead}Valued as an average {word}. {fate}"
+    how = "Valued from his minor-league record" if getattr(av, "basis", "") == "rating" else f"Valued as an average {word}"
+    out["text"] = f"{lead}{how}. {fate}"
     return out
 
 

@@ -139,6 +139,7 @@ def build(consts: dict | None = None) -> list:
                 blocks.append({"kind": kind, "title": label, "missing": "more than two clubs: not graded"})
                 continue
             rows = []
+            pool.attach_identities(tr)          # grade v2: minor leaguers are identified once, as the pool does
             for side in tr.teams:
                 g = grade.grade_trade(tr, side, consts)
                 res = realized.trade_result(g, consts)
@@ -190,7 +191,7 @@ def build(consts: dict | None = None) -> list:
             if d.empty:
                 blocks.append({"kind": kind, "title": label, "missing": f"no Rule 5 pick found in {year}"})
                 continue
-            pick = d.iloc[0].to_dict()
+            pick = pool.attach_pick_identity(d.iloc[0].to_dict())     # grade v2: the pick's identity
             g = grade.grade_rule5(pick, consts)
             res = realized.rule5_result(g, pick, consts)
             st = g.gets[0].state

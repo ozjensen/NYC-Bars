@@ -299,7 +299,12 @@ def prospect_level(ps) -> int | None:
 
 
 def prospect_top(ps) -> int | None:
-    return int(ps.career_top_level) if ps.career_top_level else None
+    """The highest rung he has played at: his career top with real playing time, or any level a line on his
+    card shows, whichever is higher (so "has not played above" is never contradicted by his own card)."""
+    lv = [int(ps.career_top_level)] if ps.career_top_level else []
+    lines = list(ps.lines) + ([ps.current] if ps.current is not None and getattr(ps, "todate_ok", False) else [])
+    lv += [int(p.level) for ln in lines for p in ln.parts if p.level]
+    return max(lv, key=lambda x: LEVEL_LADDER.get(x, 0)) if lv else None
 
 
 # ================================================================== the depth chart: strip and fit lines
@@ -372,8 +377,8 @@ def touched_cells(g) -> set:
 
 def strip_line(cells: list) -> str:
     """The strip in words, for people who cannot see it."""
-    strong = [POS_WORD[c["pos"]] for c in cells if c["band"] == "strong"]
-    weak = [POS_WORD[c["pos"]] for c in cells if c["band"] == "weak"]
+    strong = [c["pos"] for c in cells if c["band"] == "strong"]
+    weak = [c["pos"] for c in cells if c["band"] == "weak"]
     if not strong and not weak:
         return "Nothing stands out as strong or weak."
     parts = []
@@ -436,7 +441,7 @@ def fit_line(g, av, way: str) -> Fit | None:
         return None
     st = av.state
     in_season = bool(st.in_season)
-    when = "rest of this season" if in_season else "this season"
+    when = "rest of season" if in_season else "this season"
     slot = e.get("slot") or ""
     cell = slot_cell(slot)
     n = need_story(g)
@@ -446,36 +451,36 @@ def fit_line(g, av, way: str) -> Fit | None:
             d = e.get("displaces")
             if d and d.get("printable") and d.get("proj") is not None and float(d["proj"]) < float(mine):
                 x = round(float(d["proj"]), 1)
-                return Fit(f"At your club: starts at {POS_WORD[cell]}, ahead of a man projected for {w1(x)} WAR "
+                return Fit(f"Fit: starts at {POS_WORD[cell]}, ahead of a {w1(x)}-WAR projection "
                            f"({when}).", "starts_ahead", cell, x)
-            return Fit(f"At your club: starts at {POS_WORD[cell]}.", "starts", cell, None)
+            return Fit(f"Fit: starts at {POS_WORD[cell]}.", "starts", cell, None)
         if cell in POS_ORDER[:9]:
             reg = n["before"]["slots"].get(cell)
             if reg and reg.get("value") is not None and float(reg["value"]) > 0:
                 x = round(float(reg["value"]), 1)
-                return Fit(f"At your club: a backup at {POS_WORD[cell]}, behind a man projected for {w1(x)} WAR "
+                return Fit(f"Fit: a backup at {POS_WORD[cell]}, behind a {w1(x)}-WAR projection "
                            f"({when}).", "backup", cell, x)
-            return Fit(f"At your club: a backup at {POS_WORD[cell]}.", "backup", cell, None)
+            return Fit(f"Fit: a backup at {POS_WORD[cell]}.", "backup", cell, None)
         m = re.fullmatch(r"SP(\d)", slot)
         if m:
             k = int(m.group(1))
             d = e.get("displaces")
             if not in_season and d and d.get("printable") and d.get("proj") is not None:
                 x = round(float(d["proj"]), 1)
-                return Fit(f"At your club: {ROTATION_WORDS[k]}; a starter projected for {w1(x)} WAR drops out of "
+                return Fit(f"Fit: {ROTATION_WORDS[k]}; a {w1(x)}-WAR starter drops out of "
                            f"the rotation.", "rotation", "SP", x)
-            return Fit(f"At your club: {ROTATION_WORDS[k]}.", "rotation", "SP", None)
+            return Fit(f"Fit: {ROTATION_WORDS[k]}.", "rotation", "SP", None)
         if slot.startswith("spare starter"):
-            return Fit("At your club: an extra starter, outside the top five.", "spare", "SP", None)
+            return Fit("Fit: an extra starter, outside the top five.", "spare", "SP", None)
         if re.fullmatch(r"RP\d*", slot):
             k = int(slot[2:] or 9)
-            return Fit("At your club: one of your top three relievers." if k <= 3 else
-                       "At your club: a middle reliever.", "pen", "RP", None)
+            return Fit("Fit: one of your top three relievers." if k <= 3 else
+                       "Fit: a middle reliever.", "pen", "RP", None)
         if slot.startswith("spare reliever"):
-            return Fit("At your club: an extra arm in the bullpen.", "spare", "RP", None)
+            return Fit("Fit: an extra arm in the bullpen.", "spare", "RP", None)
         if slot == "DH":
-            return Fit("At your club: the designated hitter.", "starts", "DH", None)
-        return Fit("At your club: a bench player.", "bench", None, None)
+            return Fit("Fit: the designated hitter.", "starts", "DH", None)
+        return Fit("Fit: a bench player.", "bench", None, None)
     # going out
     if e.get("sidelined"):
         return Fit("He has not been in the lineup lately." if in_season else "He held no regular job last season.",
@@ -483,23 +488,23 @@ def fit_line(g, av, way: str) -> Fit | None:
     if cell in POS_ORDER[:9] and e.get("regular"):
         nx = e.get("next_up")
         if e.get("next_up_from") == "arrives in the same move":
-            return Fit("Behind him: a man who comes in this deal takes his place.", "out_next", cell, None)
+            return Fit("Next up: a man who comes in this deal.", "out_next", cell, None)
         if nx and nx.get("printable") and nx.get("proj") is not None:
             x = round(float(nx["proj"]), 1)
-            return Fit(f"Behind him: a man projected for {w1(x)} WAR ({when}) takes over.", "out_next", cell, x)
+            return Fit(f"Next up: a {w1(x)}-WAR projection ({when}).", "out_next", cell, x)
         if nx is None:
-            return Fit(f"Behind him: no one else on the roster has played {POS_WORD[cell]}.", "out_none", cell, None)
-        return Fit("Behind him: a man with little big-league time takes over.", "out_next", cell, None)
+            return Fit(f"Next up: no one else on the roster has played {POS_WORD[cell]}.", "out_none", cell, None)
+        return Fit("Next up: a man with little big-league time.", "out_next", cell, None)
     m = re.fullmatch(r"SP(\d)", slot)
     if m:
-        return Fit(f"At your club: {ROTATION_WORDS[int(m.group(1))]}.", "out_pitcher", "SP", None)
+        return Fit(f"Fit: {ROTATION_WORDS[int(m.group(1))]}.", "out_pitcher", "SP", None)
     if re.fullmatch(r"RP\d*", slot):
         k = int(slot[2:] or 9)
-        return Fit("At your club: one of your top three relievers." if k <= 3 else "At your club: a middle reliever.",
+        return Fit("Fit: one of your top three relievers." if k <= 3 else "Fit: a middle reliever.",
                    "out_pitcher", "RP", None)
     if cell:
-        return Fit(f"At your club: a backup at {POS_WORD[cell]}.", "out_backup", cell, None)
-    return Fit("At your club: a bench player or spare arm.", "out_backup", None, None)
+        return Fit(f"Fit: a backup at {POS_WORD[cell]}.", "out_backup", cell, None)
+    return Fit("Fit: a bench player or spare arm.", "out_backup", None, None)
 
 
 # ================================================================== the facts of a deal, gathered once
@@ -1041,12 +1046,19 @@ def _r_played(D):
             k = sum(1 for l in a.state.past if l.played)
             n = len(a.state.past)
             if side == "in":
-                lead = "He" if len(D.ins) == 1 else f"Your new {noun(a.state.pos)}"
+                leads = ["He"] if len(D.ins) == 1 else [f"Your new {noun(a.state.pos)}", "The newcomer"]
             else:
-                lead = "The man you give up" if len(D.outs) == 1 else f"The {noun(a.state.pos)} you give up"
-            t = f"{lead} played in the majors in {k} of the last {n} seasons."
-            if len(t) > REASON_MAX:
-                t = f"{lead} played in {k} of the last {n} seasons."
+                leads = (["The man you give up", "The man leaving"] if len(D.outs) == 1 else
+                         [f"The {noun(a.state.pos)} you give up", f"The {noun(a.state.pos)} leaving", "The man leaving"])
+            if k == 0:
+                forms = [f"{{}} has not played in the majors in {number_word(n)} seasons.",
+                         f"{{}} has not played in the majors for {number_word(n)} seasons."]
+            else:
+                forms = [f"{{}} played in the majors in {number_word(k)} of the last {number_word(n)} seasons.",
+                         f"{{}} played in {number_word(k)} of the last {number_word(n)} seasons."]
+            t = next((f.format(l) for l in leads for f in forms if len(f.format(l)) <= REASON_MAX), None)
+            if t is None:
+                continue
             return {"text": t}
     return None
 
@@ -1433,8 +1445,10 @@ def _proj3(av) -> float:
     return float(sum(av.proj[:3])) if av.proj else 0.0
 
 
-def _per_season(av) -> float:
-    n = max(1, min(3, len(av.proj)))
+def _per_season(av, whole: bool = False) -> float:
+    """Projected WAR a season: over the first three seasons of control, or (a signing) over the whole deal,
+    so it agrees with the memo's 'over the deal' line."""
+    n = max(1, len(av.proj) if whole else min(3, len(av.proj)))
     return float(sum(av.proj[:n])) / n
 
 
@@ -1446,7 +1460,7 @@ def memo_fact(g, f: str, consts: dict) -> str:
         when = "this season" if c.in_season else "the coming season"
         p = c.odds_now
         if p > 0.9:
-            return f"You were all but in ({round(p * 100)}% playoff odds); what a player adds counts in October."
+            return f"You were all but in; what he adds counts in October ({round(p * 100)}% playoff odds)."
         m = c.multiplier(0)
         odds = "under 5%" if p < 0.05 else f"about {round(p * 100)}%"
         if m >= 1.1:
@@ -1460,22 +1474,36 @@ def memo_fact(g, f: str, consts: dict) -> str:
             return (f"He projects for {w1(_per_season(a))} WAR a season; the main man you give up, "
                     f"{w1(_per_season(b))}.")
         if a is not None and a.kind == "mlb":
-            return f"He projects for {w1(_per_season(a))} WAR a season."
+            return f"He projects for {w1(_per_season(a, whole=D.kind == 'fa'))} WAR a season."
         if b is not None and b.kind == "mlb":
             return f"The man you give up projects for {w1(_per_season(b))} WAR a season."
         return "The prospects' records, against the usual prospect at their level."
     if f == "control":
+        if D.reserve:
+            return ("Under the reserve clause every man here counts for six more seasons, so the younger and "
+                    "better men are worth more of them.")
         a = sum(len(x.proj) for x in D.mlb("in") if not is_reserve(x))
         b = sum(len(x.proj) for x in D.mlb("out") if not is_reserve(x))
+        mi, mo = len(D.minors("in")), len(D.minors("out"))
+        if mo and not mi:
+            return f"Seasons of control: {a} coming in, {b} going out, plus six for each prospect you give up."
+        if mi and not mo:
+            return f"Seasons of control: {a} coming in plus six for each prospect you get, {b} going out."
         return f"Seasons of control among the big leaguers: {a} coming in, {b} going out."
     if f == "money":
         a = sum(sum(x.cost[:len(x.proj)]) for x in D.mlb("in"))
         b = sum(sum(x.cost[:len(x.proj)]) for x in D.mlb("out"))
         return f"Pay, in wins at the going rate: {a:.1f} coming in, {b:.1f} going out."
     if f == "age":
-        return (f"Ages {_ages_text(D.ages('in')) or 'none'} coming in, {_ages_text(D.ages('out')) or 'none'} going "
-                f"out: players decline after their late twenties.") if D.kind == "trade" else \
-            f"He is {int(D.ins[0].state.age)}: players decline after their late twenties."
+        if D.kind == "trade":
+            return (f"Ages {_ages_text(D.ages('in')) or 'none'} coming in, {_ages_text(D.ages('out')) or 'none'} going "
+                    f"out: players decline after their late twenties.")
+        # the age printed on his card (a prospect's card shows his prospect-record age)
+        a = D.ins[0]
+        age = a.prospect.age if (a.kind != "mlb" and a.prospect is not None) else a.state.age
+        if int(age) < 27:
+            return f"He is {int(age)}: players still improve until their late twenties."
+        return f"He is {int(age)}: players decline after their late twenties."
     if f == "risk":
         if D.kind == "rule5":
             return f"About {round(g.extra['stick'] * 100)}% of picks like him stay the whole season."
@@ -1487,7 +1515,7 @@ def memo_fact(g, f: str, consts: dict) -> str:
         return need_sentence(g, consts) or "Where the players would fit on your roster."
     if f == "price":
         return (f"Paid like a {g.extra['paid_wins']:.1f}-win player; he projects for "
-                f"{w1(_per_season(D.ins[0]))} WAR a season.")
+                f"{w1(_per_season(D.ins[0], whole=D.kind == "fa"))} WAR a season.")
     if f == "length":
         yrs = int(g.extra["years"])
         return f"{_cap(number_word(yrs))} year{'s' if yrs != 1 else ''}, to age {fa_end_age(g)}." if yrs > 1 else \
@@ -1567,7 +1595,7 @@ def _summary(g, consts: dict) -> str:
         return _fit("Age decides this one.")
     if k == "talent":
         if a is not None and a.kind == "mlb" and d > 0:
-            return _fit(f"The best talent in the deal comes to you: {w1(_per_season(a))} projected WAR a season.")
+            return _fit(f"The best talent in the deal comes to you: {w1(_per_season(a, whole=D.kind == 'fa'))} projected WAR a season.")
         if b is not None and b.kind == "mlb" and d < 0:
             return _fit(f"You give up the better player: {w1(_per_season(b))} projected WAR a season.")
         return _fit("The talent changing hands decides this one.")
@@ -1605,7 +1633,7 @@ def _summary(g, consts: dict) -> str:
         return _fit(s or "Where the players fit on your roster decides this one.")
     if k == "price":
         p = float(g.extra["paid_wins"])
-        x = _per_season(D.ins[0])
+        x = _per_season(D.ins[0], whole=D.kind == "fa")
         if d > 0:
             return _fit(f"Paid like a {p:.1f}-win player, he projects for {w1(x)} WAR a season.")
         return _fit(f"Paid like a {p:.1f}-win player, he projects for only {w1(x)} WAR a season.")

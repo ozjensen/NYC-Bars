@@ -34,6 +34,8 @@ const out = cases.map((c) => {
     case 'gmTitle': return core.gmTitle(c.score, cfg);
     case 'square': return core.square(c.points, cfg);
     case 'shareString': return core.shareString(c.args, cfg);
+    case 'displayPoints': return core.displayPoints(c.points, c.n, cfg);
+    case 'toughest': return core.toughest(c.callPts, c.hits);
     case 'seal': return core.seal(c.obj, c.seed);
     case 'unseal': return core.unseal(c.blob, c.seed);
     case 'daysBetween': return core.daysBetween(c.a, c.b);
@@ -80,8 +82,12 @@ def py(case: dict):
         return scoring.square(case["points"], cfg)
     if f == "shareString":
         a = case["args"]
-        return scoring.share_string(a["dayNumber"], a["score"], a["title"], a["points"], a["luck"], a["luckOf"], cfg,
-                                    url=a.get("url"))
+        return scoring.share_string(a["dayNumber"], a["score"], a["title"], a["callPts"], a["factorHits"],
+                                    a["badBeats"], cfg, url=a.get("url"), today=a.get("today", True))
+    if f == "displayPoints":
+        return scoring.display_points(case["points"], case["n"], cfg)
+    if f == "toughest":
+        return scoring.toughest(case["callPts"], case["hits"])
     if f == "seal":
         return scoring.seal(case["obj"], case["seed"])
     if f == "unseal":
@@ -121,13 +127,20 @@ def make_cases() -> list:
             cases.append({"fn": "dayScore", "cfg": cfg, "points": pts})
         for score in range(0, 101):
             cases.append({"fn": "gmTitle", "cfg": cfg, "score": score})
-        for pts in (0, 1, 3, 3.4, 3.5, 4, 6.4, 6.5, 7, 9.4, 9.5, 10):
+        for pts in (0, 1, 2, 3, 4, 5, 6.5, 7, 8):
             cases.append({"fn": "square", "cfg": cfg, "points": pts})
+        for n in (1, 5, 10):
+            for pts in (0, 1, 3, 4, 5, 7, 10, 0.5, 2.5, 8.5, 9.7):
+                cases.append({"fn": "displayPoints", "cfg": cfg, "points": pts, "n": n})
         for _ in range(40):
-            pts = [rng.choice((0, 1, 3, 4, 7, 10)) for _ in range(10)]
+            k = rng.choice((5, 5, 10))
+            cp = [rng.choice((0, 1, 4, 7)) for _ in range(k)]
+            hits = [rng.random() < 0.4 for _ in range(k)]
+            cases.append({"fn": "toughest", "cfg": cfg, "callPts": cp, "hits": hits})
             cases.append({"fn": "shareString", "cfg": cfg, "args": {
                 "dayNumber": rng.randint(1, 999), "score": rng.randint(0, 100), "title": rng.choice(cfg["titles"])["title"],
-                "points": pts, "luck": rng.randint(0, 10), "luckOf": 10, "url": rng.choice((None, "https://example.com/x"))}})
+                "callPts": cp, "factorHits": hits, "badBeats": rng.randint(0, 5),
+                "url": rng.choice((None, "https://example.com/x")), "today": rng.random() < 0.5}})
     for i in range(200):
         obj = {"verdict": rng.randint(0, 3), "key": rng.sample(factors, 2), "net": round(rng.uniform(-9, 9), 2),
                "name": rng.choice(("Félix Hernández", "O'Neill", "Hideo Nomo 野茂", "plain ascii", "½ game — dash")),

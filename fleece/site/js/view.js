@@ -20,48 +20,28 @@ export function h(tag, attrs, ...kids) {
   return el;
 }
 
-const fmtWar = (x) => (x === null || x === undefined ? '–' : (Object.is(x, -0) ? 0 : x).toFixed(1));
+export const fmtWar = (x) => (x === null || x === undefined ? '–' : (Object.is(x, -0) ? 0 : x).toFixed(1));
+const sign = (x) => (x < 0 ? 'neg' : x > 0 ? 'pos' : 'zero');
 
-// ---------------------------------------------------------------- scouting cards
-function statTable(card) {
-  const head = h('tr', null, h('th', { scope: 'col', class: 'when' }, ''), h('th', { scope: 'col' }, card.pt_label),
-    h('th', { scope: 'col' }, card.rate_label), h('th', { scope: 'col' }, 'WAR'));
-  const rows = card.lines.map((ln) => {
-    const label = h('th', { scope: 'row', class: 'when' }, ln.label + (ln.prorated ? ' *' : ''));
-    if (!ln.played) return h('tr', { class: 'idle' }, label, h('td', { colspan: 3 }, ln.partial ? 'no big-league games yet' : 'not in the majors'));
-    return h('tr', { class: ln.partial ? 'partial' : null }, label, h('td', null, ln.pt),
-      h('td', null, ln.rate === null || ln.rate === undefined ? '–' : String(ln.rate)),
-      h('td', { class: 'war', dataset: { sign: ln.war < 0 ? 'neg' : ln.war > 0 ? 'pos' : 'zero' } }, fmtWar(ln.war)));
-  });
-  return h('table', { class: 'stats' }, h('thead', null, head), h('tbody', null, rows));
-}
+// ---------------------------------------------------------------- the club strip (bands only, never ranks)
+const BAND_LETTER = { strong: 'S', fine: 'F', weak: 'W' };
+const POS_NAME = {
+  C: 'catcher', '1B': 'first base', '2B': 'second base', '3B': 'third base', SS: 'shortstop', LF: 'left field',
+  CF: 'centre field', RF: 'right field', DH: 'designated hitter', SP: 'rotation', RP: 'bullpen',
+};
 
-export function playerCard(card, reveal) {
-  // reveal: { name, text } once the answer is in
-  const el = h('article', { class: `card card-${card.type}${reveal ? ' is-revealed' : ''}`, dataset: { role: card.role ? card.role.toLowerCase() : card.type } });
-  if (reveal) el.append(h('p', { class: 'card-name' }, reveal.name));
-  if (card.type === 'minor' || card.type === 'ptbnl') {
-    el.append(h('h4', { class: 'card-title' }, card.title), h('p', { class: 'card-note' }, card.note));
-  } else {
-    el.append(h('h4', { class: 'card-title' },
-      h('span', { class: 'pos' }, card.pos), h('span', { class: 'age' }, `Age ${card.age}`),
-      h('span', { class: 'role' }, card.role)));
-    if (card.lines && card.lines.length) {
-      el.append(statTable(card));
-      if (card.lines.some((l) => l.prorated)) el.append(h('p', { class: 'fine' }, '* shortened season, shown at a 162-game pace'));
-    }
-    if (card.note) el.append(h('p', { class: 'card-note' }, card.note));
-    if (card.type === 'mlb') {
-      const facts = [`Career WAR ${fmtWar(card.career_war)}`, `${card.seasons} season${card.seasons === 1 ? '' : 's'} in the majors`];
-      el.append(h('p', { class: 'career' }, facts.join(' · ')));
-      if (card.honours && card.honours.length) el.append(h('p', { class: 'honours' }, card.honours.join(' · ')));
-    }
-    if (card.pedigree) el.append(h('p', { class: 'pedigree' }, card.pedigree));
-    if (card.control) el.append(h('p', { class: 'control' }, card.control));
-    if (card.money) el.append(h('p', { class: 'money' }, card.money));
-  }
-  if (reveal) el.append(h('p', { class: 'card-after' }, reveal.text));
-  return el;
+export function strip(s, label) {
+  if (!s) return null;
+  return h('figure', { class: 'strip' },
+    h('ol', { class: 'strip-cells', 'aria-label': label || 'Your club by position' }, s.cells.map((c) => h('li', {
+      class: `cell band-${c.band}${c.touched ? ' is-touched' : ''}`,
+      dataset: { band: c.band, pos: c.pos },
+      'aria-label': `${POS_NAME[c.pos] || c.pos}: ${c.band}${c.touched ? ', touched by this move' : ''}`,
+    }, h('span', { class: 'cell-pos', 'aria-hidden': 'true' }, c.pos),
+    h('span', { class: 'cell-band', 'aria-hidden': 'true' }, BAND_LETTER[c.band] || '?')))),
+    h('figcaption', { class: 'strip-text' },
+      h('span', { class: 'strip-line' }, s.line),
+      s.caption ? h('span', { class: 'strip-caption' }, s.caption) : null));
 }
 
 export function clubPanel(club) {
@@ -75,14 +55,106 @@ export function clubPanel(club) {
     : [h('p', { class: 'club-detail' }, club.line)];
   return h('section', { class: `club ${club.in_season ? 'club-in' : 'club-off'}`, 'aria-label': 'Your club',
     dataset: { place: club.place || '', of: club.of || '', left: club.left === undefined ? '' : club.left } },
-    h('h3', { class: 'eyebrow' }, `Your club · ${club.month}`),
-    body,
-    club.payroll ? h('p', { class: 'club-payroll' }, club.payroll) : null);
+  h('h3', { class: 'eyebrow' }, `Your club · ${club.month}`),
+  body,
+  club.payroll ? h('p', { class: 'club-payroll' }, club.payroll) : null,
+  strip(club.strip),
+  club.note ? h('p', { class: 'club-note' }, club.note) : null);
+}
+
+// ---------------------------------------------------------------- cards
+function statTable(card) {
+  const head = h('tr', null, h('th', { scope: 'col', class: 'when' }, ''), h('th', { scope: 'col', class: 'war' }, 'WAR'),
+    h('th', { scope: 'col' }, card.pt_label), h('th', { scope: 'col' }, card.rate_label));
+  const rows = card.lines.map((ln) => {
+    const label = h('th', { scope: 'row', class: 'when' }, ln.label + (ln.prorated ? ' *' : ''));
+    if (!ln.played) return h('tr', { class: 'idle' }, label, h('td', { colspan: 3 }, ln.partial ? 'no big-league games yet' : 'not in the majors'));
+    return h('tr', { class: `${ln.partial ? 'partial' : ''}${ln.coffee ? ' coffee' : ''}`.trim() || null },
+      label,
+      h('td', { class: 'war', dataset: { sign: sign(ln.war) } }, fmtWar(ln.war)),
+      h('td', null, ln.pt),
+      ln.coffee ? h('td', { class: 'coffee-note' }, 'a cup of coffee')
+        : h('td', null, ln.rate === null || ln.rate === undefined ? '–' : String(ln.rate)));
+  });
+  return h('table', { class: 'stats' }, h('thead', null, head), h('tbody', null, rows));
+}
+
+function prospectTable(card) {
+  const pit = card.pt_label === 'IP';
+  const head = h('tr', null, h('th', { scope: 'col', class: 'when' }, ''), h('th', { scope: 'col' }, 'Level'),
+    h('th', { scope: 'col' }, 'Age'), h('th', { scope: 'col' }, card.pt_label), h('th', { scope: 'col' }, card.idx_label),
+    h('th', { scope: 'col' }, pit ? 'K%' : 'SO%'), h('th', { scope: 'col' }, 'BB%'));
+  const rows = card.lines.map((ln) => {
+    const label = h('th', { scope: 'row', class: 'when' }, ln.label);
+    if (ln.missing) return h('tr', { class: 'idle' }, label, h('td', { colspan: 6 }, ln.missing));
+    const v = (x) => (x === null || x === undefined ? '–' : String(x));
+    return h('tr', null, label, h('td', null, v(ln.lvl)), h('td', null, v(ln.age)), h('td', null, v(ln.pt)),
+      h('td', { class: 'idx' }, v(ln.idx)), h('td', null, v(ln.so)), h('td', null, v(ln.bb)));
+  });
+  return h('table', { class: 'stats stats-minor' }, h('thead', null, head), h('tbody', null, rows));
+}
+
+function cardHead(card) {
+  return h('h4', { class: 'card-title' },
+    h('span', { class: 'pos' }, card.pos), card.age !== null && card.age !== undefined ? h('span', { class: 'age' }, `Age ${card.age}`) : null,
+    h('span', { class: 'role' }, card.role));
+}
+
+function mlbCard(el, card) {
+  el.append(cardHead(card));
+  const tags = [card.control, card.pay].filter(Boolean);
+  if (tags.length) el.append(h('p', { class: 'tags' }, tags.map((t, i) => h('span', { class: `tag-chip ${i === 0 && card.control ? 'tag-control' : 'tag-pay'}` }, t))));
+  if (card.fit) el.append(h('p', { class: 'fit' }, card.fit));
+  if (card.lines && card.lines.length) {
+    el.append(statTable(card));
+    if (card.lines.some((l) => l.prorated)) el.append(h('p', { class: 'fine' }, '* shortened season, shown at a 162-game pace'));
+  }
+  const facts = [`Career WAR ${fmtWar(card.career_war)}`, `${card.seasons} season${card.seasons === 1 ? '' : 's'} in the majors`];
+  el.append(h('p', { class: 'career' }, facts.join(' · ')));
+  if (card.honours && card.honours.length) el.append(h('p', { class: 'honours' }, card.honours.join(' · ')));
+}
+
+function prospectCard(el, card) {
+  el.append(cardHead(card));
+  el.append(h('p', { class: 'prospect-head' }, card.head));
+  el.append(h('p', { class: 'scout' }, h('span', { class: 'scout-label' }, 'Scout: '),
+    h('span', { class: `scout-band band-${(card.scout || '').toLowerCase().replace(/[^a-z]+/g, '-')}` }, card.scout)));
+  const more = h('details', { class: 'record' }, h('summary', null, 'Scouting record'),
+    h('p', { class: 'pedigree' }, card.pedigree),
+    card.standing ? h('p', { class: 'standing' }, card.standing) : null,
+    card.note ? h('p', { class: 'card-note' }, card.note) : null,
+    card.lines && card.lines.length ? prospectTable(card) : null,
+    card.idx_note ? h('p', { class: 'fine' }, card.idx_note) : null);
+  el.append(more);
+}
+
+export function playerCard(card, reveal) {
+  // reveal: { name, text, odds } once the answer is in
+  const el = h('article', { class: `card card-${card.type}${reveal ? ' is-revealed' : ''}`, dataset: { role: card.role ? card.role.toLowerCase() : card.type } });
+  if (reveal) el.append(h('p', { class: 'card-name' }, reveal.name));
+  if (card.type === 'ptbnl' || card.type === 'minor') {
+    el.append(h('h4', { class: 'card-title' }, card.title || 'Player to be named'), h('p', { class: 'card-note' }, card.note || ''));
+  } else if (card.type === 'prospect') prospectCard(el, card);
+  else mlbCard(el, card);
+  if (reveal) {
+    el.append(h('p', { class: 'card-after' }, reveal.text));
+    if (reveal.odds) el.append(h('p', { class: 'card-odds' }, reveal.odds));
+  }
+  return el;
 }
 
 function side(title, cards, reveals, cls) {
   return h('section', { class: `side ${cls}` }, h('h3', { class: 'eyebrow' }, title),
     cards.map((c, i) => playerCard(c, reveals ? reveals[i] : null)));
+}
+
+// The GET / GIVE row: the whole deal in one glance.
+export function sumRow(sum) {
+  if (!sum) return null;
+  const col = (label, items, cls) => h('div', { class: `sum-col ${cls}` }, h('span', { class: 'sum-label' }, label),
+    h('ul', { class: 'sum-items' }, items.map((t) => h('li', null, t))));
+  return h('section', { class: 'sum', 'aria-label': 'The deal at a glance' },
+    col('Get', sum.get || [], 'sum-get'), col('Give', sum.give || [], 'sum-give'));
 }
 
 // The decision itself: cards for a trade, a signing or a Rule 5 pick. `ans` is null until revealed.
@@ -98,8 +170,8 @@ export function decision(q, ans) {
       h('section', { class: 'terms' }, h('h3', { class: 'eyebrow' }, 'The contract'),
         h('dl', { class: 'terms-facts' },
           h('div', null, h('dt', null, 'Length'), h('dd', null, `${q.contract.years} year${q.contract.years === 1 ? '' : 's'}`)),
-          h('div', null, h('dt', null, 'Paid like'), h('dd', null, `a ${q.contract.paid_wins.toFixed(1)}-win player`)),
-          h('div', null, h('dt', null, 'Payroll'), h('dd', null, `${q.contract.payroll_share}% of last season’s`))),
+          h('div', null, h('dt', null, 'Ages'), h('dd', null, q.contract.ages)),
+          h('div', null, h('dt', null, 'Payroll'), h('dd', null, `${q.contract.payroll_share}%`))),
         h('p', { class: 'terms-line' }, q.contract.text)));
   }
   return h('div', { class: 'deal deal-rule5' },
@@ -117,11 +189,22 @@ export function pips(total, squares, current) {
   return row;
 }
 
-// The four calls as a scale, marking the sharp call and the player's own.
-export function callScale(calls, sharp, yours) {
-  return h('ol', { class: 'scale', 'aria-hidden': 'true' }, calls.map((label, c) => h('li', {
-    class: `scale-step scale-${c}${c === sharp ? ' is-sharp' : ''}${c === yours ? ' is-yours' : ''}`,
-  }, h('span', { class: 'scale-label' }, label),
-  c === sharp ? h('span', { class: 'scale-mark mark-sharp' }, 'Sharp') : null,
-  c === yours ? h('span', { class: 'scale-mark mark-yours' }, 'You') : null)));
+// The memo: the case for, the case against, the arithmetic. Shown behind "Read the memo".
+export function memoBody(m, ans) {
+  const bullets = (title, list, cls) => (list && list.length
+    ? h('section', { class: `memo-side ${cls}` }, h('h4', { class: 'eyebrow' }, title),
+      h('ul', { class: 'memo-list' }, list.map((b) => h('li', null, h('span', { class: 'memo-text' }, b.text), ' ',
+        h('span', { class: 'wins', dataset: { sign: b.wins.startsWith('-') ? 'neg' : 'pos' } }, b.wins)))))
+    : null);
+  return [
+    bullets('For', m.for, 'memo-for'),
+    bullets('Against', m.against, 'memo-against'),
+    m.fair ? h('p', { class: 'memo-fair' }, m.fair) : null,
+    m.why_young ? h('p', { class: 'memo-young' }, m.why_young) : null,
+    m.math && m.math.length ? h('section', { class: 'memo-math' }, h('h4', { class: 'eyebrow' }, 'The arithmetic'),
+      h('ul', null, m.math.map((t) => h('li', null, t)))) : null,
+    ans.stance ? h('p', { class: 'memo-stance' }, h('span', { class: 'eyebrow' }, 'Your club that day '), ans.stance) : null,
+    m.club_after ? h('section', { class: 'memo-after' }, h('h4', { class: 'eyebrow' }, 'Your club after the move'),
+      strip(m.club_after, 'Your club after the move')) : null,
+  ];
 }

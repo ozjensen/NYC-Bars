@@ -1,0 +1,297 @@
+"""The words and screens of v2: reasons, memo, strip, cards, and the validator's new checks.
+
+Two halves:
+  * planted damage: each check the validator gained in this stage must FAIL on a deliberately broken
+    copy of real day files (needs only site/days);
+  * the wording itself, re-derived from the graded pool (needs data/derived/pool.pkl; skipped without it).
+"""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+from pathlib import Path
+
+import pytest
+
+from pipeline import explain, lazy, scoring, validate
+
+ROOT = Path(__file__).resolve().parent.parent
+DAYS = ROOT / "site" / "days"
+LEDGER = ROOT / "pipeline" / "ledger.json"
+
+needs_days = pytest.mark.skipif(not (DAYS / "0001.json").exists(), reason="no day files built")
+
+
+# ------------------------------------------------------------------ sandbox helpers
+@pytest.fixture()
+def sandbox(tmp_path):
+    d = tmp_path / "days"
+    d.mkdir()
+    for n in range(1, 6):
+        shutil.copy(DAYS / f"{n:04d}.json", d / f"{n:04d}.json")
+    (d / "index.json").write_text(json.dumps({"v": 2, "days": 5}))
+    ledger = json.loads(LEDGER.read_text())
+    ledger["days"] = {k: v for k, v in ledger["days"].items() if int(k) <= 5}
+    lp = tmp_path / "ledger.json"
+    lp.write_text(json.dumps(ledger))
+    return d, lp
+
+
+def _load(d, n):
+    return json.loads((d / f"{n:04d}.json").read_text(encoding="utf-8"))
+
+
+def _save(d, n, day):
+    (d / f"{n:04d}.json").write_text(json.dumps(day, ensure_ascii=False), encoding="utf-8")
+
+
+def _ans(day, q):
+    return scoring.unseal(q["sealed"], scoring.seal_seed(day["day"], q["n"]))
+
+
+def _reseal(day, q, ans):
+    q["sealed"] = scoring.seal(ans, scoring.seal_seed(day["day"], q["n"]))
+
+
+def _found(sandbox, check=None):
+    d, lp = sandbox
+    P = validate.run(days_dir=d, ledger_path=lp)[0]
+    return [p for p in P if check is None or p.startswith(f"[{check}]")]
+
+
+@needs_days
+def test_sandbox_is_clean(sandbox):
+    assert not _found(sandbox)
+
+
+@needs_days
+def test_truth_a_number_not_on_screen(sandbox):
+    d, _ = sandbox
+    day = _load(d, 1)
+    day["questions"][0]["reasons"][0]["text"] = "He hit 987 home runs."
+    _save(d, 1, day)
+    assert any("987" in p for p in _found(sandbox, "truth"))
+
+
+@needs_days
+@pytest.mark.parametrize("word", ["delta", "factor", "multiplier", "surplus", "regression", "a bargain"])
+def test_banned_words(sandbox, word):
+    d, _ = sandbox
+    day = _load(d, 1)
+    day["questions"][1]["reasons"][1]["text"] = f"The {word} here."
+    _save(d, 1, day)
+    assert _found(sandbox, "banned")
+
+
+@needs_days
+def test_banned_word_in_the_memo(sandbox):
+    d, _ = sandbox
+    day = _load(d, 1)
+    q = day["questions"][0]
+    a = _ans(day, q)
+    a["memo"]["summary"] = "The surplus decides it."
+    _reseal(day, q, a)
+    _save(d, 1, day)
+    assert _found(sandbox, "banned")
+
+
+@needs_days
+def test_length_reason_and_summary(sandbox):
+    d, _ = sandbox
+    day = _load(d, 1)
+    q = day["questions"][0]
+    q["reasons"][0]["text"] = "x" * 61
+    a = _ans(day, q)
+    a["memo"]["summary"] = "y " * 80
+    _reseal(day, q, a)
+    _save(d, 1, day)
+    found = _found(sandbox, "length")
+    assert any("reason over 60" in p for p in found) and any("summary over 140" in p for p in found)
+
+
+@needs_days
+def test_word_budget(sandbox):
+    d, _ = sandbox
+    day = _load(d, 1)
+    day["questions"][0]["ask"] = "word " * 130
+    q = day["questions"][1]
+    a = _ans(day, q)
+    a["memo"]["hinge"] = "word " * 100
+    _reseal(day, q, a)
+    _save(d, 1, day)
+    found = _found(sandbox, "budget")
+    assert any("question prose" in p for p in found)
+    assert any("before any tap" in p for p in found) and any("in the memo" in p for p in found)
+
+
+@needs_days
+@pytest.mark.parametrize("text,what", [("American League East leaders", "league"), ("Plays at Wrigley Field", "ballpark"),
+                                       ("A seller at the deadline", "stance")])
+def test_blind_league_ballpark_stance(sandbox, text, what):
+    d, _ = sandbox
+    day = _load(d, 1)
+    day["questions"][0]["ask"] = text
+    _save(d, 1, day)
+    assert any(what in p for p in _found(sandbox, "blind"))
+
+
+@needs_days
+def test_strip_never_shows_a_rank(sandbox):
+    d, _ = sandbox
+    day = _load(d, 1)
+    q = next(q for q in day["questions"] if q["club"].get("strip"))
+    q["club"]["strip"]["cells"][0]["rank"] = 3
+    q["club"]["strip"]["cells"][1]["band"] = "excellent"
+    _save(d, 1, day)
+    assert sum("never a rank" in p for p in _found(sandbox, "shape")) >= 2
+
+
+@needs_days
+def test_day_rules(sandbox):
+    d, _ = sandbox
+    day = _load(d, 1)
+    scored = [q for q in day["questions"] if q["scored"]]
+    for q in scored[:3]:                                  # one key three times in Today's five
+        a = _ans(day, q)
+        a["key"] = ["age"]
+        if not any(r["f"] == "age" for r in q["reasons"]):
+            q["reasons"][0]["f"] = "age"
+            a["reasons"][0]["f"] = "age"
+        _reseal(day, q, a)
+    scored[-1].pop("label", None)                         # the closer loses its label
+    q0 = day["questions"][0]                              # slot 1 is no longer a short read
+    q0["kind"] = "trade"
+    q0["get"] = [{"type": "ptbnl", "title": "x", "note": "y"}] * 3
+    q0["give"] = [{"type": "ptbnl", "title": "x", "note": "y"}]
+    _save(d, 1, day)
+    found = _found(sandbox, "day")
+    assert any("one key decides" in p for p in found)
+    assert any("The closer" in p for p in found)
+    assert any("slot 1" in p for p in found)
+
+
+@needs_days
+def test_rule5_is_never_scored(sandbox):
+    d, _ = sandbox
+    for n in range(1, 6):
+        day = _load(d, n)
+        r5 = [q for q in day["questions"] if q["kind"] == "rule5"]
+        if r5:
+            i = day["questions"].index(r5[0])
+            day["questions"][0], day["questions"][i] = day["questions"][i], day["questions"][0]
+            day["questions"][0].update(scored=True, section="Today's five")
+            _save(d, n, day)
+            found = _found(sandbox)
+            assert any("never scored" in p for p in found)
+            return
+    pytest.skip("no Rule 5 pick in the first five days")
+
+
+@needs_days
+def test_lazy_player_check_fails_on_a_giveaway_set(sandbox):
+    """Make every scored answer 'Lean yes, decided by age' and offer age first: the shortcut must be caught."""
+    d, _ = sandbox
+    for n in range(1, 6):
+        day = _load(d, n)
+        for q in day["questions"]:
+            if not q["scored"]:
+                continue
+            a = _ans(day, q)
+            a["verdict"] = 1
+            a["memo"]["verdict"] = "Lean yes"
+            q["reasons"][0]["f"] = "age"
+            a["reasons"][0]["f"] = "age"
+            a["reasons"][0]["dir"] = 1
+            a["key"] = ["age"]
+            _reseal(day, q, a)
+        _save(d, n, day)
+    assert any("lazy player" in p for p in _found(sandbox, "lazy"))
+
+
+# ------------------------------------------------------------------ lazy players and share text
+def test_lazy_players_score_as_the_game_does():
+    v = {"kind": "trade", "verdict": 1, "key": ["age"], "minors_in": 2, "minors_out": 0,
+         "reasons": [{"f": "age", "text": "You get younger: 24 for 33.", "dir": 1},
+                     {"f": "talent", "text": "He had 3.0 WAR last season.", "dir": -1},
+                     {"f": "risk", "text": "His best year stands alone.", "dir": -1}]}
+    p = lazy.players(v)
+    assert p["always Lean yes"] == 7 + 3
+    assert p["(c) Lean yes + age / Lean no + price"] == 10
+    assert p["(b) deal shape"] == 7 + 3
+    assert p["read the reasons"] == 4          # two of three point no: Lean no, one step off, first 'no' reason
+    assert lazy.read_gap(v) == 4 - 7
+
+
+def test_share_string_v2():
+    cfg = scoring.load_config()
+    s = scoring.share_string(12, 64, "Scout", [7, 4, 1, 0, 7], [True, False, True, False, False], 2, cfg,
+                             url="https://x.test/", today=False)
+    lines = s.split("\n")
+    assert lines[2] == "\U0001F7E9\U0001F7E8\U0001F7E7\U0001F7E5\U0001F7E9"
+    assert lines[3:6] == ["Reasons: 2/5", "Bad beats: 2", "Toughest: #4"]
+    assert lines[6] == "https://x.test/?day=12" and "Luck" not in s
+    assert scoring.display_points(7, 5, cfg) == 14 and scoring.display_points(3, 5, cfg) == 6
+
+
+# ------------------------------------------------------------------ the wording, from the pool
+@pytest.fixture(scope="module")
+def sample():
+    from pipeline import fit, pool
+    if not pool.OUT.exists():
+        pytest.skip("the question pool has not been built")
+    consts = fit.load()
+    P = [d for d in pool.load() if d.ok]
+    return consts, P[::7]
+
+
+def test_every_reason_is_true_short_and_clean(sample):
+    consts, P = sample
+    for d in P:
+        g = d.grade
+        R = explain.reasons(g, consts)
+        assert [r["f"] for r in R] == list(g.chips)
+        for r in R:
+            assert len(r["text"]) <= explain.REASON_MAX, r["text"]
+            assert explain.check_template(g, consts, r["tpl"], r["text"]) is None
+            assert explain.banned_in(r["text"]) is None, r["text"]
+            assert not re.search(r"\b(19|20)\d\d\b", r["text"])
+            assert TEMPLATES_HAVE_NOTES
+
+
+TEMPLATES_HAVE_NOTES = all(t.note for t in explain.TEMPLATES.values())
+
+
+def test_every_template_states_when_it_is_true():
+    assert TEMPLATES_HAVE_NOTES
+    assert len({t.f for t in explain.TEMPLATES.values()}) >= 10
+
+
+def test_memo_rules(sample):
+    consts, P = sample
+    for d in P:
+        g = d.grade
+        m = explain.memo(g, consts)
+        assert len(m["summary"]) <= explain.SUMMARY_MAX
+        assert len(m["for"]) <= 2 and len(m["against"]) <= 2
+        if m["hinge"].startswith("Take away"):
+            assert g.key[0] in g.hinges
+        if not g.hinges:
+            assert m["hinge"].startswith("Nothing flips this one on its own. The biggest reason:")
+        for s in [m["summary"], m["hinge"]] + [b["text"] for b in m["for"] + m["against"]]:
+            assert explain.banned_in(s) is None, s
+            if "all but in" in s:
+                assert "You were all but in; what he adds counts in October" in s
+
+
+def test_strip_is_bands_only_and_withheld_need_touches_nothing(sample):
+    consts, P = sample
+    for d in P:
+        g = d.grade
+        cells = explain.strip_cells(g)
+        if d.kind == "rule5" or not cells:
+            continue
+        assert all(set(c) == {"pos", "band", "touched", "soft"} and c["band"] in ("strong", "fine", "weak") for c in cells)
+        if not explain.fit_shown(g):
+            assert not any(c["touched"] for c in cells)
+            assert all(explain.fit_line(g, a, "added") is None for a in g.gets)

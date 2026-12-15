@@ -106,24 +106,46 @@ def gm_title(score: float, cfg: dict) -> str:
     return cfg["titles"][-1]["title"]
 
 
+def display_points(points: float, n_scored: int, cfg: dict) -> float:
+    """A question's points on the day's 100 scale: with five scored, 7/4/1/0 + 3 shows as 14/8/2/0 + 6."""
+    top = cfg["call_points"][0] + cfg["factor_points"]
+    if not n_scored:
+        return 0
+    return js_round(points * 100 / (top * n_scored) * 10) / 10
+
+
 # ---------------------------------------------------------------- share string
-def square(points: float, cfg: dict) -> str:
-    r = points / (cfg["call_points"][0] + cfg["factor_points"])
-    if r >= 0.95:
+def square(call_pts: float, cfg: dict) -> str:
+    """The share square says how close the CALL was, nothing else: dead on, a step off, two, three or no call."""
+    cp = cfg["call_points"]
+    if call_pts >= cp[0]:
         return SQUARES["green"]
-    if r >= 0.65:
+    if call_pts >= cp[1]:
         return SQUARES["yellow"]
-    if r >= 0.35:
+    if call_pts >= cp[2] and call_pts > 0:
         return SQUARES["orange"]
     return SQUARES["red"]
 
 
-def share_string(day_number: int, score: int, title: str, points: list, luck: int, luck_of: int, cfg: dict,
-                 url: str | None = None) -> str:
-    row = "".join(square(p, cfg) for p in points)
-    lines = [f"FLEECED #{day_number}  {score}/100", title, row, f"Luck: {luck}/{luck_of} broke my way"]
+def toughest(call_pts: list, factor_hits: list) -> int:
+    """The scored question (1-based) the player did worst on; the later one on a tie."""
+    best, k = None, 0
+    for i, (c, f) in enumerate(zip(call_pts, factor_hits)):
+        v = c + (1 if f else 0) * 0.5
+        if best is None or v <= best:
+            best, k = v, i + 1
+    return k
+
+
+def share_string(day_number: int, score: int, title: str, call_pts: list, factor_hits: list, bad_beats: int,
+                 cfg: dict, url: str | None = None, today: bool = True) -> str:
+    row = "".join(square(p, cfg) for p in call_pts)
+    lines = [f"FLEECED #{day_number}  {score}/100", title, row,
+             f"Reasons: {sum(1 for f in factor_hits if f)}/{len(factor_hits)}",
+             f"Bad beats: {bad_beats}",
+             f"Toughest: #{toughest(call_pts, factor_hits)}"]
     if url:
-        lines.append(url)
+        lines.append(url if today else f"{url}?day={day_number}")
     return "\n".join(lines)
 
 

@@ -24,11 +24,12 @@ function write(key, value) {
 export const store = {
   stats: () => read('stats', emptyStats()),
   saveStats: (s) => write('stats', s),
-  // progress through one day: { answers: [{ call, factor }], done: bool }
-  day: (n) => read(`day:${n}`, { answers: [], done: false }),
-  saveDay: (n, progress) => write(`day:${n}`, progress),
+  // progress through one day: { answers: [{ call, factor }], done: bool, extras: bool }
+  // (sets of version 2 onwards: Today's five plus Extra innings; older progress is not carried over)
+  day: (n) => read(`day2:${n}`, { answers: [], done: false, extras: false }),
+  saveDay: (n, progress) => write(`day2:${n}`, progress),
   seenIntro: () => read('intro', false),
   setSeenIntro: () => write('intro', true),
-  theme: () => read('theme', null),
-  setTheme: (t) => write('theme', t),
+  seenCoach: () => read('coach', false),
+  setSeenCoach: () => write('coach', true),
 };

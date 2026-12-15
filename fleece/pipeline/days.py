@@ -47,11 +47,12 @@ VERSION = 2
 PER_DAY = 10
 RULE5_DAYS_PER_WEEK = 4
 MAX_CARDS_SCORED, MAX_CARDS_EXTRA, MAX_CARDS_FIRST = 4, 6, 2
+PROSE_MAX = 120             # words a player reads on a scored question before any tap
 WINDOW = 140                 # how far down each kind's queue a day may reach
 TRIES_SCORED, TRIES_EXTRA = 700, 400
 LAZY_TARGET = 50.0           # aim under the validator's 55 with room to spare
-READ_GAP_TARGET = 2.0
-W_LAZY, W_GAP = 200, 200
+READ_GAP_TARGET = 1.0
+W_LAZY, W_GAP = 200, 400
 SWAPS = 400                  # hill-climbing swaps after the random search
 STOP: dict = {}             # why the last build stopped dealing (for the report)
 SCORED_LABEL, EXTRA_LABEL = "Today's five", "Extra innings"
@@ -134,7 +135,7 @@ def _is_famous(d, keys: set) -> bool:
 # ------------------------------------------------------------------ what the builder knows about a question
 class Item:
     __slots__ = ("d", "q", "ans", "kind", "yes", "key0", "race", "needh", "twist", "cards", "pids", "shape",
-                 "deadline", "buyer", "famous", "career", "view", "lazy", "gap", "pos")
+                 "deadline", "buyer", "famous", "career", "view", "lazy", "gap", "pos", "words", "ok")
 
     def __init__(self, d, consts, fam_keys, pos):
         g = d.grade
@@ -164,6 +165,9 @@ class Item:
         self.view = lazy.view_of(self.q, self.ans)
         self.lazy = lazy.players(self.view)
         self.gap = lazy.read_gap(self.view)
+        from .validate import prose_words
+        self.words = prose_words(self.q)
+        self.ok = d.kind != "rule5" and self.cards <= MAX_CARDS_SCORED and self.words <= PROSE_MAX   # may be scored
 
 
 # ------------------------------------------------------------------ the dealer
@@ -232,7 +236,7 @@ def _scored_ok(S: list, n: int, avail_race: bool, want_need: bool, prev_splits) 
         return False
     if sum(it.twist for it in S) > 1:
         return False
-    if any(it.cards > MAX_CARDS_SCORED for it in S):
+    if any(it.cards > MAX_CARDS_SCORED or it.words > PROSE_MAX for it in S):
         return False
     if not any(it.cards <= MAX_CARDS_FIRST for it in S):
         return False
@@ -276,7 +280,7 @@ def _fits_scored(n: int):
     k = n / 5
 
     def fits(base: list, part: list, it) -> bool:
-        if it.cards > MAX_CARDS_SCORED or it in part:
+        if not it.ok or it in part:
             return False
         keys = Counter(x.key0 for x in part)
         if keys[it.key0] + 1 > 2 * k:
@@ -358,11 +362,41 @@ def _sample(rng, cands: list, m: int, must=None) -> list:
     return S
 
 
+SCOREABLE_SHARE = 0.58      # with five scored a day, the share of the scoreable questions kept for Today's five
+LAZY_AIM, GAP_AIM = 5.3, 0.3  # per-question aims (points of 10) for that choice
+
+
+def choose_scoreable(items: dict, share: float = SCOREABLE_SHARE) -> set:
+    """Which questions may ever be scored, chosen once over the whole pool: drop, one at a time, the question
+    that most feeds whichever lazy shortcut is over its aim, until `share` of the candidates is left. The
+    rest still appear, as Extra innings. (Deciding this day by day cannot reach the limits: the shortcuts
+    are a property of the whole pool, not of one day.)"""
+    cand = [it for k in ("trade", "fa") for it in items[k] if it.ok]
+    if not cand:
+        return set()
+    names = sorted(cand[0].lazy)
+    M = np.array([[it.lazy[n] for n in names] + [it.gap] for it in cand], dtype=float)
+    lim = np.array([LAZY_AIM] * len(names) + [GAP_AIM])
+    keep = np.ones(len(cand), bool)
+    target = int(round(len(cand) * share))
+    while keep.sum() > target:
+        exc = np.maximum(0.0, M[keep].mean(0) - lim)
+        score = (M - lim) @ (exc + 1e-3)
+        score[~keep] = -np.inf
+        keep[int(np.argmax(score))] = False
+    return {cand[i].d.id for i in np.flatnonzero(keep)}
+
+
 def deal(items: dict, locked: dict, n_scored: int) -> dict:
     """items: {kind: [Item in calendar order]}. locked: {day: [ids]}.
     Returns {day: (scored [Item], extras [Item])}."""
     by_id = {it.d.id: it for q in items.values() for it in q}
     used = {i for ids in locked.values() for i in ids}
+    if n_scored < PER_DAY:
+        allowed = choose_scoreable(items)
+        for q in items.values():
+            for it in q:
+                it.ok = it.d.id in allowed
     queues = {k: [it for it in q if it.d.id not in used] for k, q in items.items()}
     st = State(n_scored)
     days: dict = {}
@@ -377,17 +411,22 @@ def deal(items: dict, locked: dict, n_scored: int) -> dict:
     while True:
         day += 1
         rng = _rng("day", day)
-        win = {k: q[:WINDOW] for k, q in queues.items()}
+        win = {k: [it for it in q if it.ok][:WINDOW] for k, q in queues.items()}
         pool_sc = win["trade"] + win["fa"]
         avail_race = any(it.race for it in pool_sc)
-        needs = [it for it in pool_sc if it.needh]
+        needs = [it for it in pool_sc if it.needh and it.words <= PROSE_MAX and it.cards <= MAX_CARDS_SCORED]
         want_need = bool(needs) and day % need_every == 0
-        left_t, left_f = len(queues["trade"]), len(queues["fa"])
+        # deal scored trades and signings in proportion to what can still be scored, so neither runs out first
+        left_t = sum(1 for it in queues["trade"] if it.ok)
+        left_f = sum(1 for it in queues["fa"] if it.ok)
         best, best_pen = None, None
-        for wide in (False, True):
+        for wide, relax in ((False, False), (True, False), (True, True)):
             if wide:                     # nothing fitted near the front of the queues: look at all of them
-                win = {k: list(q) for k, q in queues.items()}
+                win = {k: [it for it in q if it.ok] for k, q in queues.items()}
                 pool_sc = win["trade"] + win["fa"]
+            if relax:                    # the race or need questions left cannot be fitted: the pool no longer allows one
+                avail_race = False
+                want_need = False
             for t in range(TRIES_SCORED):
                 share = left_t / max(left_t + left_f, 1)
                 nt = int(np.clip(round(n_scored * share + rng.normal(0, 0.9)), 1, n_scored - 1))
@@ -427,7 +466,7 @@ def deal(items: dict, locked: dict, n_scored: int) -> dict:
             r5 = day in r5_days and queues["rule5"]
             bestE, bestE_pen = None, None
             for wide in (False, True):
-                src = queues if wide else win
+                src = queues if wide else {k: q[:WINDOW] for k, q in queues.items()}
                 restt = [it for it in src["trade"] if it not in S]
                 restf = [it for it in src["fa"] if it not in S]
                 r5win = {"rule5": src["rule5"][:20] if not wide else src["rule5"]}
@@ -450,7 +489,9 @@ def deal(items: dict, locked: dict, n_scored: int) -> dict:
                         continue
                     # extras soak up the questions shortcuts do well on, so the scored sets keep the hard ones
                     friendly = sum(max(it.lazy.values()) for it in E if it.kind != "rule5")
-                    pen = 0.01 * sum(it.pos for it in E) / len(E) - 0.5 * friendly
+                    # and they use up what could never be scored first (too many cards or words)
+                    keep = sum(1 for it in E if it.ok)
+                    pen = 0.01 * sum(it.pos for it in E) / len(E) - 0.5 * friendly + 8 * keep
                     if bestE is None or pen < bestE_pen:
                         bestE, bestE_pen = E, pen
                 if bestE is not None:
@@ -527,6 +568,20 @@ def prepare(consts: dict, qualifiers: list) -> dict:
     return items
 
 
+def about_numbers(days: dict, consts: dict) -> dict:
+    """The figures quoted in How it works ("Why a hole rarely decides it"), read from the fitted constants and
+    from the day files themselves, so the paragraph can never drift from the data."""
+    rc = consts["roster"]
+    scored = [it for S, _E in days.values() for it in S]
+    added = rc["typical_fit"]["hitter_added"]["winter"][0]
+    return {"second_string": round(100 * float(rc["lineup"]["w"][1])),
+            "crowd_cost": round(abs(float(added)), 2),
+            "in_season_share": round(100 * float(rc["in_season_share"])),
+            "need_key": sum(1 for it in scored if "need" in it.d.grade.key),
+            "need_hinge": sum(1 for it in scored if "need" in it.d.grade.hinges),
+            "scored": len(scored)}
+
+
 def build(out_dir: Path = OUT, ledger_path: Path = LEDGER, quiet: bool = False, n_scored: int | None = None) -> dict:
     consts = fit.load()
     everything = pool.load()
@@ -545,7 +600,8 @@ def build(out_dir: Path = OUT, ledger_path: Path = LEDGER, quiet: bool = False, 
         _write(out_dir / f"{day:04d}.json", render_day(day, S, E))
     today = market.today_season(consts)      # the yardstick for "today's money", named in How it works
     _write(out_dir / "index.json", {"v": VERSION, "days": len(days), "scored_per_day": n_scored,
-                                    "money": {"season": today, "per_win": round(market.price_per_win(today, consts))}})
+                                    "money": {"season": today, "per_win": round(market.price_per_win(today, consts))},
+                                    "about": about_numbers(days, consts)})
     new_ledger = {"seed": SEED, "locked_through": locked_n,
                   "days": {str(day): [it.d.id for it in S + E] for day, (S, E) in sorted(days.items())}}
     ledger_path.write_text(json.dumps(new_ledger, indent=0) + "\n", encoding="utf-8")

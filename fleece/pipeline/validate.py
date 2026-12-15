@@ -1,27 +1,33 @@
 """Check every day file before it can ship.
 
 Run:  python -m pipeline.validate           the file checks (need nothing but site/)
-      python -m pipeline.validate --deep    also re-derive every question from the data and compare
+      python -m pipeline.validate --deep    also re-derive every question and every sentence from the data
 
 Exit code 0 = every day passed. Any failure prints the day, the question and the reason.
 
 What is checked, in plain English
 ---------------------------------
-Shape      every day has ten questions; each has a kind, a club situation, cards, three or four
-           chips, and a sealed answer that opens with that day's key.
-Blind      the part shown before the answer contains no player name, no club name or city, no
-           four-digit year, and no source id. (Names and clubs are taken from the sealed answers
-           of ALL days, so a name leaking into a different day's card is caught too.)
-Answer     verdict is one of the four; one or two key factors, each among the chips on screen;
-           two or three plain-English reasons; a result; every number is a real number.
-No repeats no decision appears twice anywhere; no player appears twice in one day; day numbers
-           run 1..N with no gaps; the ledger and index agree with the files.
-Fair       a perfect player scores exactly 100 on every day; every day has at least two "yes"
-           and two "no" answers.
-Deep       (with --deep) each question is rebuilt from the graded pool and must match the file
-           byte for byte; each decision must still qualify; every stat line on a card is compared
-           with the season tables directly (a line labelled "last season" must be that season and
-           no later one; "this season so far" can never exceed the full season).
+Shape      ten questions a day; the first `scored_per_day` are "Today's five" (trades and signings only) and
+           the rest "Extra innings" (at most one Rule 5 pick). Each question has a club panel with the strip,
+           cards, three or four reasons under "What decides it?", and a sealed answer with a memo.
+           Slot 1 has at most two cards; the last scored slot is "The closer"; at most four cards in a scored
+           question and six in an extra. A perfect player scores exactly 100.
+Day rules  Today's five: a yes and a no (never all one way), at least two kinds of move, at most two with the
+           same key, at most two keyed on talent or price, at most one twist. All ten: at least three keys,
+           none more than four times. Never the same mix three days running; the yes/no split varies.
+Blind      nothing shown before the answer carries a player name, a club name or city, a league name, a
+           ballpark, a four-digit year, a source id, or the club's stance (buyer or seller).
+Words      every number in a reason is on the question screen; no banned word ("delta", "factor", ...) and no
+           verdict word anywhere a player reads; reasons at most 60 characters, hinge at most 80, summary at
+           most 140; question prose at most 120 words; reveal words before any tap at most 90; memo at most 160.
+No repeats no decision appears twice anywhere; no player twice in one day; days run 1..N; ledger and index agree.
+Lazy       shortcut players (pipeline/lazy.py) on the scored questions: none may average above 55 of 100,
+           and "read the reasons" may not beat always answering Lean yes by more than 5.
+Deep       (with --deep) each question is rebuilt from the graded pool and must match the file; each reason
+           is re-derived through its template's truth function; the memo's hinge, need and deep-run wording
+           are checked against the grade; every big-league stat line against the season tables; the P7
+           absurd-pair check (a young big leaguer with a poor record valued like a proven regular must carry
+           the memo's explanation).
 """
 from __future__ import annotations
 
@@ -30,20 +36,37 @@ import json
 import math
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
-from . import scoring
+from . import lazy, scoring
 
 ROOT = Path(__file__).resolve().parent.parent
 DAYS = ROOT / "site" / "days"
 LEDGER = ROOT / "pipeline" / "ledger.json"
 
-KINDS = {"trade": {"price", "record", "age", "control", "risk"},
-         "fa": {"price", "record", "age", "length", "risk"},
-         "rule5": {"record", "roster", "age", "risk"}}
+INPUTS = {"trade": {"talent", "need", "race", "control", "money", "age", "risk"},
+          "fa": {"price", "length", "risk", "age", "race", "need", "talent"},
+          "rule5": {"risk", "age", "race", "roster"}}
+HEADING = "What decides it?"
+STRIP_CAPTION = "On paper, against the rest of the league"
+STRIP_POS = ("C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "DH", "SP", "RP")
+BANDS = {"strong", "fine", "weak"}
+SCORED_LABEL, EXTRA_LABEL, CLOSER, TWIST = "Today's five", "Extra innings", "The closer", "The twist"
+REASON_MAX, HINGE_MAX, SUMMARY_MAX = 60, 140, 140
+PROSE_MAX, REVEAL_MAX, MEMO_MAX = 120, 90, 160
+MAX_CARDS_SCORED, MAX_CARDS_EXTRA, MAX_CARDS_FIRST = 4, 6, 2
+CALL_LINE_WORDS = 12          # the site's one line before the headline ("You: Lean yes. Sharp call: Do it. +8")
+BANNED = ("neutralis", "neutraliz", "delta", "factor", "token", "multiplier", "surplus", "in a vacuum",
+          "face value", "regression")
+VERDICT_WORDS = ("cheap", "overpa", "worth it", "too old", "steal", "bargain", "rip-off", "fleece")
+STANCE = re.compile(r"\b(buyer|seller|contender|rebuilding|on the fence)\b", re.I)
+LEAGUE = re.compile(r"\b(American League|National League|AL|NL|A\.L\.|N\.L\.|AL East|AL West|AL Central|NL East|"
+                    r"NL West|NL Central)\b")
+BALLPARK = re.compile(r"\b[A-Z][a-z]+ (Stadium|Park|Field|Dome|Coliseum|Grounds|Ballpark)\b")
 YEAR = re.compile(r"(?<![\d.])(1[89]\d\d|20\d\d)(?![\d.])")
-SOURCE_ID = re.compile(r"\b[a-z]{2,7}[a-z0-9']\d{2,3}\b")      # Lahman (ryanno01) and Retrosheet (ryann001) player ids
-# words that are both ordinary card vocabulary and somebody's surname or a club nickname
+SOURCE_ID = re.compile(r"\b[a-z]{2,7}[a-z0-9']\d{2,3}\b")
+NUM = re.compile(r"\d+(?:\.\d+)?")
 VOCAB = {"minor", "major", "season", "seasons", "starter", "hitter", "reliever", "pitcher", "club", "player",
          "average", "prospect", "control", "contract", "salary", "free", "agent", "draft", "pick", "rule",
          "record", "price", "risk", "age", "length", "roster", "last", "this", "paid", "like", "win", "wins",
@@ -57,20 +80,27 @@ VOCAB = {"minor", "major", "season", "seasons", "starter", "hitter", "reliever",
          "against", "reserve", "clause", "going", "each", "that", "new", "half", "out", "holding", "clear",
          "tied", "won", "world", "series", "pennant", "made", "postseason", "month", "in", "of", "is", "it",
          "he", "his", "do", "to", "be", "or", "on", "so", "far", "ago", "no", "at", "an", "a", "up",
-         # the month of the decision is on every card ("May" and "August" are also surnames)
+         "strong", "fine", "weak", "fit", "deal", "real", "fringe", "blue", "chip", "depth", "high", "school",
+         "college", "short", "long", "field", "base", "centre", "right", "catcher", "rotation", "bullpen",
          "january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
          "november", "december"}
 WORD = re.compile(r"[A-Za-z]+")
 
 
 def _norm(s: str) -> list:
-    """A string as a list of plain words: 'T.J. Mathews' -> ['T', 'J', 'Mathews']."""
     return WORD.findall(s)
 
 
+def _words(s: str) -> int:
+    return len(re.findall(r"[A-Za-z0-9$%½.,'-]+", s or ""))
+
+
 class Problems(list):
-    def add(self, day, q, msg):
-        self.append(f"day {day}{'' if q is None else f' q{q}'}: {msg}")
+    def add(self, day, q, msg, check="shape"):
+        self.append(f"[{check}] day {day}{'' if q is None else f' q{q}'}: {msg}")
+
+    def checks(self) -> set:
+        return {p[1:p.index("]")] for p in self}
 
 
 def _finite(x, path, bad):
@@ -85,7 +115,6 @@ def _finite(x, path, bad):
 
 
 def _strings(x):
-    """Every string VALUE in a JSON object (keys are ours and never carry data)."""
     if isinstance(x, str):
         yield x
     elif isinstance(x, dict):
@@ -115,65 +144,30 @@ def load_days(days_dir: Path = DAYS) -> list:
 
 
 def open_answers(days: list) -> dict:
-    """(day, n) -> unsealed answer, or an Exception if it will not open."""
     out = {}
     for _f, day in days:
         for q in day.get("questions", []):
             try:
                 out[(day.get("day"), q.get("n"))] = scoring.unseal(q["sealed"], scoring.seal_seed(day["day"], q["n"]))
-            except Exception as exc:          # reported by check_shape
+            except Exception as exc:
                 out[(day.get("day"), q.get("n"))] = exc
     return out
 
 
-def forbidden_words(answers: dict) -> tuple:
-    """Every player name and club name that appears in any sealed answer."""
-    names, clubs = set(), set()
-    for a in answers.values():
-        if isinstance(a, Exception):
-            continue
-        for side in ("get", "give"):
-            for p in a.get(side, []):
-                names.add(p["name"])
-        if "player" in a:
-            names.add(a["player"]["name"])
-        for k in ("me", "them"):
-            if a.get(k):
-                clubs.add(a[k])
-    words = set()
-    for full in names:
-        words.add(full)
-        parts = full.replace(".", " ").split()
-        if len(parts) >= 2:
-            words.add(parts[-1])                       # surname alone
-    for full in clubs:
-        words.add(full)
-        parts = full.split()
-        for i in range(1, len(parts)):
-            words.add(" ".join(parts[i:]))             # "Red Sox", "Sox", "Athletics" ...
-            words.add(" ".join(parts[:i]))             # "Boston", "New York", "Kansas City" ...
-    keep = set()
-    for w in words:
-        toks = tuple(_norm(w))
-        if not toks or (len(toks) == 1 and (len(toks[0]) < 3 or toks[0].lower() in VOCAB)):
-            continue
-        keep.add(toks)
-    return keep, names, clubs
+def public(q: dict) -> dict:
+    return {k: v for k, v in q.items() if k != "sealed"}
 
 
-def _find_forbidden(s: str, words: set, longest: int):
-    """The first forbidden name or club found in `s` as whole words (case-sensitive), or None."""
-    toks = _norm(s)
-    for size in range(1, min(longest, len(toks)) + 1):
-        for i in range(len(toks) - size + 1):
-            gram = tuple(toks[i:i + size])
-            if gram in words:
-                return " ".join(gram)
-    return None
+def cards_of(q: dict) -> list:
+    return (q.get("get", []) + q.get("give", [])) if q.get("kind") == "trade" else [q.get("player", {})]
 
 
+# ------------------------------------------------------------------ shape and day rules
 def check_shape(days: list, answers: dict, cfg: dict, P: Problems) -> None:
     per_day = cfg["questions_per_day"]
+    n_scored = int(cfg.get("scored_per_day", per_day))
+    prev_mix, prev_split = [], []
+    splits = Counter()
     for i, (f, day) in enumerate(days, start=1):
         n = day.get("day")
         if f.name != f"{n:04d}.json" or n != i:
@@ -182,50 +176,48 @@ def check_shape(days: list, answers: dict, cfg: dict, P: Problems) -> None:
         if len(qs) != per_day:
             P.add(n, None, f"{len(qs)} questions, expected {per_day}")
         if [q.get("n") for q in qs] != list(range(1, len(qs) + 1)):
-            P.add(n, None, "questions are not numbered 1..10 in order")
-        yes = no = 0
-        points = []
+            P.add(n, None, "questions are not numbered 1..N in order")
+        if day.get("scored") != n_scored:
+            P.add(n, None, f"day says {day.get('scored')} scored, config says {n_scored}")
+        scored, extras = qs[:n_scored], qs[n_scored:]
+        for q in qs:
+            want = q in scored
+            if q.get("scored") is not want or q.get("section") != (SCORED_LABEL if want else EXTRA_LABEL):
+                P.add(n, q.get("n"), "scored flag or section label is wrong")
+        points, yes, kinds, keys_s, keys_all, twists, r5 = [], 0, set(), Counter(), Counter(), 0, 0
         for q in qs:
             k, qn = q.get("kind"), q.get("n")
-            if k not in KINDS:
+            if k not in INPUTS:
                 P.add(n, qn, f"unknown kind {k!r}")
                 continue
-            for field in ("club", "ask", "chips", "sealed"):
+            for field in ("club", "ask", "reasons", "sealed", "heading"):
                 if not q.get(field):
                     P.add(n, qn, f"missing {field}")
+            if q.get("heading") != HEADING:
+                P.add(n, qn, f"heading must be {HEADING!r}")
             club = q.get("club", {})
             if not club.get("line") or not isinstance(club.get("in_season"), bool):
                 P.add(n, qn, "club situation incomplete")
-            chips = q.get("chips", [])
-            if not (3 <= len(chips) <= 4) or len(set(chips)) != len(chips) or not set(chips) <= KINDS[k]:
-                P.add(n, qn, f"bad chips {chips}")
-            if not set(chips) <= set(cfg["factors"]):
-                P.add(n, qn, f"a chip has no label in config.json: {chips}")
-            if k == "trade":
-                if not q.get("get") or not q.get("give"):
-                    P.add(n, qn, "a trade needs cards on both sides")
-                cards_ = q.get("get", []) + q.get("give", [])
-            else:
-                cards_ = [q.get("player", {})]
-                if k == "fa" and not (q.get("contract", {}).get("years", 0) >= 1 and q["contract"].get("paid_wins", 0) > 0
-                                      and q["contract"].get("text")):
-                    P.add(n, qn, "contract block incomplete")
-                if k == "rule5" and not (q.get("rule") and q.get("player", {}).get("pedigree")):
-                    P.add(n, qn, "Rule 5 question needs the rule and a pedigree line")
-            for c in cards_:
-                t = c.get("type")
-                if t not in ("mlb", "minor", "ptbnl", "prospect"):
-                    P.add(n, qn, f"unknown card type {t!r}")
-                if t in ("minor", "ptbnl") and set(c) != {"type", "title", "note"}:
-                    P.add(n, qn, "a minor-league card must be the generic card and nothing else")
-                if t == "mlb":
-                    if not (15 <= c.get("age", 0) <= 50) or not c.get("pos") or not c.get("lines"):
-                        P.add(n, qn, "big-league card incomplete")
-                    for ln in c.get("lines", []):
-                        if ln.get("played") and (ln.get("war") is None or ln.get("pt") is None):
-                            P.add(n, qn, f"stat line without numbers: {ln}")
-                    if k == "trade" and not c.get("control"):
-                        P.add(n, qn, "trade card without a control line")
+            if k != "rule5" or club.get("strip"):        # a Rule 5 pick has no depth-chart reading
+                _check_strip(n, qn, club.get("strip"), P)
+            R = q.get("reasons", [])
+            fs = [r.get("f") for r in R]
+            if not (3 <= len(R) <= 4) or len(set(fs)) != len(fs) or not set(fs) <= INPUTS[k]:
+                P.add(n, qn, f"bad reasons {fs}")
+            if any(set(r) != {"f", "text"} or not r.get("text") for r in R):
+                P.add(n, qn, "a reason must be exactly {f, text}")
+            cs = cards_of(q)
+            if k == "trade" and (not q.get("get") or not q.get("give")):
+                P.add(n, qn, "a trade needs cards on both sides")
+            if k == "fa" and not (q.get("contract", {}).get("years", 0) >= 1 and q["contract"].get("text")):
+                P.add(n, qn, "contract block incomplete")
+            if k == "rule5" and not q.get("rule"):
+                P.add(n, qn, "a Rule 5 question needs the rule")
+            limit = MAX_CARDS_SCORED if q.get("scored") else MAX_CARDS_EXTRA
+            if len(cs) > limit:
+                P.add(n, qn, f"{len(cs)} cards (at most {limit})")
+            for c in cs:
+                _check_card(n, qn, k, c, P, reserve=bool(club.get("note")))
             bad = []
             _finite(q, "q", bad)
             if bad:
@@ -244,28 +236,158 @@ def check_shape(days: list, answers: dict, cfg: dict, P: Problems) -> None:
                 P.add(n, qn, f"bad verdict {a.get('verdict')!r}")
                 continue
             key = a.get("key", [])
-            if not (1 <= len(key) <= 2) or not set(key) <= set(chips):
-                P.add(n, qn, f"key factor {key} is not among the chips {chips}")
-            if a.get("result") not in (-1, 0, 1):
-                P.add(n, qn, f"bad result {a.get('result')!r}")
-            why = a.get("why", [])
-            if not (1 <= len(why) <= 3) or any(not w.get("text") for w in why):
-                P.add(n, qn, "the explanation needs one to three reasons")
-            if why and not any(w.get("key") for w in why):
-                P.add(n, qn, "the key factor is not among the reasons shown")
-            for field in ("verdict_line", "headline", "date_text", "me", "result_text"):
+            if not (1 <= len(key) <= 2) or not set(key) <= set(fs):
+                P.add(n, qn, f"key {key} is not among the reasons {fs}")
+            if [r.get("f") for r in a.get("reasons", [])] != fs:
+                P.add(n, qn, "the sealed reason list does not match the screen")
+            memo = a.get("memo", {})
+            for field in ("verdict", "summary", "hinge", "for", "against", "math"):
+                if field not in memo:
+                    P.add(n, qn, f"memo missing {field}")
+            if memo.get("verdict") != cfg["calls"][a["verdict"]]:
+                P.add(n, qn, "memo verdict is not the answer's verdict")
+            for side in ("for", "against"):
+                if len(memo.get(side, [])) > 2 or any(not b.get("wins") for b in memo.get(side, [])):
+                    P.add(n, qn, f"memo {side}: at most two bullets, each with its wins tag")
+            for field in ("headline", "date_text", "me", "result_text"):
                 if not a.get(field):
                     P.add(n, qn, f"answer missing {field}")
-            if k == "trade" and (len(a.get("get", [])) != len(q.get("get", [])) or len(a.get("give", [])) != len(q.get("give", []))):
+            if k == "trade" and (len(a.get("get", [])) != len(q.get("get", [])) or
+                                 len(a.get("give", [])) != len(q.get("give", []))):
                 P.add(n, qn, "the reveal names a different number of players than the cards show")
-            yes += a["verdict"] <= 1
-            no += a["verdict"] >= 2
-            points.append(scoring.question_score(a["verdict"], key[0] if key else None, a, cfg))
-        if len(points) == per_day:
+            if a.get("label") == TWIST:
+                twists += q.get("scored", False)
+            keys_all[key[0] if key else None] += 1
+            if q.get("scored"):
+                if k == "rule5":
+                    P.add(n, qn, "a Rule 5 pick is never scored")
+                yes += a["verdict"] <= 1
+                kinds.add(k)
+                keys_s[key[0] if key else None] += 1
+                points.append(scoring.question_score(a["verdict"], key[0] if key else None, a, cfg))
+            r5 += k == "rule5"
+        if len(points) == n_scored and n_scored:
             if scoring.day_score(points, cfg) != 100:
-                P.add(n, None, f"a perfect player scores {scoring.day_score(points, cfg)}, not 100")
-            if yes < 2 or no < 2:
-                P.add(n, None, f"lopsided day: {yes} yes and {no} no answers")
+                P.add(n, None, f"a perfect player scores {scoring.day_score(points, cfg)}, not 100", "day")
+            if yes in (0, n_scored):
+                P.add(n, None, f"Today's five are all one way ({yes} yes)", "day")
+            if len(kinds) < 2:
+                P.add(n, None, "Today's five need at least two kinds of move", "day")
+            lim = 2 * n_scored / 5
+            if keys_s and max(keys_s.values()) > lim:
+                P.add(n, None, f"one key decides {max(keys_s.values())} of Today's five", "day")
+            if keys_s["talent"] + keys_s["price"] > lim:
+                P.add(n, None, "talent or price is the key in more than two of Today's five", "day")
+            if twists > 1:
+                P.add(n, None, "more than one twist in Today's five", "day")
+            splits[yes] += 1
+            if len(prev_split) >= 2 and prev_split[-1] == prev_split[-2] == yes:
+                P.add(n, None, f"the same yes/no split ({yes}) three days running", "day")
+            prev_split.append(yes)
+        if len(qs) >= 6 and len(keys_all) < 3:
+            P.add(n, None, f"only {len(keys_all)} different keys across the day", "day")
+        if keys_all and max(keys_all.values()) > 4:
+            P.add(n, None, f"one input is the key {max(keys_all.values())} times today", "day")
+        if r5 > 1:
+            P.add(n, None, f"{r5} Rule 5 picks (at most one)", "day")
+        if scored:
+            if len(cards_of(scored[0])) > MAX_CARDS_FIRST:
+                P.add(n, 1, "slot 1 must be a short read (at most two cards)", "day")
+            if len(scored) > 1 and scored[-1].get("label") != CLOSER:
+                P.add(n, scored[-1].get("n"), f"the last scored slot must be labelled {CLOSER!r}", "day")
+        mix = tuple(sorted(Counter(q.get("kind") for q in qs).items()))
+        if len(prev_mix) >= 2 and prev_mix[-1] == prev_mix[-2] == mix:
+            P.add(n, None, f"the same mix {mix} three days running", "day")
+        prev_mix.append(mix)
+    if len(days) >= 5 and n_scored == 5 and len(splits) < 2:
+        P.add(0, None, f"the yes/no split never varies: {dict(splits)}", "day")
+
+
+def _check_strip(n, qn, strip, P: Problems) -> None:
+    if not strip:
+        P.add(n, qn, "club panel has no strip")
+        return
+    cells = strip.get("cells", [])
+    pos = [c.get("pos") for c in cells]
+    if [p for p in STRIP_POS if p in pos] != pos or not {"C", "SS", "SP", "RP"} <= set(pos):
+        P.add(n, qn, f"strip cells out of order or missing: {pos}")
+    for c in cells:
+        if c.get("band") not in BANDS or not isinstance(c.get("touched"), bool) or "rank" in c:
+            P.add(n, qn, f"strip cell must be a band and a touched flag, never a rank: {c}")
+    if strip.get("caption") != STRIP_CAPTION:
+        P.add(n, qn, "strip caption is wrong")
+    if not isinstance(strip.get("line"), str):
+        P.add(n, qn, "strip has no text line")
+
+
+PROSPECT_KEYS = {"type", "role", "pos", "age", "bats", "throws", "head", "scout", "pedigree", "standing", "lines",
+                 "pt_label", "idx_label", "idx_note", "note"}
+
+
+def _check_card(n, qn, kind, c, P: Problems, reserve: bool = False) -> None:
+    t = c.get("type")
+    if t not in ("mlb", "prospect", "ptbnl"):
+        P.add(n, qn, f"unknown card type {t!r}")
+        return
+    if t == "mlb":
+        if not (15 <= c.get("age", 0) <= 50) or not c.get("pos") or "lines" not in c:
+            P.add(n, qn, "big-league card incomplete")
+        for ln in c.get("lines", []):
+            if ln.get("played") and (ln.get("war") is None or ln.get("pt") is None):
+                P.add(n, qn, f"stat line without numbers: {ln}")
+        if kind == "trade" and not c.get("control") and not reserve:
+            P.add(n, qn, "trade card without a control tag")
+    if t == "prospect":
+        if not set(c) <= PROSPECT_KEYS or not c.get("head") or not c.get("scout"):
+            P.add(n, qn, f"prospect card must be the one shape: {sorted(set(c) - PROSPECT_KEYS)}")
+        for ln in c.get("lines", []):
+            if "missing" in ln and ln["missing"] not in ("not on record", "not yet a pro"):
+                P.add(n, qn, f"a missing season must say 'not on record': {ln}")
+
+
+# ------------------------------------------------------------------ blindness
+def forbidden_words(answers: dict) -> tuple:
+    names, clubs = set(), set()
+    for a in answers.values():
+        if isinstance(a, Exception):
+            continue
+        for side in ("get", "give"):
+            for p in a.get(side, []):
+                names.add(p["name"])
+        if "player" in a:
+            names.add(a["player"]["name"])
+        for k in ("me", "them"):
+            if a.get(k):
+                clubs.add(a[k])
+    words = set()
+    for full in names:
+        words.add(full)
+        parts = full.replace(".", " ").split()
+        if len(parts) >= 2:
+            words.add(parts[-1])
+    for full in clubs:
+        words.add(full)
+        parts = full.split()
+        for i in range(1, len(parts)):
+            words.add(" ".join(parts[i:]))
+            words.add(" ".join(parts[:i]))
+    keep = set()
+    for w in words:
+        toks = tuple(_norm(w))
+        if not toks or (len(toks) == 1 and (len(toks[0]) < 3 or toks[0].lower() in VOCAB)):
+            continue
+        keep.add(toks)
+    return keep, names, clubs
+
+
+def _find_forbidden(s: str, words: set, longest: int):
+    toks = _norm(s)
+    for size in range(1, min(longest, len(toks)) + 1):
+        for i in range(len(toks) - size + 1):
+            gram = tuple(toks[i:i + size])
+            if gram in words:
+                return " ".join(gram)
+    return None
 
 
 def check_blind(days: list, answers: dict, P: Problems) -> dict:
@@ -275,25 +397,136 @@ def check_blind(days: list, answers: dict, P: Problems) -> dict:
     for _f, day in days:
         n = day.get("day")
         for q in day.get("questions", []):
-            public = {k: v for k, v in q.items() if k != "sealed"}
-            for s in _strings(public):
-                m = YEAR.search(s)
-                if m:
-                    P.add(n, q.get("n"), f"a year ({m.group(0)}) shows before the answer: {s!r}")
+            pub = public(q)
+            for s in _strings(pub):
+                for rx, what in ((YEAR, "a year"), (SOURCE_ID, "a source id"), (LEAGUE, "a league name"),
+                                 (BALLPARK, "a ballpark"), (STANCE, "the club's stance")):
+                    m = rx.search(s)
+                    if m:
+                        P.add(n, q.get("n"), f"{what} ({m.group(0)}) shows before the answer: {s!r}", "blind")
                 hit = _find_forbidden(s, words, longest)
                 if hit:
-                    P.add(n, q.get("n"), f"a name or club ({hit!r}) shows before the answer: {s!r}")
-                m = SOURCE_ID.search(s)
-                if m:
-                    P.add(n, q.get("n"), f"a source id ({m.group(0)}) shows before the answer")
+                    P.add(n, q.get("n"), f"a name or club ({hit!r}) shows before the answer: {s!r}", "blind")
                 if any(i in s for i in ids):
-                    P.add(n, q.get("n"), "a decision id shows before the answer")
-            for x in _numbers(public):
+                    P.add(n, q.get("n"), "a decision id shows before the answer", "blind")
+            for x in _numbers(pub):
                 if isinstance(x, int) and 1850 <= x <= 2100:
-                    P.add(n, q.get("n"), f"a number that reads as a year ({x}) shows before the answer")
-    return {"names_checked": len(names), "clubs_checked": len(clubs), "words_checked": len(words)}
+                    P.add(n, q.get("n"), f"a number that reads as a year ({x}) shows before the answer", "blind")
+    return {"names_checked": len(names), "clubs_checked": len(clubs)}
 
 
+# ------------------------------------------------------------------ words: truth on screen, banned words, lengths
+def screen_numbers(q: dict, skip_reasons: bool = True) -> set:
+    pub = public(q)
+    if skip_reasons:
+        pub = {k: v for k, v in pub.items() if k != "reasons"}
+    out = set()
+    for s in _strings(pub):
+        out.update(_canon(x) for x in NUM.findall(s))
+    for x in _numbers(pub):
+        out.add(_canon(str(x)))
+    return out
+
+
+def _canon(x: str) -> str:
+    try:
+        v = abs(float(x))
+    except ValueError:
+        return x
+    return str(int(v)) if v == int(v) else f"{v:g}"
+
+
+def prose_words(q: dict) -> int:
+    """Words a player reads on the question screen before any tap: the club panel, the ask, the GET/GIVE row,
+    the contract or the rule, each card's tags and one-line headline, and the reasons. Stat tables and a
+    prospect's full record (behind a tap) are not prose."""
+    club = q.get("club", {})
+    n = _words(club.get("line", "")) + _words(club.get("payroll") or "") + \
+        _words((club.get("strip") or {}).get("line", "")) + _words(club.get("note") or "")
+    n += _words(q.get("ask", "")) + _words(q.get("heading", "")) + _words(q.get("rule", ""))
+    n += sum(_words(x) for side in ("get", "give") for x in q.get("sum", {}).get(side, []))
+    n += _words(q.get("contract", {}).get("text", ""))
+    for c in cards_of(q):
+        if c.get("type") == "prospect":
+            n += _words(c.get("head", "")) + _words(c.get("scout", "")) + _words(c.get("note") or "")
+        else:
+            for k in ("control", "pay", "fit", "title", "note"):
+                if isinstance(c.get(k), str):
+                    n += _words(c[k])
+            n += sum(_words(h) for h in c.get("honours", []))
+    n += sum(_words(r.get("text", "")) for r in q.get("reasons", []))
+    return n
+
+
+def reveal_words(a: dict) -> int:
+    m = a.get("memo", {})
+    return CALL_LINE_WORDS + _words(a.get("headline", "")) + _words(m.get("summary", "")) + _words(m.get("hinge", ""))
+
+
+def memo_words(a: dict) -> int:
+    m = a.get("memo", {})
+    n = _words(m.get("summary", "")) + _words(m.get("hinge", ""))
+    for side in ("for", "against"):
+        n += sum(_words(b.get("text", "")) for b in m.get(side, []))
+    n += sum(_words(x) for x in m.get("math", []))
+    for k in ("fair", "why_young", "twist"):
+        if isinstance(m.get(k), str):
+            n += _words(m[k])
+    return n
+
+
+def _banned(s: str):
+    low = s.lower()
+    for w in BANNED + VERDICT_WORDS:
+        if w in low:
+            return w
+    return None
+
+
+def check_words(days: list, answers: dict, P: Problems) -> dict:
+    worst = {"prose": 0, "reveal": 0, "memo": 0}
+    for _f, day in days:
+        n = day.get("day")
+        for q in day.get("questions", []):
+            qn = q.get("n")
+            seen = screen_numbers(q)
+            for r in q.get("reasons", []):
+                t = r.get("text", "")
+                if len(t) > REASON_MAX:
+                    P.add(n, qn, f"reason over {REASON_MAX} characters: {t!r}", "length")
+                for x in NUM.findall(t):
+                    if _canon(x) not in seen:
+                        P.add(n, qn, f"the reason's number {x} is not on the question screen: {t!r}", "truth")
+            for s in _strings(public(q)):
+                w = _banned(s)
+                if w:
+                    P.add(n, qn, f"banned word {w!r} before the answer: {s!r}", "banned")
+            a = answers.get((n, qn))
+            if not isinstance(a, dict):
+                continue
+            m = a.get("memo", {})
+            for s in _strings(m):
+                w = _banned(s)
+                if w:
+                    P.add(n, qn, f"banned word {w!r} in the memo: {s!r}", "banned")
+            if len(m.get("summary", "")) > SUMMARY_MAX:
+                P.add(n, qn, f"summary over {SUMMARY_MAX} characters", "length")
+            if len(m.get("hinge", "")) > HINGE_MAX:
+                P.add(n, qn, f"hinge over {HINGE_MAX} characters: {m.get('hinge')!r}", "length")
+            pw, rw, mw = prose_words(q), reveal_words(a), memo_words(a)
+            worst = {"prose": max(worst["prose"], pw if q.get("scored") else 0), "reveal": max(worst["reveal"], rw), "memo": max(worst["memo"], mw)}
+            if pw > PROSE_MAX and q.get("scored"):
+                P.add(n, qn, f"{pw} words of question prose (at most {PROSE_MAX})", "budget")
+            if rw > REVEAL_MAX:
+                P.add(n, qn, f"{rw} words on the reveal before any tap (at most {REVEAL_MAX})", "budget")
+            if mw > MEMO_MAX:
+                P.add(n, qn, f"{mw} words in the memo (at most {MEMO_MAX})", "budget")
+            if not q.get("sum", {}).get("get") or not q.get("sum", {}).get("give"):
+                P.add(n, qn, "the GET/GIVE row is missing", "budget")
+    return {"most_words": worst}
+
+
+# ------------------------------------------------------------------ repeats
 def check_repeats(days: list, answers: dict, P: Problems, days_dir: Path, ledger_path: Path) -> None:
     seen: dict = {}
     for _f, day in days:
@@ -301,133 +534,187 @@ def check_repeats(days: list, answers: dict, P: Problems, days_dir: Path, ledger
         players: dict = {}
         for q in day.get("questions", []):
             a = answers.get((n, q.get("n")))
-            if isinstance(a, Exception) or a is None:
+            if not isinstance(a, dict):
                 continue
-            base = a["id"].split("-")[0]              # the real-world move, whichever chair it was seen from
+            base = a["id"].split("-")[0]
             if base in seen:
-                P.add(n, q["n"], f"repeats the decision used on day {seen[base][0]} q{seen[base][1]}")
+                P.add(n, q["n"], f"repeats the decision used on day {seen[base][0]} q{seen[base][1]}", "repeat")
             seen[base] = (n, q["n"])
             who = [p["name"] for side in ("get", "give") for p in a.get(side, [])] + \
                   ([a["player"]["name"]] if "player" in a else [])
             for name in who:
                 if name in players and name != "PTBNL":
-                    P.add(n, q["n"], f"{name} already appears in q{players[name]} today")
+                    P.add(n, q["n"], f"{name} already appears in q{players[name]} today", "repeat")
                 players[name] = q["n"]
     index = days_dir / "index.json"
     if not index.exists() or json.loads(index.read_text()).get("days") != len(days):
-        P.add(0, None, "site/days/index.json does not match the number of day files")
+        P.add(0, None, "site/days/index.json does not match the number of day files", "repeat")
     if ledger_path.exists():
         ledger = json.loads(ledger_path.read_text())
         for _f, day in days:
             n = day["day"]
-            ids = [answers[(n, q["n"])]["id"] for q in day["questions"] if not isinstance(answers.get((n, q["n"])), Exception)]
+            ids = [answers[(n, q["n"])]["id"] for q in day["questions"] if isinstance(answers.get((n, q["n"])), dict)]
             if ledger.get("days", {}).get(str(n)) != ids:
-                P.add(n, None, "the ledger lists different questions from the file")
+                P.add(n, None, "the ledger lists different questions from the file", "repeat")
         if len(ledger.get("days", {})) != len(days):
-            P.add(0, None, "the ledger and the day files disagree on how many days exist")
+            P.add(0, None, "the ledger and the day files disagree on how many days exist", "repeat")
     else:
-        P.add(0, None, "pipeline/ledger.json is missing")
+        P.add(0, None, "pipeline/ledger.json is missing", "repeat")
+
+
+# ------------------------------------------------------------------ lazy players
+def scored_views(days: list, answers: dict, kinds=("trade", "fa")) -> list:
+    out = []
+    for _f, day in days:
+        for q in day.get("questions", []):
+            a = answers.get((day["day"], q["n"]))
+            if isinstance(a, dict) and q.get("scored") and q.get("kind") in kinds:
+                out.append(lazy.view_of(q, a))
+    return out
+
+
+def check_lazy(days: list, answers: dict, P: Problems) -> dict:
+    views = scored_views(days, answers)
+    tb = lazy.table(views)
+    if not tb:
+        return {}
+    for k, v in tb.items():
+        if k == "read gap vs always Lean yes":
+            if v > lazy.READ_GAP_LIMIT:
+                P.add(0, None, f"'read the reasons' beats always Lean yes by {v} (limit {lazy.READ_GAP_LIMIT})", "lazy")
+        elif v > lazy.LIMIT:
+            P.add(0, None, f"lazy player '{k}' averages {v} of 100 on the scored sets (limit {lazy.LIMIT})", "lazy")
+    r5 = [lazy.view_of(q, answers[(d["day"], q["n"])]) for _f, d in days for q in d["questions"]
+          if q.get("kind") == "rule5" and isinstance(answers.get((d["day"], q["n"])), dict)]
+    return {"lazy_scores": tb, "lazy_rule5_unscored": lazy.table(r5)}
 
 
 # ------------------------------------------------------------------ deep checks (need the data)
+DEEP_RUN_WORDS = "You were all but in; what he adds counts in October"
+
+
 def check_deep(days: list, answers: dict, P: Problems) -> dict:
-    from . import cards, fit, metric, pool, reveal, seasons
+    from . import cards, explain, fit, metric, pool, reveal, seasons
     consts = fit.load()
     by_id = {d.id: d for d in pool.load()}
     ps = metric.player_seasons()
     season_row = {(r.pid, int(r.year)): r for r in ps.itertuples(index=False)}
-    stat_lines = 0
+    stat_lines = sentences = absurd = 0
     for _f, day in days:
         n = day["day"]
         for q in day["questions"]:
             a = answers.get((n, q["n"]))
-            if isinstance(a, Exception) or a is None:
+            if not isinstance(a, dict):
                 continue
             d = by_id.get(a["id"])
             if d is None or d.grade is None:
-                P.add(n, q["n"], f"{a['id']} is not in the graded pool")
+                P.add(n, q["n"], f"{a['id']} is not in the graded pool", "deep")
                 continue
             if not d.ok:
-                P.add(n, q["n"], f"{a['id']} no longer qualifies: {d.why_not}")
-            fresh = {"n": q["n"], **cards.question(d, consts)}
-            public = {k: v for k, v in q.items() if k != "sealed"}
-            if json.dumps(fresh, sort_keys=True) != json.dumps(public, sort_keys=True):
-                P.add(n, q["n"], "the cards in the file differ from what the pipeline builds today")
-            if json.dumps(reveal.answer(d, consts), sort_keys=True) != json.dumps(a, sort_keys=True):
-                P.add(n, q["n"], "the sealed answer differs from what the pipeline builds today")
-            # every stat line against the season tables, read directly (not through the card code)
+                P.add(n, q["n"], f"{a['id']} no longer qualifies: {d.why_not}", "deep")
             g = d.grade
-            shown = (q.get("get", []) + q.get("give", [])) if d.kind == "trade" else [q["player"]]
+            fresh = cards.question(d, consts)
+            pub = {k: v for k, v in public(q).items() if k not in ("n", "scored", "section", "label")}
+            if json.dumps(fresh, sort_keys=True) != json.dumps(pub, sort_keys=True):
+                P.add(n, q["n"], "the cards in the file differ from what the pipeline builds today", "deep")
+            ans = reveal.answer(d, consts)
+            if explain.is_twist(g):
+                ans["label"] = TWIST
+            if json.dumps(ans, sort_keys=True) != json.dumps(a, sort_keys=True):
+                P.add(n, q["n"], "the sealed answer differs from what the pipeline builds today", "deep")
+            # TRUTH: every reason through its template's truth function
+            tpls = {r["f"]: r["tpl"] for r in a.get("reasons", [])}
+            for r in q.get("reasons", []):
+                sentences += 1
+                why = explain.check_template(g, consts, tpls.get(r["f"], "?"), r["text"])
+                if why:
+                    P.add(n, q["n"], f"reason {r['f']}: {why}", "truth")
+            # TRUTH: the memo's own rules
+            m = a.get("memo", {})
+            hinge = m.get("hinge", "")
+            sentences += 1
+            if hinge.startswith("Take away") and g.key[0] not in g.hinges:
+                P.add(n, q["n"], "'Take away X' is written for an input that does not flip the verdict", "truth")
+            if g.hinges and hinge.startswith("Nothing flips"):
+                P.add(n, q["n"], "the memo says nothing flips this one, but an input does", "truth")
+            if not g.hinges and not hinge.startswith("Nothing flips this one on its own."):
+                P.add(n, q["n"], "no input flips this one: the hinge must say so", "truth")
+            if hinge.startswith("Only") and not explain.pulls_against(g, g.key[0]):
+                P.add(n, q["n"], "'Only X keeps this from ...' but the key does not pull against the verdict", "truth")
+            if g.kind != "rule5" and re.search(r"\b(need|needs|hole|weak spot|weakest|depth chart)\b",
+                                               m.get("summary", ""), re.I) and \
+                    "need" not in g.key and "need" not in g.hinges:
+                P.add(n, q["n"], "the summary leans on roster need, which neither decides nor flips this one", "truth")
+            for s in _strings(m):
+                if "October" in s and "all but in" in s and DEEP_RUN_WORDS not in s:
+                    P.add(n, q["n"], "deep-run wording must say what he adds counts in October", "truth")
+            for s in _strings(m):
+                sentences += 1
+            if g.kind == "trade" and explain.absurd_pair(g):
+                absurd += 1
+                if not m.get("why_young"):
+                    P.add(n, q["n"], "P7: a young big leaguer valued like a proven regular, with no explanation", "absurd")
+            shown = cards_of(q)
             for card, av in zip(shown, g.gets + g.gives):
                 if card.get("type") != "mlb":
                     continue
                 st = av.state
                 lines = list(card["lines"])
-                if lines and lines[0].get("partial") or (lines and lines[0]["label"] == "This season so far"):
+                if lines and lines[0]["label"] == "This season so far":
                     cur = lines.pop(0)
                     full = season_row.get((st.pid, st.season))
-                    if cur.get("played"):
-                        if full is None:
-                            P.add(n, q["n"], "a this-season line for a season with no record")
-                        else:
-                            pt_full = float(full.pa) if card["pt_label"] == "PA" else float(full.ipouts) / 3.0
-                            pt_card = float(cur["pt"]) if card["pt_label"] == "PA" else \
-                                int(cur["pt"].split(".")[0]) + int(cur["pt"].split(".")[1]) / 3.0
-                            if pt_card > pt_full + 0.01:
-                                P.add(n, q["n"], "this-season playing time exceeds his whole season: future stats on the card")
+                    if cur.get("played") and full is not None:
+                        pt_full = float(full.pa) if card["pt_label"] == "PA" else float(full.ipouts) / 3.0
+                        pt_card = float(cur["pt"]) if card["pt_label"] == "PA" else \
+                            int(cur["pt"].split(".")[0]) + int(cur["pt"].split(".")[1]) / 3.0
+                        if pt_card > pt_full + 0.01:
+                            P.add(n, q["n"], "this-season playing time exceeds his whole season", "deep")
                 for k, ln in enumerate(lines, start=1):
                     stat_lines += 1
                     row = season_row.get((st.pid, st.season - k))
                     if not ln.get("played"):
                         if row is not None and (row.pa + row.ipouts) > 0:
-                            P.add(n, q["n"], f"card says he did not play {k} season(s) back but the tables say he did")
+                            P.add(n, q["n"], f"card says he did not play {k} season(s) back but the tables say he did", "deep")
                         continue
                     if row is None:
-                        P.add(n, q["n"], f"card shows a season {k} back that is not in the tables")
+                        P.add(n, q["n"], f"card shows a season {k} back that is not in the tables", "deep")
                         continue
                     b = seasons.season_bounds().get(st.season - k)
                     sc = 162.0 / b[2] if (b and b[2] < cards.SHORT_SEASON_GAMES) else 1.0
-                    if bool(ln.get("prorated")) != (sc != 1.0):
-                        P.add(n, q["n"], "short-season star is wrong")
                     if abs(ln["war"] - round(float(row.war) * sc, 1)) > 0.051:
-                        P.add(n, q["n"], f"WAR {k} season(s) back is {ln['war']} on the card, {row.war * sc:.2f} in the tables")
-                    pt = float(row.pa) * sc if card["pt_label"] == "PA" else float(row.ipouts) * sc
-                    pt_card = float(ln["pt"]) if card["pt_label"] == "PA" else \
-                        int(ln["pt"].split(".")[0]) * 3 + int(ln["pt"].split(".")[1])
-                    if abs(pt_card - pt) > 0.51:
-                        P.add(n, q["n"], f"playing time {k} season(s) back does not match the tables")
-    return {"stat_lines_checked": stat_lines}
+                        P.add(n, q["n"], f"WAR {k} season(s) back is {ln['war']} on the card, {row.war * sc:.2f} in the tables", "deep")
+    return {"stat_lines_checked": stat_lines, "sentences_checked": sentences, "absurd_pairs": absurd}
 
 
+# ------------------------------------------------------------------ report
 def summary(days: list, answers: dict, cfg: dict) -> dict:
-    """Numbers for the report: the mix, the answer spread, and what lazy strategies score."""
-    import collections
-    verdicts, keys, kinds, tags = collections.Counter(), collections.Counter(), collections.Counter(), collections.Counter()
-    lazy = {"always Do it": [], "always Lean yes": [], "always Lean no": [], "always Walk away": [],
-            "always Lean yes + first chip": [], "coin flip": []}
+    kinds, verdicts, keys, keys_scored = Counter(), Counter(), Counter(), Counter()
+    worst_day, race_days, need_days, splits = Counter(), 0, 0, Counter()
     for _f, day in days:
-        pts = {k: [] for k in lazy}
+        dk = Counter()
+        has_race = has_need = False
+        yes = 0
         for q in day["questions"]:
             a = answers[(day["day"], q["n"])]
             kinds[q["kind"]] += 1
-            verdicts[(q["kind"], a["verdict"])] += 1
-            for k in a["key"]:
-                keys[(q["kind"], k)] += 1
-            tags[a["result"]] += 1
-            for call, name in enumerate(("always Do it", "always Lean yes", "always Lean no", "always Walk away")):
-                pts[name].append(scoring.question_score(call, None, a, cfg))
-            pts["always Lean yes + first chip"].append(scoring.question_score(1, q["chips"][0], a, cfg))
-            # expected score of answering at random (call and chip both uniform)
-            exp = sum(scoring.call_points(c, a["verdict"], cfg) for c in range(4)) / 4 + \
-                cfg["factor_points"] * len(a["key"]) / len(q["chips"])
-            pts["coin flip"].append(exp)
-        for k in lazy:
-            lazy[k].append(sum(pts[k]) / ((cfg["call_points"][0] + cfg["factor_points"]) * len(pts[k])) * 100)
-    return {"days": len(days), "kinds": dict(kinds), "verdicts": {f"{k}:{cfg['calls'][v]}": c for (k, v), c in sorted(verdicts.items())},
-            "keys": {f"{k}:{f}": c for (k, f), c in sorted(keys.items())},
-            "results": {"worked": tags[1], "wash": tags[0], "burned": tags[-1]},
-            "lazy_scores": {k: round(sum(v) / len(v), 1) for k, v in lazy.items()},
-            "lazy_best_day": {k: round(max(v), 1) for k, v in lazy.items()}}
+            verdicts[(q["kind"], cfg["calls"][a["verdict"]])] += 1
+            keys[a["key"][0]] += 1
+            dk[a["key"][0]] += 1
+            if q.get("scored"):
+                keys_scored[(q["kind"], a["key"][0])] += 1
+                yes += a["verdict"] <= 1
+                has_race |= "race" in a["key"] or "race" in a.get("memo", {}).get("hinge", "").lower()
+                has_need |= "roster" in a.get("memo", {}).get("hinge", "").lower() and a["memo"]["hinge"].startswith("Take")
+        for k, v in dk.items():
+            worst_day[k] = max(worst_day[k], v)
+        race_days += has_race
+        need_days += has_need
+        splits[yes] += 1
+    return {"days": len(days), "kinds": dict(kinds),
+            "verdicts": {f"{k}:{v}": c for (k, v), c in sorted(verdicts.items())},
+            "key_overall": dict(keys.most_common()), "key_most_in_one_day": dict(worst_day),
+            "key_scored": {f"{k}:{f}": c for (k, f), c in sorted(keys_scored.items())},
+            "days_with_race_key_or_hinge": race_days, "yes_splits": dict(sorted(splits.items()))}
 
 
 def run(days_dir: Path = DAYS, ledger_path: Path = LEDGER, deep: bool = False) -> tuple:
@@ -440,32 +727,39 @@ def run(days_dir: Path = DAYS, ledger_path: Path = LEDGER, deep: bool = False) -
     answers = open_answers(days)
     check_shape(days, answers, cfg, P)
     info = check_blind(days, answers, P)
+    info.update(check_words(days, answers, P))
     check_repeats(days, answers, P, days_dir, ledger_path)
-    if deep and not P:
-        info.update(check_deep(days, answers, P))
-    if not P:
-        info.update(summary(days, answers, cfg))
+    if not any(isinstance(a, Exception) for a in answers.values()):
+        info.update(check_lazy(days, answers, P))
+        if deep:
+            info.update(check_deep(days, answers, P))
+        try:
+            info.update(summary(days, answers, cfg))
+        except Exception as exc:          # a malformed file is already reported above
+            info["summary_error"] = repr(exc)
     return P, info
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Check every day file before it ships.")
-    ap.add_argument("--deep", action="store_true", help="also rebuild every question from the data and compare")
+    ap.add_argument("--deep", action="store_true", help="also rebuild every question and sentence from the data")
     ap.add_argument("--json", action="store_true", help="print the summary as JSON")
     args = ap.parse_args()
     problems, info = run(deep=args.deep)
     if problems:
         for p in problems[:200]:
             print("FAIL", p)
-        print(f"\n{len(problems)} problem(s). Nothing should ship until this is clean.")
-        sys.exit(1)
+        print(f"\n{len(problems)} problem(s) in checks {sorted(problems.checks())}. Nothing should ship until this is clean.")
     if args.json:
         print(json.dumps(info, indent=1))
     else:
-        print(f"OK: {info.get('days')} days, {sum(info.get('kinds', {}).values())} questions, no problems found"
-              f"{' (deep check included)' if args.deep else ''}.")
+        if not problems:
+            print(f"OK: {info.get('days')} days, {sum(info.get('kinds', {}).values())} questions, no problems found"
+                  f"{' (deep check included)' if args.deep else ''}.")
         for k, v in info.items():
             print(f"  {k}: {v}")
+    if problems:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

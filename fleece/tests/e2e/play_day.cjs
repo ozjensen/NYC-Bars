@@ -1,8 +1,9 @@
-// Plays one full day in a phone-sized browser, the way a person would, and checks the game against the
-// rules computed independently from the day file. Usage:
-//   node tests/e2e/play_day.cjs [day] [strategy] [screenshot-dir] [theme]
-// strategy: perfect | lazy | mixed (default mixed). theme: a look to test (default: the standard one).
-// Starts its own local server on the site/ folder.
+// Plays one full day in a phone-sized browser (390 x 844), the way a person would: Today's five, the
+// end screen, a reopened reveal, then every Extra inning. Checks the game against the rules computed
+// independently from the day file. Usage:
+//   node tests/e2e/play_day.cjs [day] [strategy] [screenshot-dir] [look]
+// strategy: perfect | lazy | mixed (default mixed). look: plain | cardboard | nightgame (default: whatever
+// the site opens in, which is nightgame). Starts its own local server on the site/ folder.
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
@@ -12,11 +13,9 @@ const SITE = path.resolve(__dirname, '..', '..', 'site');
 const day = Number(process.argv[2] || 1);
 const strategy = process.argv[3] || 'mixed';
 const shots = process.argv[4] && process.argv[4] !== '-' ? process.argv[4] : null;
-const theme = process.argv[5] || null;
+const look = process.argv[5] || null;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 
-// The local server sends the same content policy Netlify will (read from netlify.toml), so anything the
-// live site would block (an inline script, an outside font) fails here first.
 function contentPolicy() {
   const toml = fs.readFileSync(path.resolve(SITE, '..', 'netlify.toml'), 'utf8');
   const m = toml.match(/Content-Security-Policy\s*=\s*"([^"]+)"/);
@@ -39,16 +38,16 @@ function serve() {
 }
 
 function assert(cond, msg) { if (!cond) { throw new Error('CHECK FAILED: ' + msg); } }
+const words = (s) => (s.match(/[A-Za-z0-9$%½.,'’-]+/g) || []).length;
 
 (async () => {
-  const core = await import('file://' + path.join(SITE, 'js', 'core.js').replace(/\.js$/, '.js') + '?x=1').catch(async () => {
-    const tmp = path.join(require('os').tmpdir(), `core-${process.pid}.mjs`);
-    fs.copyFileSync(path.join(SITE, 'js', 'core.js'), tmp);
-    return import('file://' + tmp);
-  });
+  const tmp = path.join(require('os').tmpdir(), `core-${process.pid}.mjs`);
+  fs.copyFileSync(path.join(SITE, 'js', 'core.js'), tmp);
+  const core = await import('file://' + tmp);
   const cfg = { ...core.DEFAULT_CONFIG, ...JSON.parse(fs.readFileSync(path.join(SITE, 'config.json'), 'utf8')) };
   const data = JSON.parse(fs.readFileSync(path.join(SITE, 'days', String(day).padStart(4, '0') + '.json'), 'utf8'));
   const answers = data.questions.map((q) => core.unseal(q.sealed, `fleeced/${data.day}/${q.n}`));
+  const nScored = data.scored;
 
   const server = await serve();
   const base = `http://127.0.0.1:${server.address().port}/`;
@@ -59,69 +58,121 @@ function assert(cond, msg) { if (!cond) { throw new Error('CHECK FAILED: ' + msg
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const txt = (sel) => page.$eval(sel, (el) => el.textContent);
-  const snap = async (name, full = true) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, name + '.png'), fullPage: full }); } };
+  const tag = look ? `${look}-` : '';
+  const snap = async (name, full = true) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `${tag}${name}.png`), fullPage: full }); } };
+  const noOverflow = async (where) => {
+    for (const w of [360, 390, 430]) {
+      await page.setViewportSize({ width: w, height: 844 });
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      assert(over <= 0, `${where}: the page is ${over}px wider than a ${w}px phone`);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+  };
 
-  await page.goto(`${base}?day=${day}${theme ? '&theme=' + theme : ''}`);
-  if (theme) assert(await page.evaluate((t) => document.documentElement.dataset.theme === t && document.getElementById('theme-css').getAttribute('href').includes(t), theme), `the ${theme} look did not load`);
+  const q = look === 'plain' ? '&theme=default' : look ? `&theme=${look}` : '';
+  await page.goto(`${base}?day=${day}${q}`);
+  const want = look === 'plain' ? null : (look || 'nightgame');
+  assert(await page.evaluate((t) => (t ? document.documentElement.dataset.theme === t && document.getElementById('theme-css').getAttribute('href').includes(t)
+    : !document.documentElement.dataset.theme && document.getElementById('theme-css').getAttribute('href') === 'css/theme.css'), want), `the ${want || 'plain'} look did not load`);
   await page.waitForSelector('.screen');
   if (await page.$('.screen-intro')) { await snap('00-intro'); await page.click('.screen-intro .btn'); }
 
   const picked = [];
-  const seenKind = {};
-  for (let i = 0; i < data.questions.length; i++) {
-    const q = data.questions[i];
+  const shotKind = {};
+  async function playOne(i) {
+    const qd = data.questions[i];
     const a = answers[i];
-    await page.waitForSelector('.screen-question');
-    // BLIND CHECK in the real page: before answering, no name, club or year is on screen
-    // (read as rendered, so table cells stay apart; compared without regard to capitals, since a look may print in capitals)
+    await page.waitForSelector(`.screen-question[data-n="${i + 1}"]`);
+    // BLIND: before answering, no name, club or year is on screen
     const text = await page.innerText('#app');
     const low = text.toLowerCase();
     const names = [...(a.get || []), ...(a.give || []), ...(a.player ? [a.player] : [])].map((p) => p.name).filter((n) => n && n !== 'PTBNL');
-    for (const n of names) assert(!low.includes(n.toLowerCase()), `q${q.n}: the name ${n} is on screen before the answer`);
-    assert(!low.includes(a.me.toLowerCase()), `q${q.n}: the club ${a.me} is on screen before the answer`);
-    assert(!/\b(19|20)\d\d\b/.test(text), `q${q.n}: a year is on screen before the answer`);
+    for (const n of names) assert(!low.includes(n.toLowerCase()), `q${qd.n}: the name ${n} is on screen before the answer`);
+    assert(!low.includes(a.me.toLowerCase()), `q${qd.n}: the club ${a.me} is on screen before the answer`);
+    assert(!/\b(19|20)\d\d\b/.test(text), `q${qd.n}: a year is on screen before the answer`);
+    assert(!/\b(buyer|seller)\b/i.test(text), `q${qd.n}: the club's stance shows before the answer`);
     assert((await page.$$('.call')).length === 4, 'four call buttons');
-    assert(await page.$eval('.chips', (el) => el.hidden), 'chips are hidden until a call is made');
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    assert(overflow <= 0, `q${q.n}: the page is ${overflow}px wider than the phone screen`);
+    assert(await page.$eval('.reasons', (el) => el.hidden), 'reasons are hidden until a call is made');
+    // the strip: a band per cell shown as a letter too, cells at least 28px wide
+    const cells = await page.$$eval('.strip .cell', (els) => els.map((e) => ({ w: e.getBoundingClientRect().width, band: e.dataset.band, letter: e.querySelector('.cell-band').textContent })));
+    if (qd.club.strip) {
+      assert(cells.length === qd.club.strip.cells.length, 'every strip cell is drawn');
+      for (const c of cells) {
+        assert(c.w >= 28, `q${qd.n}: a strip cell is ${c.w}px wide`);
+        assert({ strong: 'S', fine: 'F', weak: 'W' }[c.band] === c.letter, 'a band shows its letter');
+      }
+    }
+    await noOverflow(`q${qd.n}`);
 
-    let call, factor;
-    if (strategy === 'perfect') { call = a.verdict; factor = a.key[0]; }
-    else if (strategy === 'lazy') { call = 1; factor = q.chips[0]; }
-    else { call = (a.verdict + [0, 1, 0, 2, 0, 3, 1, 0, 2, 0][i]) % 4; factor = i % 3 === 0 ? q.chips.find((c) => !a.key.includes(c)) || q.chips[0] : a.key[0]; }
-    if (i === 0) await snap('01-question-top', false);
-    if (i === 0) await snap('01-question-full');
-    if (q.kind !== 'trade' && !seenKind[q.kind]) { seenKind[q.kind] = true; await snap(`01-question-${q.kind}-full`); }
-    // changing your mind before the second tap is allowed
-    await page.click(`.call[data-call="${(call + 1) % 4}"]`);
+    let call; let factor;
+    const fs_ = qd.reasons.map((r) => r.f);
+    if (strategy === 'perfect') { call = a.verdict; factor = a.key[0]; } else if (strategy === 'lazy') { call = 1; factor = fs_[0]; } else { call = (a.verdict + [0, 1, 0, 2, 0, 3, 1, 0, 2, 0][i]) % 4; factor = i % 3 === 0 ? fs_.find((c) => !a.key.includes(c)) || fs_[0] : a.key[0]; }
+    const kindShot = qd.kind;
+    if (!shotKind[kindShot]) { await snap(`01-question-${kindShot}`); }
+    // keys 1-4 make the call; changing your mind before the second tap is allowed
+    await page.keyboard.press(String(((call + 1) % 4) + 1));
     await page.click(`.call[data-call="${call}"]`);
     assert(await page.$eval(`.call[data-call="${call}"]`, (el) => el.getAttribute('aria-pressed') === 'true'), 'chosen call is marked');
     assert((await page.$$('.call[aria-pressed="true"]')).length === 1, 'only one call is marked');
-    const chips = await page.$$eval('.chip', (els) => els.map((e) => e.dataset.factor));
-    assert(JSON.stringify(chips) === JSON.stringify(q.chips), 'chips match the day file');
-    if (i === 0) await snap('02-call-made', false);
-    await page.click(`.chip[data-factor="${factor}"]`);
+    const shown = await page.$$eval('.reason', (els) => els.map((e) => ({ f: e.dataset.factor, t: e.querySelector('.reason-text').textContent, w: e.getBoundingClientRect().width })));
+    assert(JSON.stringify(shown.map((r) => r.f)) === JSON.stringify(fs_), 'reasons match the day file');
+    assert(shown.every((r, k) => r.t === qd.reasons[k].text), 'reason wording matches the day file');
+    const layout = await page.evaluate(() => {
+      const r = document.querySelector('.reasons');
+      const deal = document.querySelector('.deal');
+      const calls = document.querySelector('.calls');
+      let el = r; let sticky = false;
+      while (el) { const p = getComputedStyle(el).position; if (p === 'sticky' || p === 'fixed') sticky = true; el = el.parentElement; }
+      return { below: r.getBoundingClientRect().top >= deal.getBoundingClientRect().bottom - 1, afterCalls: r.getBoundingClientRect().top >= calls.getBoundingClientRect().bottom - 1, sticky, width: r.getBoundingClientRect().width };
+    });
+    assert(layout.below && layout.afterCalls && !layout.sticky, 'reasons sit inline under the cards and the calls, not in a dock');
+    assert(shown.every((r) => r.w >= layout.width - 2), 'reasons are full-width buttons');
+    if (!shotKind[kindShot]) { shotKind[kindShot] = true; await snap(`02-reasons-open-${kindShot}`, false); }
+    // keys 1-4 then pick the reason
+    await page.keyboard.press(String(fs_.indexOf(factor) + 1));
     await page.waitForSelector('.screen-reveal');
     picked.push({ call, factor });
 
-    const want = core.questionScore(call, factor, a, cfg);
-    const shown = Number(await txt('.points-n'));
-    assert(shown === want, `q${q.n}: page shows ${shown} points, rules say ${want}`);
-    const reveal = await txt('#app');
-    assert(reveal.includes(a.headline), `q${q.n}: headline with real names is shown`);
-    for (const n of names) assert(reveal.includes(n), `q${q.n}: ${n} is named in the reveal`);
-    assert(reveal.includes(cfg.calls[a.verdict]), 'the sharp call is shown');
-    assert(reveal.includes(core.TAG_TEXT[core.outcomeTag(call, a.verdict, a.result)]), 'the outcome tag is shown');
-    if (i < 3 || i === data.questions.length - 1) await snap(`03-reveal-q${q.n}`);
-    if (i === 4) {      // reload mid-game: progress must survive and nothing may be re-asked
+    // P1: the call line, the headline inside the first screen and clear of the Next bar, summary and hinge,
+    // the memo closed
+    const pts = core.questionScore(call, factor, a, cfg);
+    const linePts = await txt('.cl-points');
+    if (i < nScored) assert(linePts === `${core.displayPoints(pts, nScored, cfg)} / ${core.displayPoints(10, nScored, cfg)}`, `q${qd.n}: shows "${linePts}"`);
+    else assert(linePts === 'not scored', 'extras say not scored');
+    const geo = await page.evaluate(() => {
+      const hl = document.querySelector('.screen-reveal .headline').getBoundingClientRect();
+      const bar = document.querySelector('.next-bar').getBoundingClientRect();
+      return { top: hl.top, bottom: hl.bottom, bar: bar.top };
+    });
+    assert(geo.bottom <= 844 && geo.bottom <= geo.bar, `q${qd.n}: the headline ends at ${geo.bottom}px; the Next bar starts at ${geo.bar}px`);
+    assert(await page.$eval('details.memo', (el) => !el.open), 'the memo is closed by default');
+    const revealText = await page.innerText('.reveal-top');
+    const rl = revealText.toLowerCase();       // a look may print some parts in capitals
+    assert(words(revealText) <= 90, `q${qd.n}: ${words(revealText)} words on the reveal before any tap`);
+    assert(rl.includes(a.headline.toLowerCase()), `q${qd.n}: headline with real names is shown`);
+    assert(rl.includes(a.memo.summary.toLowerCase()) && rl.includes(a.memo.hinge.toLowerCase()), 'summary and hinge are shown');
+    assert(rl.includes(core.TAG_TEXT[core.outcomeTag(call, a.verdict, a.result)].toLowerCase()), 'the outcome tag is shown');
+    assert(rl.includes(cfg.calls[a.verdict].toLowerCase()), 'the sharp call is shown');
+    await page.click('details.memo summary');
+    const memoText = await page.innerText('details.memo');
+    for (const n of names) assert(memoText.toLowerCase().includes(n.toLowerCase()), `q${qd.n}: ${n} is named in the memo's cards`);
+    await page.click('details.memo summary');
+    if (i === 0) {
+      assert(await page.$('.coach'), 'the coach mark shows after the first reveal of a first day');
+      await snap('03-reveal-first', false);
+      await snap('03-reveal-first-full');
+    } else assert(!(await page.$('.coach')), 'the coach mark shows only once');
+    if (i === 2) {      // reload mid-game: progress must survive and nothing may be re-asked
       await page.reload();
       await page.waitForSelector('.screen-question');
       const count = await txt('.q-count');
       assert(count.startsWith(`${i + 2} /`), `after a reload the game resumes at question ${i + 2}, saw "${count}"`);
-      continue;
+      return;
     }
     await page.click('.next-bar .btn');
   }
+
+  for (let i = 0; i < nScored; i++) await playOne(i);
 
   await page.waitForSelector('.screen-end');
   const points = picked.map((p, i) => core.questionScore(p.call, p.factor, answers[i], cfg));
@@ -129,33 +180,64 @@ function assert(cond, msg) { if (!cond) { throw new Error('CHECK FAILED: ' + msg
   const title = core.gmTitle(score, cfg);
   assert(Number(await txt('.score-n')) === score, `end screen score should be ${score}`);
   assert((await txt('.title')) === title, `title should be ${title}`);
-  assert((await page.$$('.squares .sq')).length === 10, 'ten squares');
-  const luck = picked.filter((p, i) => core.resultWentMyWay(p.call, answers[i].result)).length;
-  const luckOf = answers.filter((a) => a.result !== 0).length;
-  assert((await txt('.luck')).includes(`${luck} of ${luckOf}`), `luck line should read ${luck} of ${luckOf}`);
+  assert((await page.$$('.squares .sq')).length === nScored, `${nScored} squares`);
+  // P10: the order of the end screen
+  const order = await page.$$eval('.screen-end > *', (els) => els.map((e) => e.className || e.tagName));
+  const at = (c) => order.findIndex((x) => x.split(' ').includes(c));
+  assert(at('score') < at('btn-primary') && at('btn-primary') < at('recap') && at('recap') < at('btn-extra') && at('btn-extra') < at('practice'), `end screen order: ${order.join(', ')}`);
+  assert(at('luck') === -1, 'no luck line');
+  const tiles = await page.$$eval('.stats-row dd', (els) => els.map((e) => e.textContent));
+  assert(tiles.every((t) => t !== '0'), 'zero tiles are hidden');
+  assert((await txt('.practice')) === 'Practice: not counted', 'a practice set says so');
+  const rows = await page.$$('.recap-item');
+  assert(rows.length === nScored, 'one row per scored question');
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.click('.screen-end .btn-primary');
   await page.waitForFunction(() => document.querySelector('.share-status').textContent.length > 0);
-  const status = await txt('.share-status');
-  let shared = status;
-  try { shared = await page.evaluate(() => navigator.clipboard.readText()); } catch (e) { /* clipboard not readable here: the page then prints the text */ }
-  const expectShare = core.shareString({ dayNumber: day, score, title, points, luck, luckOf, url: base + '' }, cfg).split('\n').slice(0, 4).join('\n');
-  assert(shared.includes(expectShare), `share text is wrong:\n${shared}\nexpected:\n${expectShare}`);
-  for (const a of answers) for (const p of [...(a.get || []), ...(a.give || []), ...(a.player ? [a.player] : [])]) assert(!expectShare.includes(p.name), 'share string has no spoilers');
+  let shared = await txt('.share-status');
+  try { shared = await page.evaluate(() => navigator.clipboard.readText()); } catch (e) { /* the page prints the text instead */ }
+  const callPts = picked.map((p, i) => core.callPoints(p.call, answers[i].verdict, cfg));
+  const hits = picked.map((p, i) => core.factorPoints(p.factor, answers[i].key, cfg) > 0);
+  const badBeats = picked.filter((p, i) => core.outcomeTag(p.call, answers[i].verdict, answers[i].result) === 'good_bad_beat').length;
+  const expectShare = core.shareString({ dayNumber: day, score, title, callPts, factorHits: hits, badBeats, url: base, today: false }, cfg);
+  assert(shared.trim() === expectShare, `share text is wrong:\n${shared}\nexpected:\n${expectShare}`);
+  assert(!/Luck/.test(shared) && shared.includes(`?day=${day}`), 'share: no luck line, and the day in the link for a practice set');
+  for (const a of answers) for (const p of [...(a.get || []), ...(a.give || []), ...(a.player ? [a.player] : [])]) assert(!shared.includes(p.name), 'share string has no spoilers');
   await snap('04-end');
+  await noOverflow('end screen');
+  // tap a row to reopen its reveal, then back
+  await page.click('.recap-item');
+  await page.waitForSelector('.screen-reveal');
+  assert((await txt('.next-bar .btn')) === 'Back to results', 'a reopened reveal leads back to the results');
+  await page.click('.next-bar .btn');
+  await page.waitForSelector('.screen-end');
+
+  // Extra innings: not scored, the score does not move
+  if (data.questions.length > nScored) {
+    await page.click('.btn-extra');
+    for (let i = nScored; i < data.questions.length; i++) {
+      await playOne(i);
+    }
+    await page.waitForSelector('.screen-end');
+    assert(Number(await txt('.score-n')) === score, 'Extra innings never change the score');
+    assert(await page.$eval('.btn-extra', (el) => el.disabled), 'Extra innings: all played');
+  }
   // a finished day stays finished after a reload
   await page.reload();
   await page.waitForSelector('.screen-end');
   assert(Number(await txt('.score-n')) === score, 'score survives a reload');
-  // the about dialog carries the Retrosheet notice
   await page.click('#about-open');
   const about = await txt('#about');
   assert(about.includes('obtained free of charge from and is copyrighted by Retrosheet'), 'Retrosheet notice in the dialog');
+  assert(about.includes('Chadwick Baseball Bureau'), 'Chadwick credit in the dialog');
+  assert(!/most%|a little wins|half%/.test(about), 'How it works figures are filled from the data');
   await snap('05-about', false);
-  assert((await txt('footer')).includes('copyrighted by Retrosheet'), 'Retrosheet notice in the footer');
+  const foot = await txt('footer');
+  assert(foot.includes('The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".'), 'Retrosheet notice in the footer, word for word');
+  assert(foot.includes('Chadwick Baseball Bureau'), 'Chadwick credit in the footer');
   assert(errors.length === 0, 'browser errors: ' + errors.join(' | '));
 
-  console.log(JSON.stringify({ day, strategy, theme: theme || 'default', score, title, points, luck, luckOf, errors: errors.length }));
+  console.log(JSON.stringify({ day, strategy, look: look || 'nightgame (default)', score, title, points, errors: errors.length }));
   await browser.close();
   server.close();
 })().catch((err) => { console.error(String(err.stack || err)); process.exit(1); });

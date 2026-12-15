@@ -864,3 +864,16 @@ dialog li + li { margin-top: .35rem; }
   .screen-intro > .how { grid-column: 2; grid-row: 1 / span 2; }
   .screen-intro > .btn { grid-column: 2; grid-row: 3; }
 }
+
+/* ---------- Words and screens v2: the minimum for the new parts (awaiting the designer) ---------- */
+.reason-key { color: var(--pink); font-weight: 800; }
+.cell { border: 1.5px solid var(--navy); font: 600 var(--t-label)/1.1 var(--text); color: var(--navy); }
+.band-strong { background: var(--green); }
+.band-fine { background: var(--face); }
+.band-weak { background: var(--hatch), var(--pink-tint); }
+.cell.is-touched { outline: 3px solid var(--pink); outline-offset: 1px; }
+.strip-line, .sum-items, .fit, .prospect-head, .summary, .hinge { color: var(--navy); }
+.strip-caption, .sum-label, .tag-chip, .scout-label, .headline-meta, .teaser, .practice, .career-line { color: var(--navy-soft); font-size: var(--t-label); }
+.sum, .memo, .call-line, .coach { border: 1.5px solid var(--navy); background: var(--face); padding: .6rem .7rem; }
+.memo summary, .record summary { color: var(--navy); font-weight: 700; text-decoration: underline; }
+.screen-reveal .headline { color: var(--navy); font: 700 1.35rem/1.2 var(--text); }

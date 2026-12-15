@@ -32,12 +32,13 @@ RULE5_RULE = ("Rule 5 draft: a small fee, and he must stay on your big-league ro
               "back. A pick costs almost nothing: how sure a yes is it?")
 PTBNL_NOTE = "A player to be named later: you do not know who yet."
 RESERVE_NOTE = "Reserve-clause era: every player here is bound to his club. No free agency yet."
+RULE5_GIVE = "A roster spot and a small fee"
 PEDIGREE_ERA_NOTE = "Minor-league stat lines are not on record this far back."
 INDEX_NOTE_H = "vs lg: his OPS against his league's, 100 = average, higher is better."
 INDEX_NOTE_P = "vs lg: runs allowed against his league's, 100 = average, higher is better."
 HEADING = "What decides it?"
-ASK = {"trade": "A trade is on the table. Do you make it?",
-       "fa": "A free agent will sign for this. Do you sign him?",
+ASK = {"trade": "Do you make this trade?",
+       "fa": "Do you sign him on these terms?",
        "rule5": "He was left unprotected. Do you draft him?"}
 
 
@@ -260,7 +261,8 @@ def prospect_card(av, consts: dict) -> dict:
         head += f", {explain.LEVEL_WORD[lvl]}"
     perf = _perf(ps, pitcher) if stats_era else None
     head += f": {perf}." if perf else "."
-    head += f" {_pedigree_short(ps)}."
+    if not stats_era or not perf:          # with no line to read, the draft is the headline; else it waits behind the tap
+        head += f" {_pedigree_short(ps)}."
     top = explain.prospect_top(ps)
     standing = []
     if stats_era:
@@ -393,9 +395,9 @@ def fa_question(d, consts: dict) -> dict:
     contract = {"years": years, "paid_wins": round(paid, 1), "payroll_share": round(share * 100),
                 "today": market.money_text(market.todays_money(paid, consts)),
                 "ages": f"{age} to {explain.fa_end_age(g)}" if years > 1 else str(age),
-                "text": (f"Paid like a {paid:.1f}-win player{' each year' if years != 1 else ''} "
-                         f"({explain.today_money(paid, consts)} a year today): "
-                         f"{round(share * 100)}% of your payroll last season.")}
+                "text": (f"Paid like a {paid:.1f}-win player{' a year' if years != 1 else ''} "
+                         f"({explain.today_money(paid, consts)} today), "
+                         f"{round(share * 100)}% of last season's payroll.")}
     return {"kind": "fa", "club": club_block(g, D), "ask": ASK["fa"],
             "sum": {"get": [summary_token(av, card)], "give": [f"{years}-year deal"]},
             "player": card, "contract": contract, "heading": HEADING, "reasons": _public_reasons(g, consts)}
@@ -412,7 +414,8 @@ def rule5_question(d, consts: dict) -> dict:
     else:
         card = prospect_card(av, consts)
     return {"kind": "rule5", "club": club_block(g, D), "ask": ASK["rule5"], "rule": RULE5_RULE,
-            "player": card, "heading": HEADING, "reasons": _public_reasons(g, consts)}
+            "player": card, "sum": {"get": [summary_token(av, card)], "give": [RULE5_GIVE]},
+            "heading": HEADING, "reasons": _public_reasons(g, consts)}
 
 
 def question(d, consts: dict) -> dict:

@@ -947,3 +947,19 @@ dialog strong { font-weight: 700; }
   .chip:hover::before { border-color: var(--lamp); }
   .linklike:hover, .wordmark:hover { color: var(--lamp); }
 }
+
+/* ---------- 19. Words and screens v2: the minimum for the new parts (awaiting the designer) ---------- */
+.reason { padding-left: 2.1rem; }
+.reason-key { display: none; }
+.cell { border: 1px solid var(--rule); font: 700 var(--fs-label)/1.1 var(--f-paint); color: var(--paint); }
+.band-strong { background: var(--tile-green); color: var(--ink); }
+.band-fine { background: var(--slot); }
+.band-weak { background: repeating-linear-gradient(135deg, var(--tile-red) 0 3px, var(--slot) 0 7px); }
+.cell.is-touched { outline: 2px solid var(--lamp); outline-offset: 1px; }
+.strip-line, .sum-items, .fit, .prospect-head, .summary, .hinge, .call-line { color: var(--paint); }
+.strip-caption, .sum-label, .tag-chip, .scout-label, .headline-meta, .teaser, .practice, .career-line { color: var(--paint-dim); font-size: var(--fs-fine); }
+.sum, .memo, .call-line, .coach { border: 1px solid var(--rule-soft); background: var(--slot); padding: .6rem .7rem; }
+.memo summary, .record summary { color: var(--lamp); font-weight: 700; }
+.screen-reveal .headline { color: var(--paint); font: 800 1.35rem/1.2 var(--f-read); }
+.wins[data-sign="neg"] { color: var(--neg); }
+.q-label, .twist { color: var(--lamp); }

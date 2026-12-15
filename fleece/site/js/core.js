@@ -8,6 +8,7 @@ export const DEFAULT_CONFIG = {
   result_weight: 0,
   shot_clock_seconds: 0,
   questions_per_day: 10,
+  scored_per_day: 5,
   titles: [
     { min: 90, title: 'Executive of the Year' },
     { min: 78, title: 'GM' },
@@ -82,20 +83,41 @@ export function gmTitle(score, cfg = DEFAULT_CONFIG) {
   return cfg.titles[cfg.titles.length - 1].title;
 }
 
+// A question's points on the day's 100 scale: with five scored, 7/4/1/0 + 3 shows as 14/8/2/0 + 6.
+export function displayPoints(points, nScored, cfg = DEFAULT_CONFIG) {
+  const top = cfg.call_points[0] + cfg.factor_points;
+  if (!nScored) return 0;
+  return Math.round(points * 100 / (top * nScored) * 10) / 10;
+}
+
 // ---------------------------------------------------------------- share string
-export function square(points, cfg = DEFAULT_CONFIG) {
-  const max = cfg.call_points[0] + cfg.factor_points;
-  const r = points / max;
-  if (r >= 0.95) return '🟩';
-  if (r >= 0.65) return '🟨';
-  if (r >= 0.35) return '🟧';
+// The share square says how close the CALL was, nothing else.
+export function square(callPts, cfg = DEFAULT_CONFIG) {
+  const cp = cfg.call_points;
+  if (callPts >= cp[0]) return '🟩';
+  if (callPts >= cp[1]) return '🟨';
+  if (callPts >= cp[2] && callPts > 0) return '🟧';
   return '🟥';
 }
 
-export function shareString({ dayNumber, score, title, points, luck, luckOf, url }, cfg = DEFAULT_CONFIG) {
-  const row = points.map((p) => square(p, cfg)).join('');
-  const lines = [`FLEECED #${dayNumber}  ${score}/100`, title, row, `Luck: ${luck}/${luckOf} broke my way`];
-  if (url) lines.push(url);
+// The scored question (1-based) the player did worst on; the later one on a tie.
+export function toughest(callPts, factorHits) {
+  let best = null;
+  let k = 0;
+  for (let i = 0; i < callPts.length; i++) {
+    const v = callPts[i] + (factorHits[i] ? 1 : 0) * 0.5;
+    if (best === null || v <= best) { best = v; k = i + 1; }
+  }
+  return k;
+}
+
+export function shareString({ dayNumber, score, title, callPts, factorHits, badBeats, url, today = true }, cfg = DEFAULT_CONFIG) {
+  const row = callPts.map((p) => square(p, cfg)).join('');
+  const lines = [`FLEECED #${dayNumber}  ${score}/100`, title, row,
+    `Reasons: ${factorHits.filter(Boolean).length}/${factorHits.length}`,
+    `Bad beats: ${badBeats}`,
+    `Toughest: #${toughest(callPts, factorHits)}`];
+  if (url) lines.push(today ? url : `${url}?day=${dayNumber}`);
   return lines.join('\n');
 }
 

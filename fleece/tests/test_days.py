@@ -46,19 +46,28 @@ def test_the_mix_changes_from_day_to_day():
     mixes = []
     for _f, day in days:
         kinds = [q["kind"] for q in day["questions"]]
+        scored = [q["kind"] for q in day["questions"] if q["scored"]]
+        assert "trade" in scored and "fa" in scored and "rule5" not in scored
         mixes.append((kinds.count("trade"), kinds.count("fa"), kinds.count("rule5")))
     assert len(set(mixes)) >= 3
-    assert all(4 <= t <= 6 and 4 <= f <= 5 and r <= 1 for t, f, r in mixes)
+    assert all(r <= 1 for _t, _f, r in mixes)
+    assert not any(mixes[i] == mixes[i + 1] == mixes[i + 2] for i in range(len(mixes) - 2))
     share_r5 = sum(1 for m in mixes if m[2]) / len(mixes)
-    assert 0.3 <= share_r5 <= 0.55                                  # about three days a week
+    assert 0.3 <= share_r5 <= 0.7                                   # a few days a week, only in Extra innings
 
 
 def test_lazy_strategies_do_not_earn_a_good_title(real):
-    """Always giving the same answer must not look like skill."""
+    """No shortcut may look like skill: none averages above 55 on the scored sets, and reading the reasons
+    beats always answering Lean yes by at most 5."""
+    from pipeline import lazy
     _, info = real
     cfg = scoring.load_config()
     for name, score in info["lazy_scores"].items():
-        assert scoring.gm_title(score, cfg) in ("Fired", "Intern"), f"{name} averages {score}"
+        if name.startswith("read gap"):
+            assert score <= lazy.READ_GAP_LIMIT, f"{name} = {score}"
+            continue
+        assert score <= lazy.LIMIT, f"{name} averages {score}"
+        assert scoring.gm_title(score, cfg) in ("Fired", "Intern", "Scout"), f"{name} averages {score}"
 
 
 # ------------------------------------------------------------------ planted damage
@@ -169,9 +178,9 @@ def test_catches_a_key_factor_that_is_not_on_screen(sandbox):
     day = _load(d, 1)
     q = day["questions"][0]
     key = _answer(day, q)["key"][0]
-    q["chips"] = [c for c in q["chips"] if c != key]
+    q["reasons"] = [r for r in q["reasons"] if r["f"] != key]
     _save(d, 1, day)
-    assert any("not among the chips" in p for p in _problems(sandbox))
+    assert any("not among the reasons" in p for p in _problems(sandbox))
 
 
 def test_catches_a_bad_verdict_and_a_broken_seal(sandbox):
@@ -235,19 +244,19 @@ def test_catches_a_missing_question_and_a_gap_in_the_days(sandbox):
     assert any("no gaps" in p or "index.json" in p for p in found)
 
 
-def test_catches_a_minor_leaguer_card_that_says_too_much(sandbox):
-    """Every minor leaguer must be the same generic card: an extra detail on one would be a tell."""
+def test_catches_a_prospect_card_that_says_too_much(sandbox):
+    """Every prospect card has the one shape: an extra detail on one would be a tell."""
     d, _ = sandbox
     for n in range(1, 6):
         day = _load(d, n)
         for q in day["questions"]:
-            for c in q.get("get", []) + q.get("give", []):
-                if c["type"] == "minor":
-                    c["age"] = 21
+            for c in q.get("get", []) + q.get("give", []) + ([q["player"]] if "player" in q else []):
+                if c["type"] == "prospect":
+                    c["club"] = "somewhere"
                     _save(d, n, day)
-                    assert any("generic card" in p for p in _problems(sandbox))
+                    assert any("one shape" in p for p in _problems(sandbox))
                     return
-    pytest.skip("no minor leaguer in the first five days")
+    pytest.skip("no prospect in the first five days")
 
 
 def test_catches_not_a_number_and_a_lopsided_day(sandbox):
@@ -256,11 +265,12 @@ def test_catches_not_a_number_and_a_lopsided_day(sandbox):
     for q in day["questions"]:
         ans = _answer(day, q)
         ans["verdict"] = 0
+        ans["memo"]["verdict"] = "Do it"
         ans["net"] = float("nan") if q["n"] == 1 else ans["net"]
         _reseal(day, q, ans)
     _save(d, 1, day)
     found = _problems(sandbox)
-    assert any("lopsided" in p for p in found)
+    assert any("all one way" in p for p in found)
     assert any("not-a-number" in p for p in found)
 
 
@@ -309,9 +319,12 @@ def test_locked_days_never_change(tmp_path, monkeypatch):
                 continue
         changed.append(d)
     qualifiers = [d for d in changed if d.grade is not None and (d.ok or d.id in keep_ids)]
-    dealt = days.deal(qualifiers, locked)
+    from pipeline import fit
+    items = days.prepare(fit.load(), qualifiers)
+    dealt = days.deal(items, locked, days.scored_per_day())
     for day, ids in locked.items():
-        assert [d.id for d in dealt[day]] == ids
-    later = [d.id for day, ds in dealt.items() if day > 7 for d in ds]
+        S, E = dealt[day]
+        assert [it.d.id for it in S + E] == ids
+    later = [it.d.id for day, (S, E) in dealt.items() if day > 7 for it in S + E]
     assert not set(later) & keep_ids                                # nothing published is ever dealt again
     assert len(later) == len(set(later))

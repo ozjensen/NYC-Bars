@@ -516,7 +516,11 @@ def test_record_checks_keep_questions_out_without_moving_a_grade():
         if d.kind == "fa" and d.bar_ok:
             years = int(d.source["years"])
             entry = checked.get(f"{d.source['tid']}:{d.source['pid']}")
-            want = years < 2 or (entry is not None and int(entry["years"]) == years)
+            want = years < 2
+            if not want and entry is not None and entry.get("years") is not None:
+                total = entry.get("total_musd")
+                want = (entry.get("confidence") in ("high", "medium") and int(entry["years"]) == years
+                        and (not total or abs(d.source["aav"] * years / 1e6 / total - 1) <= pool.DOLLARS_TOL))
             assert d.ok == want, d.id
             n_fa += 1
         if d.kind == "trade" and d.bar_ok:

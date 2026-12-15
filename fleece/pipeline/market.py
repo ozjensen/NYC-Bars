@@ -6,10 +6,15 @@ The transaction file has no contract terms. A free-agent deal is rebuilt as:
   dollars  his listed salaries over those seasons (Lahman 1985-2016; the salary
            column in the Baseball-Reference file elsewhere)
 
-Known weakness, measured in reports/contracts.md: if a player signed an extension
-before his deal ran out, the two contracts look like one long one. Rebuilt lengths
-over five seasons are therefore checked for a pay reset (see _split_at_reset) and
-flagged.
+Known weakness (research/contracts.md; measured again against published reports in
+research/contract_check/, December 2026): if a player signed an extension before his
+deal ran out, or a club picked up an option year, the two look like one longer
+contract. Rebuilt lengths over five seasons are checked for a pay reset (see
+_split_at_reset) and flagged. A rebuilt length of two to five seasons matched the
+contract reported at signing only about seven times in ten, so the question pool
+uses a multi-year signing only when a published report confirms it
+(pool.length_issue). The going rate below still uses every rebuilt deal: the
+dollars per season are right either way, and it is the dollars that set the rate.
 
 The going rate for a win, each winter, is what clubs actually paid: total dollars
 committed to that winter's free agents divided by their total projected WAR.

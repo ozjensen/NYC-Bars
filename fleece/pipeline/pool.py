@@ -68,7 +68,9 @@ WALK_UNCONFIRMED = "walk year rests on estimated service (no free agency that au
 CONTROL_CONTRADICTED = "record contradicts the estimated seasons of control"
 LENGTH_UNCHECKED = "multi-year contract length not checked against a published report"
 LENGTH_DIFFERS = "published report gives a different contract length"
-CHECK_REASONS = {WALK_UNCONFIRMED, CONTROL_CONTRADICTED, LENGTH_UNCHECKED, LENGTH_DIFFERS}
+DOLLARS_DIFFER = "published report gives different contract dollars"
+CHECK_REASONS = {WALK_UNCONFIRMED, CONTROL_CONTRADICTED, LENGTH_UNCHECKED, LENGTH_DIFFERS, DOLLARS_DIFFER}
+DOLLARS_TOL = 0.15             # rebuilt total within 15% of the reported total (where a report gives one)
 FA_CHECKED = Path(__file__).with_name("fa_checked.json")
 
 PEDIGREE_ERA = "minor leaguer before the minor-league record begins"
@@ -337,11 +339,13 @@ def control_line_issue(v, date: pd.Timestamp) -> str:
 
 @functools.lru_cache(maxsize=None)
 def fa_checked() -> dict:
-    """Multi-year signings whose length has been checked against a published report: "tid:pid" -> the entry
-    (at least {"years": guaranteed years reported}). The file is a FILTER: nothing in it is ever shown. A
-    rebuilt length joins a contract to a later option year or extension about one time in eleven
-    (research/contracts.md), and the record cannot tell, so a multi-year signing is a question only when a
-    report gives the same number of guaranteed years."""
+    """Multi-year signings looked up in published reports: "tid:pid" -> the entry ({"years": guaranteed years
+    reported, "total_musd": guaranteed dollars reported or null, "confidence": high / medium / low, "sources":
+    [...]}; built by research/contract_check/build_checked.py). The file is a FILTER: nothing in it is ever
+    shown. The record cannot tell a contract from a contract plus an exercised option year or a later
+    extension (a rebuilt two-to-five-year length matched the report 39 times in 56), so a multi-year signing
+    is a question only when a report gives the same number of guaranteed years and, where it gives dollars,
+    about the same dollars."""
     if not FA_CHECKED.exists():
         return {}
     with open(FA_CHECKED) as fh:
@@ -349,12 +353,19 @@ def fa_checked() -> dict:
 
 
 def length_issue(deal: dict) -> str:
-    if int(deal["years"]) < 2:
+    """'' for a one-year signing, or a multi-year one whose rebuilt terms a published report confirms."""
+    years = int(deal["years"])
+    if years < 2:
         return ""
     chk = fa_checked().get(f"{deal['tid']}:{deal['pid']}")
-    if chk is None:
+    if chk is None or chk.get("years") is None or chk.get("confidence") not in ("high", "medium"):
         return LENGTH_UNCHECKED
-    return "" if int(chk["years"]) == int(deal["years"]) else LENGTH_DIFFERS
+    if int(chk["years"]) != years:
+        return LENGTH_DIFFERS
+    total = chk.get("total_musd")
+    if total and abs(deal["aav"] * years / 1e6 / float(total) - 1.0) > DOLLARS_TOL:
+        return DOLLARS_DIFFER
+    return ""
 
 
 def core(why: list) -> list:

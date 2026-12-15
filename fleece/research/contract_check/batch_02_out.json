@@ -1,0 +1,959 @@
+[
+ {
+  "key": "71119:shielja02",
+  "found": true,
+  "reported_years": 4,
+  "reported_total_musd": 75,
+  "options": "club option for 2019 ($16M, $2M buyout); reports say opt-out after two years",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.foxsports.com/stories/mlb/padres-introduce-james-shields-after-finalizing-4-year-75m-deal",
+    "quote": "Padres introduce James Shields after finalizing 4-year, $75M deal (title)"
+   },
+   {
+    "url": "https://www.tsn.ca/mlb/padres-p-shields-can-opt-out-after-two-years-1.206841",
+    "quote": "Padres' Shields can opt out after two years (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Search summary says 4 years/$75M includes buyout of fifth-year option; finalized Feb 11 2015; some early reports said $72-75M. Opt-out detail from headline only.",
+  "player": "James Shields",
+  "club": "San Diego Padres"
+ },
+ {
+  "key": "75835:reddijo01",
+  "found": true,
+  "reported_years": 4,
+  "reported_total_musd": 52,
+  "options": "none mentioned",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://abc7.com/post/source-josh-reddick-astros-agree-on-4-year-$52-million-deal/1612844/",
+    "quote": "Source: Josh Reddick, Astros agree on 4-year, $52 million deal (title)"
+   },
+   {
+    "url": "https://www.mlb.com/press-release/astros-and-of-josh-reddick-agree-to-terms-on-four-year-deal-209500682",
+    "quote": "Astros and OF Josh Reddick agree to terms on four-year deal (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Reported Nov 17, announced Nov 23 2016.",
+  "player": "Josh Reddick",
+  "club": "Houston Astros"
+ },
+ {
+  "key": "24604:huffau01",
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 22,
+  "options": "club option for 2013 ($10M, $2M buyout); declined",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://csmonitor.com/USA/Sports/2010/1123/Aubrey-Huff-and-red-undergarment-stay-in-San-Francisco-with-two-year-22-million-deal",
+    "quote": "stay in San Francisco with two-year, $22 million deal (title)"
+   },
+   {
+    "url": "https://www.cbsnews.com/sacramento/news/huff-stays-with-giants-for-22m-2-year-deal",
+    "quote": "Huff stays with Giants for $22M, 2-year deal (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Summary says $22M includes the $2M buyout of the 2013 option, so 2 guaranteed seasons at $10M each plus buyout.",
+  "player": "Aubrey Huff",
+  "club": "San Francisco Giants"
+ },
+ {
+  "key": "415:aguilri01",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 9,
+  "options": "none mentioned",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://www.deseret.com/1995/12/11/19209358/twins-aguilera-close-to-3-year-deal/",
+    "quote": "Twins: Aguilera close to 3-year deal (title)"
+   },
+   {
+    "url": "https://www.spokesman.com/stories/1995/dec/12/aguilera-turns-down-bigger-offers-to-rejoin-twins/",
+    "quote": "Aguilera turns down bigger offers to rejoin Twins (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Dollar figure ($9M) from search summary of Deseret report, not seen directly. Re-signed after being traded to Boston mid-1995.",
+  "player": "Rick Aguilera",
+  "club": "Minnesota Twins"
+ },
+ {
+  "key": "4758:boggswa01",
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 4.1,
+  "options": "none mentioned",
+  "confidence": "low",
+  "sources": [
+   {
+    "url": "https://vault.si.com/vault/1996/01/15/a-quiet-300-former-boston-headliner-wade-boggs-keeps-a-high-average-but-a-low-profile-as-he-prepares-for-a-fourth-new-york-season",
+    "quote": "summary: Yankees re-signed Boggs for two more years at about $4.1 million total"
+   }
+  ],
+  "searches": 1,
+  "note": "Single-source search summary only; $4.1M and 2 years not directly quoted. B-R log dates conflict (Nov 30 vs Dec 5 1995). Re-signing with same club.",
+  "player": "Wade Boggs",
+  "club": "New York Yankees"
+ },
+ {
+  "key": "56994:williwo02",
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 14.9,
+  "options": "club option for 2005 ($8M, $900K buyout)",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.semissourian.com/other/cardinals-re-sign-williams-to-149-million-two-year-deal-94509",
+    "quote": "Cardinals re-sign Williams to $14.9 million two-year deal (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Summary: $6M 2003 + $8M 2004 =$14M, plus $0.9M buyout = $14.9M headline total.",
+  "player": "Woody Williams",
+  "club": "St. Louis Cardinals"
+ },
+ {
+  "key": "17783:gagnegr01",
+  "found": true,
+  "reported_years": 1,
+  "reported_total_musd": 2.6,
+  "options": "none mentioned",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://vault.si.com/vault/1996/03/12/1-los-angeles-dodgers",
+    "quote": "Gagne, who signed a one-year, $2.6 million free-agent deal with L.A. in December."
+   }
+  ],
+  "searches": 1,
+  "note": "SI says December, B-R log Nov 30 1995. ESPN lists him with Dodgers 1996-97, so later extension/re-signing possible but unexplained.",
+  "player": "Greg Gagne",
+  "club": "Los Angeles Dodgers"
+ },
+ {
+  "key": "33942:mcgeewi01",
+  "found": true,
+  "reported_years": 4,
+  "reported_total_musd": 13,
+  "options": "none mentioned",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://sabr.org/journal/article/1990-baseball-winter-meetings-they-almost-didnt-happen/",
+    "quote": "summary: four-year contract worth $13 million"
+   },
+   {
+    "url": "https://www.yardbarker.com/mlb/articles/willie_mcgees_overlooked_years_with_the_san_francisco_giants/s1_17096_44632311",
+    "quote": "summary: four-year, $13 million deal"
+   }
+  ],
+  "searches": 1,
+  "note": "Both sourced via search summary.",
+  "player": "Willie McGee",
+  "club": "San Francisco Giants"
+ },
+ {
+  "key": "29446:learyti01",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 5.95,
+  "options": "none mentioned",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://yankeesyearbookfan.blogspot.com/2019/05/1991-profile-tim-leary.html",
+    "quote": "summary: signed a three-year contract in November of 1990"
+   }
+  ],
+  "searches": 1,
+  "note": "$5.95M from Spokesman-Review headline 'Leary Rejoins Yankees for $5.95 Million' (Nov 19 1990), body unseen.",
+  "player": "Tim Leary",
+  "club": "New York Yankees"
+ },
+ {
+  "key": "51015:stottto01",
+  "found": true,
+  "reported_years": 1,
+  "reported_total_musd": 2.05,
+  "options": "none mentioned",
+  "confidence": "low",
+  "sources": [
+   {
+    "url": "https://www.baseball-reference.com/teams/TOR/1994-transactions.shtml",
+    "quote": "summary: signed with Oakland Athletics to a one-year, $2.05 million contract on April 11, 1995"
+   }
+  ],
+  "searches": 2,
+  "note": "Single listing via search summary; $2.05M unconfirmed elsewhere. Post-lockout signing.",
+  "player": "Todd Stottlemyre",
+  "club": "Oakland Athletics"
+ },
+ {
+  "key": "12323:davisch01",
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 4.5,
+  "options": "none mentioned",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://twinsdaily.com/forums/topic/67242-chili-davis/",
+    "quote": "summary: signed a two-year, $4.5 million deal with Minnesota in January of 1991"
+   },
+   {
+    "url": "https://www.startribune.com/article/600077803",
+    "quote": "summary: two-year agreement dated Jan. 29"
+   }
+  ],
+  "searches": 1,
+  "note": "Years confirmed by Star Tribune and MLB.com summaries; $4.5M only from a forum post.",
+  "player": "Chili Davis",
+  "club": "Minnesota Twins"
+ },
+ {
+  "key": "4547:blausje01",
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 8.4,
+  "options": "club option for 2000 ($7M, $200K buyout, declined per Wikipedia summary)",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://vault.si.com/vault/1998/03/23/chicago-cubs-we-really-mean-it-this-time",
+    "quote": "summary: SI reported a two-year, $8.4 million deal"
+   },
+   {
+    "url": "https://en.wikipedia.org/wiki/Jeff_Blauser",
+    "quote": "summary: 2-year, $8.2 million"
+   }
+  ],
+  "searches": 1,
+  "note": "Sources differ: $8.4M (SI, Cubbies Crib) vs $8.2M (Wikipedia); the $0.2M gap matches the option buyout.",
+  "player": "Jeff Blauser",
+  "club": "Chicago Cubs"
+ },
+ {
+  "key": "44064:rhodear01",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 9.2,
+  "options": "none mentioned",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://vindyarchives.com/news/2003/dec/22/source-athletics-ready-to-fill-bullpen-vacancy",
+    "quote": "Reliever Arthur Rhodes and the Oakland Athletics agreed on a three-year contract, a source familiar with the negotiations told The Associated Press"
+   },
+   {
+    "url": "https://sabr.org/bioproj/person/arthur-rhodes/",
+    "quote": "summary: three-year, $9.2 million contract with the Oakland Athletics"
+   }
+  ],
+  "searches": 1,
+  "note": "Report dates Dec 19-22 vs B-R Dec 23.",
+  "player": "Arthur Rhodes",
+  "club": "Oakland Athletics"
+ },
+ {
+  "key": "18665:gibsoki01",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 4.1,
+  "options": "none mentioned",
+  "confidence": "low",
+  "sources": [
+   {
+    "url": "https://www.mitchalbom.com/as-gibson-deadline-nears-lets-pause-for-perspective/",
+    "quote": "summary: Tigers offering three years and $3.9 million, rejected; Gibson wanted five years"
+   },
+   {
+    "url": "https://www.newspapers.com/newspage/99935391/",
+    "quote": "summary: Free Press says he re-signed with the Tigers for three years at $4.1 million"
+   }
+  ],
+  "searches": 1,
+  "note": "Figures $3.9M (offer) vs $4.1M (later re-signing report) conflict; the Jan 8 1986 record may be the earlier offer rather than the final deal. Re-signing with own club (Gibson had filed for free agency in the 1985 collusion era).",
+  "player": "Kirk Gibson",
+  "club": "Detroit Tigers"
+ },
+ {
+  "key": "846:alomaro01",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 21.9,
+  "options": "none mentioned",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://www.mlb.com/news/robert-alomar-free-agent-signing-boosted-tribe-c214181240",
+    "quote": "summary: the three-year, $21.9 million contract he signed Dec. 1, 1998"
+   }
+  ],
+  "searches": 2,
+  "note": "Sources differ: a CBS News item (url https://www.cbsnews.com/news/cleveland-lures-roberto-alomar/) was described in summary as four years, $30-32M; Baseball Prospectus note also summarised as four years with club option. MLB.com figure is retrospective. Possible the headline deal was 4 years with an option; unresolved.",
+  "player": "Roberto Alomar",
+  "club": "Cleveland Indians"
+ },
+ {
+  "key": "3245:beckro01",
+  "found": true,
+  "reported_years": 1,
+  "reported_total_musd": null,
+  "options": "mutual option for 1999",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://baseballprospectus.com/?p=212",
+    "quote": "summary: one-year contract, with a mutual option for 1999"
+   }
+  ],
+  "searches": 1,
+  "note": "Dollars not found. The later 2-year $9.5M deal (CBS 'Cubs give Beck two-year deal') was a late-1998 re-signing, not this signing.",
+  "player": "Rod Beck",
+  "club": "Chicago Cubs"
+ },
+ {
+  "key": "65450:kubelja01",
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 15,
+  "options": "mutual option for a third year (2014)",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.heraldnet.com/sports/kubel-agrees-to-2-year-15-million-deal-with-diamondbacks",
+    "quote": "Kubel agrees to 2-year, $15 million deal with Diamondbacks (title)"
+   },
+   {
+    "url": "https://www.mlb.com/news//c-26203606",
+    "quote": "summary: agreed to terms with outfielder Jason Kubel on a two-year contract with a mutual option"
+   }
+  ],
+  "searches": 1,
+  "note": "Spotrac lists $16M; most sources say $15M.",
+  "player": "Jason Kubel",
+  "club": "Arizona Diamondbacks"
+ },
+ {
+  "key": "54023:valvejo01",
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 14,
+  "options": "club option for 2012 ($9M); exercised Oct 2011",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.mlbtraderumors.com/2010/01/tigers-reach-agreement-with-jose-valverde.html",
+    "quote": "summary: Tigers officially signed Jose Valverde to a two-year contract worth $14MM"
+   },
+   {
+    "url": "https://www.foxsports.com/stories/mlb/source-tigers-closer-valverde-agree-on-2-year-deal",
+    "quote": "Source: Tigers, closer Valverde agree on 2-year deal (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "One forum post claiming 3 yr/$23M is the option version; ignored.",
+  "player": "Jose Valverde",
+  "club": "Detroit Tigers"
+ },
+ {
+  "key": "70742:markani01",
+  "found": true,
+  "reported_years": 4,
+  "reported_total_musd": 44,
+  "options": "none mentioned",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.tsn.ca/braves-sign-of-markakis-to-four-year-44-million-contract-1.151102",
+    "quote": "Braves sign OF Markakis to four-year, $44 million contract (title)"
+   },
+   {
+    "url": "https://www.si.com/mlb/2014/12/12/ap-bbn-braves-markakis",
+    "quote": "Markakis gets $2 million signing bonus from Braves (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Salary $10.5M per year plus $2M signing bonus per AP summary.",
+  "player": "Nick Markakis",
+  "club": "Atlanta Braves"
+ },
+ {
+  "key": "2938:batismi01",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 25,
+  "options": "none mentioned",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.spokesman.com/stories/2006/dec/15/batista-signs-three-year-deal-with-ms",
+    "quote": "Batista signs three-year deal with M's (title)"
+   },
+   {
+    "url": "https://www.spotrac.com/mlb/player/_/id/746/miguel-batista",
+    "quote": "summary: 3 year, $25,000,000 contract with the Seattle Mariners, including $1,500,000 signing bonus"
+   }
+  ],
+  "searches": 1,
+  "note": "Press at signing gave a $24-27M range; Spotrac and MLBTR later say $25M.",
+  "player": "Miguel Batista",
+  "club": "Seattle Mariners"
+ },
+ {
+  "key": "64943:larocad01",
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 16,
+  "options": "mutual option for 2013 ($10M, $1M buyout)",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.nbcsports.com/mlb/news/nationals-adam-laroche-finalize-two-year-16-million-deal",
+    "quote": "Nationals, Adam LaRoche finalize two-year, $16 million deal (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Agreement reported Jan 4-5 2011; the Jan 2013 results about a different 2-year deal are a later re-signing.",
+  "player": "Adam LaRoche",
+  "club": "Washington Nationals"
+ },
+ {
+  "key": "42022:portuma01",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 11,
+  "options": "1997 option ($4.25M, $400K buyout) that becomes guaranteed with 30 starts or 200 IP in 1996",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://www.deseret.com/1993/11/22/19077958/portugal-signs-3-year-deal-with-giants/",
+    "quote": "Portugal signs 3-year deal with Giants (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Deseret summary: total $11M; Baseball Prospectus summary: 3-year, $10M. Year-by-year per summary: $1M bonus, $2M, $3.6M, $4M.",
+  "player": "Mark Portugal",
+  "club": "San Francisco Giants"
+ },
+ {
+  "key": "43476:redmama01",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 11,
+  "options": "none mentioned",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://www.newson6.com/story/5e367ea82f69d76f620922ab/former-ou-pitcher-redman-signs-with-oakland",
+    "quote": "summary: AP report says Mark Redman agreed to a three-year contract with the Oakland Athletics"
+   },
+   {
+    "url": "https://aarongleeman.com/?p=4748",
+    "quote": "summary: re-signing described as three years and $11 million"
+   }
+  ],
+  "searches": 1,
+  "note": "Dollars conflict: Gleeman $11M, Wikipedia $12M, AP-based item '$3 million' (probably annual). Acquired from Florida Dec 16, non-tendered Dec 20, re-signed Dec 21 2003.",
+  "player": "Mark Redman",
+  "club": "Oakland Athletics"
+ },
+ {
+  "key": "21612:harnipe01",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": null,
+  "options": "none mentioned",
+  "confidence": "low",
+  "sources": [
+   {
+    "url": "https://grokipedia.com/page/Pete_Harnisch",
+    "quote": "summary: signed a three-year contract (as part of the deal)"
+   }
+  ],
+  "searches": 2,
+  "note": "Only a weak AI-generated encyclopedia source says 3 years; no dollars; B-R log shows April 7 1995 signing after release from the Mets in Dec 1994 (re-signing with same club). Unverified.",
+  "player": "Pete Harnisch",
+  "club": "New York Mets"
+ },
+ {
+  "key": "74053:gallayo01",
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 22,
+  "options": "club option for 2018 ($13M, $2M buyout)",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.espn.com/mlb/story/_/id/14840243/baltimore-orioles-yovani-gallardo-agree-restructured-2-year-22-million-deal",
+    "quote": "Orioles, Yovani Gallardo agree to restructured 2-year, $22 million deal (title)"
+   },
+   {
+    "url": "https://www.foxsports.com/stories/mlb/ap-source-gallardo-orioles-reach-35-million-3-year-deal",
+    "quote": "AP source: Gallardo, Orioles reach $35 million, 3-year deal (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Initial Feb 20 2016 agreement was 3 years/$35M; restructured and finalized Feb 25 2016 as 2 years/$22M with 2018 team option after the physical. Recorded the final signed contract. Early MLB.com said option for 2019.",
+  "player": "Yovani Gallardo",
+  "club": "Baltimore Orioles"
+ },
+ {
+  "key": "70896:volqued01",
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 20,
+  "options": "mutual option for 2017",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.foxsports.com/stories/other/royals-announce-two-year-20m-deal-with-right-hander-volquez",
+    "quote": "Royals announce two-year, $20M deal with right-hander Volquez (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Reported Dec 17, official Dec 29 2014.",
+  "player": "Edinson Volquez",
+  "club": "Kansas City Royals"
+ },
+ {
+  "key": "67900:mccanbr01",
+  "found": true,
+  "reported_years": 5,
+  "reported_total_musd": 85,
+  "options": "vesting option for a sixth year (2019) that could raise total to $100M",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://africa.espn.com/mlb/story/_/id/10026267/brian-mccann-agrees-five-year-85-million-deal-new-york-yankees",
+    "quote": "Brian McCann agrees to five-year, $85 million deal with New York Yankees (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Agreed Nov 23 2013, official Dec 3.",
+  "player": "Brian McCann",
+  "club": "New York Yankees"
+ },
+ {
+  "key": "43194:randowi01",
+  "found": false,
+  "reported_years": null,
+  "reported_total_musd": null,
+  "options": "none mentioned",
+  "confidence": "low",
+  "sources": [],
+  "searches": 2,
+  "note": "Only confirmed he re-signed with the Yankees in Jan 1987 (SABR bio, B-R log); no years or dollars in any result.",
+  "player": "Willie Randolph",
+  "club": "New York Yankees"
+ },
+ {
+  "key": "16636:fletcsc01",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 3.9,
+  "options": "none mentioned",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://vault.si.com/vault/1989/04/05/great-scott-if-texass-scott-fletcher-is-worth-all-that-money-why-isnt-he-famous",
+    "quote": "summary: three-year, $3.9 million contract with the Rangers"
+   },
+   {
+    "url": "https://sabr.org/bioproj/person/scott-fletcher/",
+    "quote": "summary: reportedly a three-year deal for $3.9 million"
+   }
+  ],
+  "searches": 1,
+  "note": "Date varies in B-R logs (Nov 27, 30 1988).",
+  "player": "Scott Fletcher",
+  "club": "Texas Rangers"
+ },
+ {
+  "key": "19008:glavito02",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 35,
+  "options": "fourth-year option/vesting based on innings pitched, could bring total to $42.5M",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://www.semissourian.com/sports/glavine-mets-reach-a-3-year-deal-agent-says-95460",
+    "quote": "Glavine, Mets reach a 3-year deal, agent says (title)"
+   },
+   {
+    "url": "https://spotrac.com/mlb/player/_/id/17c3c0025bee66d9400bb874834a5277/tom-glavine",
+    "quote": "summary: Signed a 3 year $35 million contract with New York (NYM)"
+   }
+  ],
+  "searches": 1,
+  "note": "Wikipedia summary calls it four years/$42.5M; reports say fourth year is an innings-based option. Dec 5 2002 agreement, physical Dec 9.",
+  "player": "Tom Glavine",
+  "club": "New York Mets"
+ },
+ {
+  "key": "24840:hunteto01",
+  "found": true,
+  "reported_years": 5,
+  "reported_total_musd": 90,
+  "options": "none mentioned",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.mprnews.org/story/2007/11/22/torii-hunter-signs-with-angels",
+    "quote": "Torii Hunter signs with Angels (title)"
+   },
+   {
+    "url": "https://spotrac.com/mlb/player/_/id/437",
+    "quote": "summary: 5 year, $90,000,000 contract with the Los Angeles Angels, including $2,500,000 signing bonus"
+   }
+  ],
+  "searches": 1,
+  "note": "Reported Nov 21 2007.",
+  "player": "Torii Hunter",
+  "club": "Los Angeles Angels of Anaheim"
+ },
+ {
+  "key": "2751:barremi01",
+  "found": true,
+  "reported_years": 1,
+  "reported_total_musd": 1.55,
+  "options": "none mentioned",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://en.wikipedia.org/wiki/Michael_Barrett_(baseball)",
+    "quote": "summary: signed a one-year contract with the Cubs, worth nearly $1.55 million"
+   }
+  ],
+  "searches": 2,
+  "note": "Not a classic free-agent signing: acquired in trade (Miller to Oakland) around Dec 15-21 2003, then signed. Source is a Wikipedia summary only.",
+  "player": "Michael Barrett",
+  "club": "Chicago Cubs"
+ },
+ {
+  "key": "12532:davisst02",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 6,
+  "options": "none mentioned",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://www.upi.com/Archives/1989/12/11/Mark-Davis-signs-with-Royals/3837629355600/",
+    "quote": "summary: UPI described a reported $6 million deal for Storm Davis; Mark Davis got 4 years/$13M"
+   }
+  ],
+  "searches": 1,
+  "note": "3 years/$6M from search summary only; the $13M/4yr figure belongs to reliever Mark Davis, a different player.",
+  "player": "Storm Davis",
+  "club": "Kansas City Royals"
+ },
+ {
+  "key": "65444:cuddymi01",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 31.5,
+  "options": "none mentioned",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.si.com/si-wire/2011/12/16/rockies-sign-michael-cuddyer-to-three-year-deal-believed-to-be-worth-30-million",
+    "quote": "Rockies sign Michael Cuddyer to three-year deal believed to be worth $30 million (title)"
+   },
+   {
+    "url": "https://www.startribune.com/report-cuddyer-has-31-5-million-deal-with-the-rockies/135733018",
+    "quote": "Report: Cuddyer has $31.5 million deal with the Rockies (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Early AP said about $30M; later $31.5M (Spotrac, Fox).",
+  "player": "Michael Cuddyer",
+  "club": "Colorado Rockies"
+ },
+ {
+  "key": "19733:gracema01",
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 9,
+  "options": "club option for 1998 (would bring total to about $14M); Grace could opt out after 1996 per same report",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://www.spokesman.com/stories/1995/dec/20/cubs-retain-grace/",
+    "quote": "summary: two-year contract worth just over $9 million; Cubs option for 1998 would bring it to about $14 million"
+   }
+  ],
+  "searches": 1,
+  "note": "Spotrac lists a 3-year $12.925M deal dated Dec 4 1995, conflicting; contemporaneous newspaper preferred. The opt-out wording is from the summary.",
+  "player": "Mark Grace",
+  "club": "Chicago Cubs"
+ },
+ {
+  "key": "21628:harpebr01",
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": null,
+  "options": "none mentioned",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://en.wikipedia.org/wiki/Brian_Harper",
+    "quote": "summary: re-signed with the Twins for another two years after the World Series win"
+   }
+  ],
+  "searches": 2,
+  "note": "Years from a Wikipedia summary only; no dollars found. B-R log: signed Dec 19 1991.",
+  "player": "Brian Harper",
+  "club": "Minnesota Twins"
+ },
+ {
+  "key": "45080:rodrihe02",
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": null,
+  "options": "none mentioned",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://baseballprospectus.com/?p=221",
+    "quote": "summary: Baseball Prospectus offseason roundup describes the deal as a two-year contract (12/2, Cubs)"
+   }
+  ],
+  "searches": 1,
+  "note": "Single source; no dollars. BP says 're-signed' while B-R says 'signed as a free agent'.",
+  "player": "Henry Rodriguez",
+  "club": "Chicago Cubs"
+ },
+ {
+  "key": "54855:wagnebi02",
+  "found": true,
+  "reported_years": 4,
+  "reported_total_musd": 43,
+  "options": "club option for a fifth year",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.upi.com/Sports_News/2005/11/29/Mets-sign-Billy-Wagner-in-43-million-deal/16261133311394/",
+    "quote": "summary: a four-year deal worth a guaranteed $43 million with a club option for a fifth year"
+   },
+   {
+    "url": "https://spotrac.com/mlb/player/_/id/567",
+    "quote": "summary: four years and $43 million"
+   }
+  ],
+  "searches": 1,
+  "note": "One blog said $42M; outlier.",
+  "player": "Billy Wagner",
+  "club": "New York Mets"
+ },
+ {
+  "key": "65416:ramirar01",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 36,
+  "options": "mutual option for 2015 ($14M, $4M buyout)",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.foxsports.com/stories/mlb/ramirez-and-brewers-finalize-36-million-deal",
+    "quote": "Ramirez and Brewers finalize $36 million deal (title)"
+   },
+   {
+    "url": "https://www.si.com/si-wire/2011/12/12/brewers-to-sign-3b-aramis-ramirez-to-three-year-contract",
+    "quote": "Brewers To Sign 3B Aramis Ramirez To Three-Year Contract (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Early reports ranged $34-37M; $6M of the 2014 salary deferred.",
+  "player": "Aramis Ramirez",
+  "club": "Milwaukee Brewers"
+ },
+ {
+  "key": "44715:roberbi01",
+  "found": false,
+  "reported_years": null,
+  "reported_total_musd": null,
+  "options": "none mentioned",
+  "confidence": "low",
+  "sources": [],
+  "searches": 2,
+  "note": "Only the Dec 23 1994 signing date found; no years/dollars. WhatIfSports lists 1995 salary $2.36M (unverified, not a contract term).",
+  "player": "Bip Roberts",
+  "club": "San Diego Padres"
+ },
+ {
+  "key": "41851:polanpl01",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 18,
+  "options": "mutual option for 2013 ($5.5M, $1M buyout)",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.foxsports.com/stories/mlb/polanco-agrees-to-3-year-18m-deal-with-phils",
+    "quote": "Polanco agrees to 3-year, $18M deal with Phils (title)"
+   },
+   {
+    "url": "https://thisdayinbaseball.com/2009-free-agent-2b-placido-polanco-signs-a-three-year-18-million-contract-with-the-philadelphia-phillies-where-he-is-expected-to-replace-3b-pedro-feliz/",
+    "quote": "Polanco signs a three-year $18 million contract with the Philadelphia Phillies (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Some reports mention a fourth-year option; the option is mutual per summary.",
+  "player": "Placido Polanco",
+  "club": "Philadelphia Phillies"
+ },
+ {
+  "key": "12142:darwida01",
+  "found": true,
+  "reported_years": 4,
+  "reported_total_musd": 12.2,
+  "options": "none mentioned (Wikipedia says 'worth up to $12.2 million', so part may be incentives)",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://en.wikipedia.org/wiki/Danny_Darwin",
+    "quote": "summary: four-year contract with the Boston Red Sox worth up to $12.2 million"
+   }
+  ],
+  "searches": 1,
+  "note": "Single Wikipedia summary; 'up to' implies possible incentives.",
+  "player": "Danny Darwin",
+  "club": "Boston Red Sox"
+ },
+ {
+  "key": "31362:lyonbr01",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 15,
+  "options": "none mentioned",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.nevadaappeal.com/news/2009/dec/11/ap-source-lyon-gets-15m-3-yr-deal-with-astros/",
+    "quote": "AP source: Lyon gets $15M, 3-yr deal with Astros (title)"
+   },
+   {
+    "url": "https://nesn.com/2009/12/brandon-lyon-astros-complete-threeyear-deal",
+    "quote": "Brandon Lyon, Astros Complete Three-Year Deal (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Agreed Dec 9-10, signed Dec 12 2009.",
+  "player": "Brandon Lyon",
+  "club": "Houston Astros"
+ },
+ {
+  "key": "22131:hayesch01",
+  "found": false,
+  "reported_years": null,
+  "reported_total_musd": null,
+  "options": "none mentioned",
+  "confidence": "low",
+  "sources": [],
+  "searches": 2,
+  "note": "Signing on Dec 28 1995 confirmed by B-R log only. A Wikipedia-derived snippet hinted at 'four-year contract' but it was unclear it referred to this signing, and nothing corroborated it; not recorded.",
+  "player": "Charlie Hayes",
+  "club": "Pittsburgh Pirates"
+ },
+ {
+  "key": "31654:maddugr01",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 24,
+  "options": "third year (2006, $9M) voidable by Cubs with no buyout if Maddux pitched fewer than 400 innings in 2004-05",
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://www.sunjournal.com/2004/02/18/maddux-returns-cubs-signs-three-year-deal",
+    "quote": "Maddux returns to Cubs, signs three-year deal (title)"
+   },
+   {
+    "url": "https://baseballhall.org/discover/maddux-enjoys-late-career-reunion-with-cubs",
+    "quote": "summary: describes it as a two-year, $15 million deal with a vesting option for 2006"
+   }
+  ],
+  "searches": 1,
+  "note": "Most reports say 3 years/$24M ($6M, $9M, $9M); HoF describes 2 years/$15M plus vesting option for 2006. Agreement Feb 18 2004; formal signing Mar 23 2004. Guaranteed length arguably 2 if the third year is a vesting option.",
+  "player": "Greg Maddux",
+  "club": "Chicago Cubs"
+ },
+ {
+  "key": "46529:sanchan01",
+  "found": true,
+  "reported_years": 5,
+  "reported_total_musd": 80,
+  "options": "club option for 2018",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.cbsnews.com/boston/news/report-anibal-sanchez-gets-5-years-80-million-from-tigers",
+    "quote": "Report: Anibal Sanchez Gets 5-Years, $80 Million From Tigers (title)"
+   },
+   {
+    "url": "https://www.mlb.com/news/tigers-agree-to-terms-with-anibal-sanchez/c-40685452",
+    "quote": "agreed to terms on a five-year contract, with a club option for 2018"
+   }
+  ],
+  "searches": 1,
+  "note": "Reported Dec 14, official Dec 17 2012.",
+  "player": "Anibal Sanchez",
+  "club": "Detroit Tigers"
+ },
+ {
+  "key": "47387:schmija01",
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 47,
+  "options": "none mentioned",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.upi.com/Sports_News/2006/12/08/Pitcher-Jason-Schmidt-signs-with-Dodgers/18881165610388/",
+    "quote": "has agreed to a 3-year deal with the Los Angeles Dodgers. The Los Angeles Times said the deal is worth $47 million."
+   },
+   {
+    "url": "https://laist.com/news/dodgers-score-jason-schmidt-for-47-million",
+    "quote": "Dodgers score Jason Schmidt for $47 million (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Reports Dec 6-8 2006.",
+  "player": "Jason Schmidt",
+  "club": "Los Angeles Dodgers"
+ },
+ {
+  "key": "16401:finlest01",
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 14,
+  "options": "none mentioned",
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://vindyarchives.com/news/2004/dec/29/free-agent-signings",
+    "quote": "summary: agreeing to a $14 million, two-year contract with the Anaheim Angels"
+   },
+   {
+    "url": "https://tht.fangraphs.com/around-the-majors-angels-sign-finley",
+    "quote": "Around the Majors: Angels sign Finley (title)"
+   }
+  ],
+  "searches": 1,
+  "note": "Quotation is from the search summary of the AP-based item.",
+  "player": "Steve Finley",
+  "club": "Los Angeles Angels of Anaheim"
+ }
+]

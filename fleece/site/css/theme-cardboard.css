@@ -877,3 +877,21 @@ dialog li + li { margin-top: .35rem; }
 .sum, .memo, .call-line, .coach { border: 1.5px solid var(--navy); background: var(--face); padding: .6rem .7rem; }
 .memo summary, .record summary { color: var(--navy); font-weight: 700; text-decoration: underline; }
 .screen-reveal .headline { color: var(--navy); font: 700 1.35rem/1.2 var(--text); }
+
+/* ---------- Fixes of 15 December: panel, tables, reasons at phone width (minimum; awaiting the designer) ---------- */
+.club > .strip, .club > .club-note { grid-column: 1 / -1; padding-inline: var(--pad); }
+.club > * { min-width: 0; }
+.club-note { font-size: var(--t-body); color: var(--navy-soft); }
+.reason { padding: .3rem .5rem; font-size: .875rem; }
+.stats-minor thead th, .stats-minor thead th:not(.when) { width: auto; padding-inline: .15rem; }
+.stats-minor thead th.when, .stats-minor .when { width: 2.9rem; }
+.stats-minor th, .stats-minor td { padding-inline: .15rem; }
+.stats .coffee-note { font-style: italic; }
+.man-name { font-weight: 700; }
+.man-card, .man-odds, .strip-note, .extra-score { color: var(--navy-soft); }
+.effect { font-size: var(--t-label); color: var(--navy-soft); }
+/* contrast: headings that sat pink on pink or pink on tan */
+.stats thead th.war, .prompt, .call-block .prompt { color: var(--navy); }
+/* reasons on one line at 390: the tick box stays, the keyboard number goes (as in Nightgame); keys 1-4 still work */
+.reason .reason-key { display: none; }
+.reason { gap: .45rem; font-size: .85rem; }

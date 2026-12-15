@@ -128,3 +128,15 @@ dialog h3 { font-size: 1rem; margin-top: 1rem; }
 .recap-item.sq-green .recap-points { background: var(--green); } .recap-item.sq-yellow .recap-points { background: var(--yellow); color: var(--ink); }
 .recap-item.sq-orange .recap-points { background: var(--orange); } .recap-item.sq-red .recap-points { background: var(--red); }
 .recap-head { font-weight: 600; }
+
+/* ---- words and screens v2, fixes of 15 December (plain look) ---- */
+.strip-note, .extra-score { font-size: .875rem; color: #555; }
+.men .man-name { font-weight: 700; }
+.man-card, .man-odds { color: #555; }
+.effect { font-size: .8125rem; color: #555; }
+.effect[data-sign="neg"] { color: #9b1c1c; }
+.screen-coach .coach p:first-child { font-weight: 700; }
+/* Fixes of 15 December: a reason fits one line at 390 wide */
+.reason { font-size: .875rem; padding: .4rem .55rem; gap: .4rem; }
+.reason-key { width: 1rem; }
+.reason { font-size: .85rem; }

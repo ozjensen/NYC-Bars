@@ -54,9 +54,9 @@ def _reseal(day, q, ans):
     q["sealed"] = scoring.seal(ans, scoring.seal_seed(day["day"], q["n"]))
 
 
-def _found(sandbox, check=None):
+def _found(sandbox, check=None, truth=False):
     d, lp = sandbox
-    P = validate.run(days_dir=d, ledger_path=lp)[0]
+    P = validate.run(days_dir=d, ledger_path=lp, truth=truth)[0]
     return [p for p in P if check is None or p.startswith(f"[{check}]")]
 
 
@@ -84,6 +84,53 @@ def test_banned_words(sandbox, word):
     assert _found(sandbox, "banned")
 
 
+needs_pool = pytest.mark.skipif(not (ROOT / "data" / "derived" / "pool.pkl").exists(), reason="no graded pool")
+
+
+@needs_days
+def test_sandbox_truth_is_clean(sandbox):
+    """The ordinary validator re-derives every reason and memo sentence from the graded pool."""
+    found = _found(sandbox, truth=True)
+    assert not found, found[:5]
+
+
+def _first_bullet(day):
+    for q in day["questions"]:
+        a = _ans(day, q)
+        for side in ("for", "against"):
+            if a["memo"].get(side):
+                return q, a, side
+    raise AssertionError("no bullet in the day")
+
+
+@needs_days
+@needs_pool
+@pytest.mark.parametrize("damage", ["number", "side", "tag", "summary", "fair_template"])
+def test_memo_truth_planted(sandbox, damage):
+    """15 December review: 57 false memo sentences went through because the memo was checked only with --deep.
+    Each kind of planted falsehood must now fail the ordinary run."""
+    d, _ = sandbox
+    day = _load(d, 2)
+    q, a, side = _first_bullet(day)
+    m = a["memo"]
+    if damage == "number":
+        b = m[side][0]
+        b["text"] = re.sub(r"\d+(\.\d+)?", lambda x: str(float(x.group()) + 7.3), b["text"], count=1)
+    elif damage == "side":
+        other = "against" if side == "for" else "for"
+        m[other] = m.get(other, []) + [m[side].pop(0)]
+    elif damage == "tag":
+        m[side][0]["tag"] = "without it: Walk away" if m[side][0]["tag"] != "without it: Walk away" else ""
+    elif damage == "summary":
+        m["summary"] = m["summary"].replace("that", "this", 1) + " "
+    else:
+        m["fair"] = "You won 120 games last season, but the race barely moves this one."
+        m.setdefault("tpl", {})["fair"] = "fair.record"
+    _reseal(day, q, a)
+    _save(d, 2, day)
+    assert _found(sandbox, "truth", truth=True)
+
+
 @needs_days
 def test_banned_word_in_the_memo(sandbox):
     d, _ = sandbox
@@ -101,13 +148,13 @@ def test_length_reason_and_summary(sandbox):
     d, _ = sandbox
     day = _load(d, 1)
     q = day["questions"][0]
-    q["reasons"][0]["text"] = "x" * 61
+    q["reasons"][0]["text"] = "x" * 49
     a = _ans(day, q)
     a["memo"]["summary"] = "y " * 80
     _reseal(day, q, a)
     _save(d, 1, day)
     found = _found(sandbox, "length")
-    assert any("reason over 60" in p for p in found) and any("summary over 140" in p for p in found)
+    assert any("reason over 48" in p for p in found) and any("summary over 140" in p for p in found)
 
 
 @needs_days
@@ -117,7 +164,8 @@ def test_word_budget(sandbox):
     day["questions"][0]["ask"] = "word " * 130
     q = day["questions"][1]
     a = _ans(day, q)
-    a["memo"]["hinge"] = "word " * 100
+    a["memo"]["hinge"] = "word " * 100           # the hinge is on the reveal before any tap
+    a["memo"]["fair"] = "word " * 170            # the fairness line is behind "Read the memo"
     _reseal(day, q, a)
     _save(d, 1, day)
     found = _found(sandbox, "budget")
@@ -277,7 +325,7 @@ def test_memo_rules(sample):
         if m["hinge"].startswith("Take away"):
             assert g.key[0] in g.hinges
         if not g.hinges:
-            assert m["hinge"].startswith("Nothing flips this one on its own. The biggest reason:")
+            assert m["hinge"] == "Nothing flips this one on its own."
         for s in [m["summary"], m["hinge"]] + [b["text"] for b in m["for"] + m["against"]]:
             assert explain.banned_in(s) is None, s
             if "all but in" in s:

@@ -40,8 +40,9 @@ export function strip(s, label) {
     }, h('span', { class: 'cell-pos', 'aria-hidden': 'true' }, c.pos),
     h('span', { class: 'cell-band', 'aria-hidden': 'true' }, BAND_LETTER[c.band] || '?')))),
     h('figcaption', { class: 'strip-text' },
-      h('span', { class: 'strip-line' }, s.line),
-      s.caption ? h('span', { class: 'strip-caption' }, s.caption) : null));
+      h('span', { class: 'strip-line sr-only' }, s.line),
+      s.caption ? h('span', { class: 'strip-caption' }, s.caption) : null,
+      s.note ? h('span', { class: 'strip-note' }, s.note) : null));
 }
 
 export function clubPanel(club) {
@@ -72,32 +73,33 @@ function statTable(card) {
     return h('tr', { class: `${ln.partial ? 'partial' : ''}${ln.coffee ? ' coffee' : ''}`.trim() || null },
       label,
       h('td', { class: 'war', dataset: { sign: sign(ln.war) } }, fmtWar(ln.war)),
-      h('td', null, ln.pt),
-      ln.coffee ? h('td', { class: 'coffee-note' }, 'a cup of coffee')
-        : h('td', null, ln.rate === null || ln.rate === undefined ? '–' : String(ln.rate)));
+      ln.coffee ? h('td', { class: 'coffee-note', colspan: 2 }, 'a cup of coffee') : h('td', null, ln.pt),
+      ln.coffee ? null : h('td', null, ln.rate === null || ln.rate === undefined ? '–' : String(ln.rate)));
   });
   return h('table', { class: 'stats' }, h('thead', null, head), h('tbody', null, rows));
 }
 
 function prospectTable(card) {
   const pit = card.pt_label === 'IP';
-  const head = h('tr', null, h('th', { scope: 'col', class: 'when' }, ''), h('th', { scope: 'col' }, 'Level'),
-    h('th', { scope: 'col' }, 'Age'), h('th', { scope: 'col' }, card.pt_label), h('th', { scope: 'col' }, card.idx_label),
+  const SHORT = { 'This season so far': 'Now', 'Last season': 'Last', '2 seasons ago': '2 ago', '3 seasons ago': '3 ago' };
+  const head = h('tr', null, h('th', { scope: 'col', class: 'when' }, ''), h('th', { scope: 'col', class: 'lvl' }, 'Lvl'),
+    h('th', { scope: 'col' }, card.pt_label), h('th', { scope: 'col' }, card.idx_label),
     h('th', { scope: 'col' }, pit ? 'K%' : 'SO%'), h('th', { scope: 'col' }, 'BB%'));
   const rows = card.lines.map((ln) => {
-    const label = h('th', { scope: 'row', class: 'when' }, ln.label);
-    if (ln.missing) return h('tr', { class: 'idle' }, label, h('td', { colspan: 6 }, ln.missing));
+    const label = h('th', { scope: 'row', class: 'when', title: ln.label }, SHORT[ln.label] || ln.label);
+    if (ln.missing) return h('tr', { class: 'idle' }, label, h('td', { colspan: 5 }, ln.missing));
     const v = (x) => (x === null || x === undefined ? '–' : String(x));
-    return h('tr', null, label, h('td', null, v(ln.lvl)), h('td', null, v(ln.age)), h('td', null, v(ln.pt)),
+    return h('tr', null, label, h('td', { class: 'lvl' }, v(ln.lvl)), h('td', null, v(ln.pt)),
       h('td', { class: 'idx' }, v(ln.idx)), h('td', null, v(ln.so)), h('td', null, v(ln.bb)));
   });
   return h('table', { class: 'stats stats-minor' }, h('thead', null, head), h('tbody', null, rows));
 }
 
 function cardHead(card) {
+  // a big leaguer's position already says his role (SP, CF); a minor leaguer's (RHP, Hitter) needs it spelled out
   return h('h4', { class: 'card-title' },
     h('span', { class: 'pos' }, card.pos), card.age !== null && card.age !== undefined ? h('span', { class: 'age' }, `Age ${card.age}`) : null,
-    h('span', { class: 'role' }, card.role));
+    card.type === 'mlb' ? null : h('span', { class: 'role' }, card.role));
 }
 
 function mlbCard(el, card) {
@@ -109,7 +111,7 @@ function mlbCard(el, card) {
     el.append(statTable(card));
     if (card.lines.some((l) => l.prorated)) el.append(h('p', { class: 'fine' }, '* shortened season, shown at a 162-game pace'));
   }
-  const facts = [`Career WAR ${fmtWar(card.career_war)}`, `${card.seasons} season${card.seasons === 1 ? '' : 's'} in the majors`];
+  const facts = [`Career ${fmtWar(card.career_war)} WAR`, `${card.seasons} season${card.seasons === 1 ? '' : 's'}`];
   el.append(h('p', { class: 'career' }, facts.join(' · ')));
   if (card.honours && card.honours.length) el.append(h('p', { class: 'honours' }, card.honours.join(' · ')));
 }
@@ -124,6 +126,7 @@ function prospectCard(el, card) {
     card.standing ? h('p', { class: 'standing' }, card.standing) : null,
     card.note ? h('p', { class: 'card-note' }, card.note) : null,
     card.lines && card.lines.length ? prospectTable(card) : null,
+    card.lines && card.lines.length ? h('p', { class: 'fine' }, 'Now = this season so far; Last = last season. Lvl = level.') : null,
     card.idx_note ? h('p', { class: 'fine' }, card.idx_note) : null);
   el.append(more);
 }
@@ -143,9 +146,22 @@ export function playerCard(card, reveal) {
   return el;
 }
 
-function side(title, cards, reveals, cls) {
-  return h('section', { class: `side ${cls}` }, h('h3', { class: 'eyebrow' }, title),
-    cards.map((c, i) => playerCard(c, reveals ? reveals[i] : null)));
+// At most four player cards show on a question screen (playtest P2); a bigger extra-innings deal folds the
+// rest of a side behind one tap. `keep` is how many of this side stay open.
+function side(title, cards, reveals, cls, keep = cards.length) {
+  const shown = cards.slice(0, keep).map((c, i) => playerCard(c, reveals ? reveals[i] : null));
+  const rest = cards.slice(keep);
+  const more = rest.length ? h('details', { class: 'more-cards' },
+    h('summary', null, `${keep ? `${rest.length} more` : `Show the ${rest.length}`} player${rest.length === 1 ? '' : 's'}`),
+    rest.map((c, i) => playerCard(c, reveals ? reveals[keep + i] : null))) : null;
+  return h('section', { class: `side ${cls}` }, h('h3', { class: 'eyebrow' }, title), shown, more);
+}
+
+const MAX_OPEN_CARDS = 4;
+function keepCounts(nGet, nGive) {
+  if (nGet + nGive <= MAX_OPEN_CARDS) return [nGet, nGive];
+  const give = Math.min(nGive, Math.max(1, MAX_OPEN_CARDS - Math.min(nGet, 2)));
+  return [Math.min(nGet, MAX_OPEN_CARDS - give), give];
 }
 
 // The GET / GIVE row: the whole deal in one glance.
@@ -153,16 +169,17 @@ export function sumRow(sum) {
   if (!sum) return null;
   const col = (label, items, cls) => h('div', { class: `sum-col ${cls}` }, h('span', { class: 'sum-label' }, label),
     h('ul', { class: 'sum-items' }, items.map((t) => h('li', null, t))));
-  return h('section', { class: 'sum', 'aria-label': 'The deal at a glance' },
+  return h('section', { class: 'sum', 'aria-label': 'The deal at a glance (WAR is last year’s)' },
     col('Get', sum.get || [], 'sum-get'), col('Give', sum.give || [], 'sum-give'));
 }
 
 // The decision itself: cards for a trade, a signing or a Rule 5 pick. `ans` is null until revealed.
 export function decision(q, ans) {
   if (q.kind === 'trade') {
+    const [kg, kv] = q.open || keepCounts(q.get.length, q.give.length);   // q.open: the pipeline folded more to fit P2
     return h('div', { class: 'deal deal-trade' },
-      side('You get', q.get, ans && ans.get, 'gets'),
-      side('You give up', q.give, ans && ans.give, 'gives'));
+      side('You get', q.get, ans && ans.get, 'gets', kg),
+      side('You give up', q.give, ans && ans.give, 'gives', kv));
   }
   if (q.kind === 'fa') {
     return h('div', { class: 'deal deal-fa' },
@@ -193,8 +210,8 @@ export function pips(total, squares, current) {
 export function memoBody(m, ans) {
   const bullets = (title, list, cls) => (list && list.length
     ? h('section', { class: `memo-side ${cls}` }, h('h4', { class: 'eyebrow' }, title),
-      h('ul', { class: 'memo-list' }, list.map((b) => h('li', null, h('span', { class: 'memo-text' }, b.text), ' ',
-        h('span', { class: 'wins', dataset: { sign: b.wins.startsWith('-') ? 'neg' : 'pos' } }, b.wins)))))
+      h('ul', { class: 'memo-list' }, list.map((b) => h('li', null, h('span', { class: 'memo-text' }, b.text),
+        b.tag ? ' ' : null, b.tag ? h('span', { class: 'effect', dataset: { sign: b.sign || 'pos' } }, b.tag) : null))))
     : null);
   return [
     bullets('For', m.for, 'memo-for'),
@@ -207,4 +224,48 @@ export function memoBody(m, ans) {
     m.club_after ? h('section', { class: 'memo-after' }, h('h4', { class: 'eyebrow' }, 'Your club after the move'),
       strip(m.club_after, 'Your club after the move')) : null,
   ];
+}
+
+// What happened to each man: one named line (his name, a one-line card, what he did next, his odds).
+function menLines(ans) {
+  const men = ans.kind === 'trade'
+    ? [...(ans.get || []).map((x) => ['in', x]), ...(ans.give || []).map((x) => ['out', x])]
+    : (ans.player ? [['in', ans.player]] : []);
+  return h('ul', { class: 'men' }, men.map(([way, x]) => h('li', { class: `man man-${way}` },
+    h('span', { class: 'man-name' }, x.name), ' ',
+    x.card ? h('span', { class: 'man-card' }, `(${x.card})`) : null, ' ',
+    h('span', { class: 'man-after' }, x.text),
+    x.odds ? h('span', { class: 'man-odds' }, ` ${x.odds}`) : null)));
+}
+
+// The reveal (playtest P1): the call line, the real names, the summary and the what-if, then the memo
+// folded under one tap. info: { calls, call, factorHit, points, tag, tagText, square, picked, scored }.
+export function revealView(q, ans, info) {
+  const m = ans.memo || {};
+  const callLine = h('p', { class: `call-line grade-${info.square}`, dataset: { points: info.points, sharp: ans.verdict, yours: info.call, factor: info.factorHit ? 'hit' : 'miss' } },
+    h('span', { class: 'cl-you' }, `You: ${info.calls[info.call]}`),
+    h('span', { class: 'cl-sharp' }, `Sharp: ${info.calls[ans.verdict]}`),
+    h('span', { class: `cl-reason ${info.factorHit ? 'hit' : 'miss'}` }, info.factorHit ? 'Reason ✓' : 'Reason ✗'),
+    h('span', { class: 'cl-points' }, info.pointsText));
+  const top = h('section', { class: 'reveal-top' },
+    callLine,
+    h('div', { class: 'crowd', hidden: true, dataset: { slot: 'crowd' } }),
+    h('h2', { class: 'headline' }, ans.headline),
+    h('p', { class: 'headline-meta' }, h('span', { class: 'date' }, ans.date_text), ' ',
+      h('span', { class: `tag tag-${info.tag}` }, info.tagText)),
+    ans.label ? h('p', { class: 'twist' }, ans.label) : null,
+    h('p', { class: 'summary' }, m.summary),
+    h('p', { class: 'hinge' }, m.hinge));
+  const keyTexts = q.reasons.filter((r) => ans.key.includes(r.f)).map((r) => r.text);
+  const memo = h('details', { class: 'memo' }, h('summary', null, 'Read the memo'),
+    h('p', { class: 'memo-verdict' }, h('span', { class: 'eyebrow' }, 'Sharp call '), m.verdict),
+    h('section', { class: 'memo-key' }, h('h4', { class: 'eyebrow' }, 'What decides it'),
+      h('ul', null, keyTexts.map((t) => h('li', { class: 'key-reason' }, t))),
+      info.picked && !info.factorHit ? h('p', { class: 'memo-picked' }, `You picked: ${info.picked}`) : null),
+    memoBody(m, ans),
+    h('section', { class: 'happened' }, h('h4', { class: 'eyebrow' }, 'What actually happened'),
+      h('p', { class: 'result-text' }, ans.result_text),
+      ans.club_after ? h('p', { class: 'club-after' }, ans.club_after) : null,
+      menLines(ans)));
+  return { top, memo };
 }

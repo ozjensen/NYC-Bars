@@ -963,3 +963,22 @@ dialog strong { font-weight: 700; }
 .screen-reveal .headline { color: var(--paint); font: 800 1.35rem/1.2 var(--f-read); }
 .wins[data-sign="neg"] { color: var(--neg); }
 .q-label, .twist { color: var(--lamp); }
+
+/* ---------- 20. Fixes of 15 December: panel, tables, reasons at phone width (minimum; awaiting the designer) ---------- */
+.club > .strip, .club > .club-note { grid-column: 1 / -1; }
+.club > * { min-width: 0; }
+.club-note { font-size: var(--fs-note); color: var(--paint-dim); }
+.reason { padding-left: 1.9rem; font-size: .875rem; }
+.chip.reason::before { left: .55rem; }
+.stats-minor { font-size: var(--fs-note); }
+.stats-minor thead th, .stats-minor thead th:not(.when) { width: auto; padding-inline: .15rem; }
+.stats-minor thead th.when, .stats-minor .when { width: 2.9rem; }
+.stats-minor td { padding: .35rem .15rem; font-size: var(--fs-note); }
+.stats .coffee-note { font-weight: 400; font-size: var(--fs-note); color: var(--paint-dim); }
+.men, .strip-note, .extra-score, .man-card, .man-odds { color: var(--paint-dim); font-size: var(--fs-note); }
+.man-name { color: var(--paint); font-weight: 700; }
+.effect { font-size: var(--fs-fine); color: var(--paint-dim); }
+.effect[data-sign="neg"] { color: var(--neg); }
+.recap-item, .recap-head { color: var(--paint); }
+/* the stat plates bleed one seam past the card on each side by design: let them, without a sideways scroll */
+.card { overflow-x: clip; overflow-clip-margin: var(--seam); }

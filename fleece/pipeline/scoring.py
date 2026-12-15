@@ -142,7 +142,7 @@ def share_string(day_number: int, score: int, title: str, call_pts: list, factor
     row = "".join(square(p, cfg) for p in call_pts)
     lines = [f"FLEECED #{day_number}  {score}/100", title, row,
              f"Reasons: {sum(1 for f in factor_hits if f)}/{len(factor_hits)}",
-             f"Bad beats: {bad_beats}",
+             *([f"Bad beats: {bad_beats}"] if bad_beats > 0 else []),
              f"Toughest: #{toughest(call_pts, factor_hits)}"]
     if url:
         lines.append(url if today else f"{url}?day={day_number}")

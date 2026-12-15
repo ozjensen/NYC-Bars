@@ -86,3 +86,23 @@ dialog ul { list-style: disc; padding-inline-start: 1.2rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---- words and screens v2, fixes of 15 December (structure only) ---- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.club > * { min-width: 0; }
+.club > .strip, .club > .club-note { grid-column: 1 / -1; }
+.strip-caption, .strip-note { overflow-wrap: anywhere; }
+.stats .coffee-note { white-space: normal; text-align: center; }
+.stats-minor { table-layout: fixed; }
+.stats-minor th, .stats-minor td { padding-inline: .15rem; white-space: nowrap; }
+.stats-minor .when { width: 2.9rem; }
+.stats-minor .idle td { white-space: normal; }
+.men { display: flex; flex-direction: column; gap: .45rem; }
+.man-odds { display: block; }
+.effect { white-space: nowrap; }
+.screen-coach { justify-content: center; min-height: 50vh; }
+.screen-coach .coach { gap: .75rem; }
+.extra-score { margin: 0; }
+.crowd:empty { display: none; }
+.more-cards summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; }
+.more-cards[open] > .card + .card, .more-cards[open] > summary + .card { margin-top: .5rem; }

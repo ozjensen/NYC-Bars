@@ -31,7 +31,7 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July", "Augus
 RULE5_RULE = ("Rule 5 draft: a small fee, and he must stay on your big-league roster all season or be offered "
               "back. A pick costs almost nothing: how sure a yes is it?")
 PTBNL_NOTE = "A player to be named later: you do not know who yet."
-RESERVE_NOTE = "Reserve-clause era: every player here is bound to his club. No free agency yet."
+RESERVE_NOTE = "Reserve-clause era: no free agency yet."
 RULE5_GIVE = "A roster spot and a small fee"
 PEDIGREE_ERA_NOTE = "Minor-league stat lines are not on record this far back."
 INDEX_NOTE_H = "vs lg: his OPS against his league's, 100 = average, higher is better."
@@ -92,16 +92,14 @@ def _line(label: str, l, kind: str) -> dict:
 
 
 def _honours(st) -> list:
+    """Before the answer: the All-Star count and how many major awards, never which (an 'MVP · Cy Young' line
+    names a star; blindness review, 15 December)."""
     out = []
     if st.allstar:
         out.append(f"All-Star x{st.allstar}" if st.allstar > 1 else "All-Star")
-    counts: dict = {}
-    for _year, award in st.honours:
-        counts[award] = counts.get(award, 0) + 1
-    for award in ("MVP", "Cy Young", "Rookie of the Year", "Gold Glove", "Silver Slugger"):
-        n = counts.get(award, 0)
-        if n:
-            out.append(f"{award} x{n}" if n > 1 else award)
+    n = sum(1 for _year, award in st.honours if award in ("MVP", "Cy Young", "Rookie of the Year"))
+    if n:
+        out.append(f"{n} major award{'s' if n != 1 else ''}")
     return out
 
 
@@ -256,9 +254,9 @@ def prospect_card(av, consts: dict) -> dict:
     age = int(ps.age) if ps.age is not None else None
     stats_era = ps.era == "stats"
     lvl = explain.prospect_level(ps) if stats_era else None
-    head = f"{pos}, {age}" if age is not None else pos
-    if lvl:
-        head += f", {explain.LEVEL_WORD[lvl]}"
+    # position and age sit in the card's title line; the headline starts at his level (15 December review:
+    # "RHP, 22" was printed twice)
+    head = explain.LEVEL_WORD[lvl] if lvl else ("Minor leaguer" if age is None else f"Age {age}")
     perf = _perf(ps, pitcher) if stats_era else None
     head += f": {perf}." if perf else "."
     if not stats_era or not perf:          # with no line to read, the draft is the headline; else it waits behind the tap
@@ -314,10 +312,10 @@ def player_card(av, consts: dict, D=None, fit=None) -> dict:
 
 
 def summary_token(av, card: dict) -> str:
-    """One item of the GET / GIVE row: 'SP 28, 4.0 WAR last year' / 'SS 21, AA' / 'player to be named'."""
+    """One item of the GET / GIVE row: 'SP 28, 4.0 WAR' (last year's) / 'SS 21, AA' / 'player to be named'."""
     if card["type"] == "mlb":
         lw = explain.printed_war(av.state.past[0]) if av.state.past else None
-        war = f"{explain.w1(lw)} WAR last year" if lw is not None else "no WAR last year"
+        war = f"{explain.w1(lw)} WAR" if lw is not None else "no games"   # last year's, as the row's label says
         return f"{card['pos']} {card['age']}, {war}"
     if card["type"] == "prospect":
         lvl = explain.prospect_level(av.prospect) if av.prospect.era == "stats" else None
@@ -345,7 +343,7 @@ def club_block(g, D) -> dict:
         record = f"{c.last['w']}-{c.last['l']}"
         lead = f"Last season: {record}, "
         detail = line[len(lead):] if line.startswith(lead) else line
-        out.update({"when": "Last season", "record": record, "detail": "Finished " + detail,
+        out.update({"when": "Last season", "record": record, "detail": detail[:1].upper() + detail[1:],
                     "w": int(c.last["w"]), "l": int(c.last["l"]), "place": int(c.last["rank"]),
                     "of": int(c.last["div_size"])})
     cells = explain.strip_cells(g)
@@ -396,8 +394,7 @@ def fa_question(d, consts: dict) -> dict:
                 "today": market.money_text(market.todays_money(paid, consts)),
                 "ages": f"{age} to {explain.fa_end_age(g)}" if years > 1 else str(age),
                 "text": (f"Paid like a {paid:.1f}-win player{' a year' if years != 1 else ''} "
-                         f"({explain.today_money(paid, consts)} today), "
-                         f"{round(share * 100)}% of last season's payroll.")}
+                         f"({explain.today_money(paid, consts)} today).")}
     return {"kind": "fa", "club": club_block(g, D), "ask": ASK["fa"],
             "sum": {"get": [summary_token(av, card)], "give": [f"{years}-year deal"]},
             "player": card, "contract": contract, "heading": HEADING, "reasons": _public_reasons(g, consts)}
@@ -418,10 +415,29 @@ def rule5_question(d, consts: dict) -> dict:
             "heading": HEADING, "reasons": _public_reasons(g, consts)}
 
 
+def fold_cards(q: dict) -> dict:
+    """P2: a question screen shows at most 120 words before the reasons. On a big trade the GET / GIVE row
+    already names every man, so the last cards of the longer side fold behind one tap ("2 more players")
+    until the open screen fits, keeping at least one card a side open. q["open"] = [cards open on GET, on GIVE]
+    is written only when something folds (site/js/view.js reads it)."""
+    from .words import PROSE_MAX, keep_counts, prose_words
+    n_get, n_give = len(q["get"]), len(q["give"])
+    kg, kv = keep_counts(n_get, n_give)
+    room = PROSE_MAX - 2                     # the day may add a two-word label ("The closer")
+    while prose_words({**q, "open": [kg, kv]}) > room and (kg > 1 or kv > 1):
+        if kv > 1 and (kv >= kg or kg <= 1):
+            kv -= 1
+        else:
+            kg -= 1
+    if (kg, kv) != (n_get, n_give):
+        q["open"] = [kg, kv]
+    return q
+
+
 def question(d, consts: dict) -> dict:
     """The public part of one question (no names, clubs or years)."""
     if d.kind == "trade":
-        return trade_question(d, consts)
+        return fold_cards(trade_question(d, consts))
     if d.kind == "fa":
         return fa_question(d, consts)
     if d.kind == "rule5":

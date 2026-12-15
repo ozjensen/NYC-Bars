@@ -4,7 +4,7 @@
 // Rules live in core.js (pure functions, mirrored and tested in the pipeline); this file is screens only.
 import * as core from './core.js';
 import { store } from './store.js';
-import { h, decision, clubPanel, pips, sumRow, memoBody, KIND_LABEL } from './view.js';
+import { h, decision, clubPanel, pips, sumRow, revealView, KIND_LABEL } from './view.js';
 
 const root = document.getElementById('app');
 const S = { cfg: null, count: 0, liveDay: 0, dayNo: 0, today: '', day: null, answers: [], progress: null, counts: false, nScored: 5 };
@@ -21,6 +21,7 @@ const sealSeed = (day, n) => `fleeced/${day}/${n}`;
 const total = () => S.day.questions.length;
 const isScored = (i) => i < S.nScored;
 const questionMax = () => core.displayPoints(S.cfg.call_points[0] + S.cfg.factor_points, S.nScored, S.cfg);
+const questionMaxFor = (n) => core.displayPoints(S.cfg.call_points[0] + S.cfg.factor_points, Math.max(n, 1), S.cfg);
 
 function show(...nodes) {
   root.replaceChildren(...nodes);
@@ -130,9 +131,9 @@ function question(i) {
 
   show(h('section', { class: `screen screen-question kind-${q.kind}`, dataset: { kind: q.kind, n: i + 1, scored: isScored(i) ? 'yes' : 'no' } },
     head(i),
+    sumRow(q.sum),
     clubPanel(q.club),
     h('h2', { class: 'ask' }, q.ask),
-    sumRow(q.sum),
     decision(q, null),
     h('section', { class: 'call-block' },
       h('h3', { class: 'prompt' }, 'Your call'),
@@ -143,70 +144,64 @@ function question(i) {
   });
 }
 
+const COACH = ['Do it = clearly worth it. Lean yes = a small win.',
+  'The reason that counts is the one that would flip the answer if you took it away.'];
+
+// P8: once, after a player's first reveal, a two-line coach mark (its own short screen, so the reveal
+// itself stays short).
+function coachThen(go) {
+  if (store.seenCoach() || store.stats().played > 0) return go();
+  store.setSeenCoach();
+  show(h('section', { class: 'screen screen-coach' },
+    h('aside', { class: 'coach', role: 'note' }, COACH.map((t) => h('p', null, t)),
+      h('button', { class: 'btn btn-primary', 'data-focus': true, type: 'button', onclick: go }, 'Got it'))));
+  keys(null, go);
+}
+
 function reveal(i, review) {
   const g = graded(i);
   const { q, a, ans } = g;
-  const m = ans.memo || {};
   const scored = isScored(i);
   const lastScored = i + 1 === S.nScored;
   const lastAll = i + 1 >= total();
   let nextLabel = 'Next decision';
   let onNext = () => next();
   if (review) { nextLabel = 'Back to results'; onNext = () => finish(); } else if (lastScored || lastAll) { nextLabel = 'See my score'; onNext = () => finish(); }
+  if (!review) { const go = onNext; onNext = () => coachThen(go); }
 
-  const pickedReason = (q.reasons.find((r) => r.f === a.factor) || {}).text;
-  const callLine = h('p', { class: `call-line grade-${g.square}`, dataset: { points: g.points, sharp: ans.verdict, yours: a.call, factor: g.factorPts ? 'hit' : 'miss' } },
-    h('span', { class: 'cl-you' }, `You: ${S.cfg.calls[a.call]}`),
-    h('span', { class: 'cl-sharp' }, `Sharp: ${S.cfg.calls[ans.verdict]}`),
-    h('span', { class: `cl-reason ${g.factorPts ? 'hit' : 'miss'}` }, g.factorPts ? 'Reason ✓' : 'Reason ✗'),
-    h('span', { class: 'cl-points' }, scored ? `${g.shown} / ${questionMax()}` : 'not scored'));
-
-  const top = h('section', { class: 'reveal-top' },
-    callLine,
-    h('h2', { class: 'headline' }, ans.headline),
-    h('p', { class: 'headline-meta' }, h('span', { class: 'date' }, ans.date_text), ' ',
-      h('span', { class: `tag tag-${g.tag}` }, core.TAG_TEXT[g.tag])),
-    m.twist ? h('p', { class: 'twist' }, m.twist) : null,
-    h('p', { class: 'summary' }, m.summary),
-    h('p', { class: 'hinge' }, m.hinge));
-
-  const keyTexts = q.reasons.filter((r) => ans.key.includes(r.f)).map((r) => r.text);
-  const memo = h('details', { class: 'memo' }, h('summary', null, 'Read the memo'),
-    h('p', { class: 'memo-verdict' }, h('span', { class: 'eyebrow' }, 'Sharp call '), m.verdict),
-    h('section', { class: 'memo-key' }, h('h4', { class: 'eyebrow' }, 'What decides it'),
-      h('ul', null, keyTexts.map((t) => h('li', { class: 'key-reason' }, t))),
-      pickedReason && !g.factorPts ? h('p', { class: 'memo-picked' }, `You picked: ${pickedReason}`) : null),
-    memoBody(m, ans),
-    h('section', { class: 'happened' }, h('h4', { class: 'eyebrow' }, 'What actually happened'),
-      h('p', { class: 'result-text' }, ans.result_text),
-      ans.club_after ? h('p', { class: 'club-after' }, ans.club_after) : null,
-      decision(q, ans)));
-
-  let coach = null;
-  if (!review && !store.seenCoach() && store.stats().played === 0) {
-    store.setSeenCoach();
-    coach = h('aside', { class: 'coach', role: 'note' },
-      h('p', null, 'Points come from the call and the reason, never from how it turned out. Tap “Read the memo” to see the case for and against.'),
-      h('button', { class: 'btn btn-small', type: 'button', onclick: () => coach.remove() }, 'Got it'));
-  }
+  const extraMax = questionMaxFor(total() - S.nScored);
+  const pointsText = scored ? `${g.shown} / ${questionMax()}`
+    : `${core.displayPoints(g.points, total() - S.nScored, S.cfg)} / ${extraMax} · not counted`;
+  const { top, memo } = revealView(q, ans, {
+    calls: S.cfg.calls, call: a.call, factorHit: g.factorPts > 0, points: g.points, pointsText,
+    tag: g.tag, tagText: core.TAG_TEXT[g.tag], square: g.square,
+    picked: (q.reasons.find((r) => r.f === a.factor) || {}).text, scored,
+  });
 
   show(h('section', { class: `screen screen-reveal kind-${q.kind}`, dataset: { kind: q.kind, n: i + 1, tag: g.tag } },
-    head(i), top, coach, memo,
+    head(i), top, memo,
     h('div', { class: 'next-bar' }, h('button', { class: 'btn btn-primary', 'data-focus': true, onclick: onNext }, nextLabel))));
   keys(null, onNext);
 }
+
+const NUMW = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const plural = (n, w) => `${NUMW[n] || n} ${w}${n === 1 ? '' : 's'}`;
 
 async function teaser() {
   if (S.dayNo + 1 > S.count) return '';
   try {
     const d = await getJSON(`days/${pad4(S.dayNo + 1)}.json`);
+    // built only from tomorrow's public half: the kinds of move, and which trades come in July or August mid-season
     const scored = d.questions.filter((q) => q.scored);
-    const t = scored.filter((q) => q.kind === 'trade').length;
+    const deadline = scored.filter((q) => q.kind === 'trade' && q.club && q.club.in_season && ['July', 'August'].includes(q.club.month)).length;
+    const t = scored.filter((q) => q.kind === 'trade').length - deadline;
     const f = scored.filter((q) => q.kind === 'fa').length;
     const bits = [];
-    if (t) bits.push(`${t} trade${t === 1 ? '' : 's'}`);
-    if (f) bits.push(`${f} signing${f === 1 ? '' : 's'}`);
-    return `Tomorrow: ${bits.join(' and ')}.`;
+    if (deadline) bits.push(plural(deadline, 'deadline deal'));
+    if (t) bits.push(plural(t, deadline ? 'other trade' : 'trade'));
+    if (f) bits.push(plural(f, 'signing'));
+    const last = bits.pop();
+    return `Tomorrow: ${bits.length ? `${bits.join(', ')} and ${last}` : last}.`;
   } catch (err) {
     return '';
   }
@@ -245,12 +240,18 @@ function finish() {
     }
   }
 
+  const nExtra = total() - S.nScored;
+  const extrasPlayed = Math.max(0, S.progress.answers.length - S.nScored);
+  const extraScore = extrasPlayed ? core.dayScore([...Array(extrasPlayed).keys()].map((k) => graded(S.nScored + k).points)
+    .concat(Array(nExtra - extrasPlayed).fill(0)), S.cfg) : null;
   const extrasLeft = total() - Math.max(S.progress.answers.length, S.nScored);
   const extrasDone = total() > S.nScored && extrasLeft <= 0;
   const extraBtn = total() > S.nScored ? h('button', {
     class: `btn btn-extra${extrasDone ? ' is-done' : ''}`, type: 'button', disabled: extrasDone,
     onclick: () => { S.progress.extras = true; store.saveDay(S.dayNo, S.progress); question(Math.max(S.progress.answers.length, S.nScored)); },
-  }, extrasDone ? 'Extra innings: all played' : `Extra innings: ${extrasLeft} more, not scored`) : null;
+  }, extrasDone ? 'Extra innings: all played' : `Extra innings: ${extrasLeft} more, not counted`) : null;
+  const extraLine = extraScore !== null ? h('p', { class: 'extra-score' },
+    `Extra innings: ${extraScore} / 100 on ${extrasPlayed} of ${nExtra}. Not counted.`) : null;
 
   const tiles = [['Streak', core.liveStreak(stats, S.today)], ['Best streak', stats.maxStreak], ['Played', stats.played],
     ['Average', stats.played ? Math.round(stats.totalScore / stats.played) : 0], ['Best', stats.best]].filter(([, v]) => v > 0);
@@ -260,6 +261,8 @@ function finish() {
     h('p', { class: 'eyebrow' }, `FLEECED No. ${S.dayNo}`),
     h('p', { class: 'score' }, h('span', { class: 'score-n' }, String(score)), h('span', { class: 'score-of' }, ' / 100')),
     h('h1', { class: 'title' }, title),
+    stats.played >= 3 ? h('p', { class: 'career-line' },
+      `Career: ${core.gmTitle(Math.round(stats.totalScore / stats.played), S.cfg)}, ${stats.played} days`) : null,
     h('ol', { class: 'squares', 'aria-label': 'Your calls' }, all.map((g) => h('li', { class: `sq sq-${g.square}` }))),
     h('button', { class: 'btn btn-primary', 'data-focus': true, onclick: share }, 'Share my score'),
     status,
@@ -269,13 +272,13 @@ function finish() {
       h('ol', { class: 'recap-list' }, all.map((g, i) => h('li', null, h('button', {
         class: `recap-item sq-${g.square}`, type: 'button', onclick: () => reveal(i, true),
       }, h('span', { class: 'recap-points' }, String(g.shown)),
-      h('span', { class: 'recap-body' }, h('span', { class: 'recap-head' }, g.ans.headline),
+      h('span', { class: 'recap-body' }, h('span', { class: 'recap-head' }, g.ans.short || g.ans.headline),
         h('span', { class: `recap-tag tag-${g.tag}` }, core.TAG_TEXT[g.tag]))))))),
     extraBtn,
+    extraLine,
     tiles.length ? h('dl', { class: 'stats-row' }, tiles.map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, String(v))))) : null,
     S.counts ? null : h('p', { class: 'practice' }, 'Practice: not counted'),
-    stats.played >= 3 ? h('p', { class: 'career-line' },
-      `Career: ${stats.played} days, average ${Math.round(stats.totalScore / stats.played)}, best ${stats.best}.`) : null));
+    null));
   keys(null, null);
   if (!last) {
     const tick = () => {

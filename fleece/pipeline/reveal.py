@@ -43,15 +43,7 @@ def _names(avs) -> str:
     return explain.join_and(parts)
 
 
-def one_in(p: float) -> str:
-    """0.23 -> 'about 1 in 4'."""
-    if p is None or p <= 0:
-        return "none"
-    if p < 0.01:
-        return "fewer than 1 in 100"
-    if p >= 0.67:
-        return f"about {round(p * 10)} in 10"
-    return f"about 1 in {max(2, round(1 / p))}"
+one_in = explain.one_in
 
 
 def odds_line(av) -> str | None:
@@ -64,8 +56,7 @@ def odds_line(av) -> str | None:
     if reached is None or regular is None:
         return None
     who = "traded minor leaguers" if r.comps.get("reading") == "traded" else "minor leaguers"
-    return (f"Of {who} rated like him that day, {one_in(reached)} reached the majors and "
-            f"{one_in(regular)} became a regular.")
+    return f"Rated like him: {one_in(reached)} reached the majors, {one_in(regular).replace('about ', '')} became a regular."
 
 
 def short_card(av, consts: dict) -> str:
@@ -73,19 +64,20 @@ def short_card(av, consts: dict) -> str:
     if av.kind == "mlb":
         st = av.state
         lw = explain.printed_war(st.past[0]) if st.past else None
-        w = f"{explain.w1(lw)} WAR last season" if lw is not None else "no big-league games last season"
+        w = f"{explain.w1(lw)} WAR last year" if lw is not None else "no big-league games last year"
         return f"{st.pos}, {int(st.age)}: {w}"
     if av.kind == "minor" and av.prospect is not None:
         c = cards.prospect_card(av, consts)
-        head = c["head"].split(":")[0].rstrip(".")
-        return f"{head} ({c['scout']})"
+        lvl = c["head"].split(":")[0].rstrip(".")
+        bits = [c["pos"]] + ([str(c["age"])] if c.get("age") is not None else []) + ([lvl] if not lvl.startswith(("Age ", "Minor")) else [])
+        return f"{', '.join(bits)} ({c['scout']})"
     return "player to be named"
 
 
 def _span(n: int, in_season: bool) -> str:
     if in_season:
-        return "the rest of that season" if n == 1 else f"the rest of that season and the next {n - 1}"
-    return "the next season" if n == 1 else f"the next {n} seasons"
+        return "Rest of that season" if n == 1 else f"That season and {n - 1} more"
+    return "Next season" if n == 1 else f"Next {n} seasons"
 
 
 def _after(av, res: dict, date: pd.Timestamp, to_name: str, consts: dict) -> dict:
@@ -97,9 +89,8 @@ def _after(av, res: dict, date: pd.Timestamp, to_name: str, consts: dict) -> dic
         career = outcomes.career_after(a.pid, date, a.from_team, a.to_team)
         out.update({"proj": round(res["projected"], 1), "actual": round(res["war_window"], 1), "n": n,
                     "career": round(career, 1)})
-        out["text"] = (f"Projected {res['projected']:.1f} WAR over {_span(n, av.state.in_season)}; he produced "
-                       f"{res['war_window']:.1f} ({res['war_new_club']:.1f} of it for the {to_name}). "
-                       f"Career from then on: {career:.1f} WAR.")
+        out["text"] = (f"{_span(n, av.state.in_season)}: projected {explain.w1(res['projected'])} WAR, "
+                       f"produced {explain.w1(res['war_window'])}.")
         return out
     out.update({"proj": None, "actual": round(res["war_window"], 1), "n": res["seasons"]})
     lead = ""
@@ -111,13 +102,13 @@ def _after(av, res: dict, date: pd.Timestamp, to_name: str, consts: dict) -> dic
             lead = ""
     pid = realized.career_pid(a) if av.kind == "minor" else a.pid
     if pid is None and res["seasons"] == 0:
-        fate = "He never reached the majors."
+        fate = "Never reached the majors."
     elif res["seasons"] == 0:
-        fate = "He did not play in the majors in the next eight seasons."
+        fate = "No big-league games in the next eight seasons."
     else:
         n = res["seasons"]
-        fate = (f"He reached the majors: {res['war_window']:.1f} WAR over his first {n} big-league "
-                f"season{'s' if n != 1 else ''}.")
+        fate = (f"Reached the majors: {explain.w1(res['war_window'])} WAR in his first season." if n == 1 else
+                f"Reached the majors: {explain.w1(res['war_window'])} WAR in his first {n} seasons.")
     out["text"] = f"{lead}{fate}"
     odds = odds_line(av) if av.kind == "minor" else None
     if odds:
@@ -128,10 +119,10 @@ def _after(av, res: dict, date: pd.Timestamp, to_name: str, consts: dict) -> dic
 def _result_text(club_name: str, res: dict) -> str:
     net = res["net"]
     if res["sign"] > 0:
-        return f"Counted the same way as the grade, it came out {abs(net):.1f} wins ahead for the {club_name}."
+        return f"Counted the grade's way: {abs(net):.1f} wins ahead."
     if res["sign"] < 0:
-        return f"Counted the same way as the grade, it came out {abs(net):.1f} wins behind for the {club_name}."
-    return f"Counted the same way as the grade, it was close to a wash for the {club_name} ({net:+.1f} wins)."
+        return f"Counted the grade's way: {abs(net):.1f} wins behind."
+    return "Counted the grade's way: close to a wash."
 
 
 def finish_line(team: str, season: int) -> str | None:
@@ -140,8 +131,8 @@ def finish_line(team: str, season: int) -> str | None:
     r = standings.table().last_season(team, season)
     if r is None:
         return None
-    extra = (", won the World Series" if r["title"] else ", won the pennant" if r["pennant"]
-             else ", made the postseason" if r["playoffs"] else ", missed the postseason")
+    extra = (" and won the World Series" if r["title"] else " and won the pennant" if r["pennant"]
+             else " and made the postseason" if r["playoffs"] else " and missed the postseason")
     return f"finished {r['w']}-{r['l']}{extra}"
 
 
@@ -150,7 +141,7 @@ def _club_after(g, team_name: str) -> str | None:
     if not fin:
         return None
     when = "that season" if g.club.in_season else "the next season"
-    return f"The {team_name} {fin} {when}."
+    return f"Your club {fin} {when}."
 
 
 def stance(g) -> str:
@@ -173,13 +164,15 @@ def answer(d, consts: dict) -> dict:
            "me": me, "result": int(res["sign"]), "result_net": round(float(res["net"]), 1),
            "result_text": _result_text(me, res), "club_after": _club_after(g, me), "stance": stance(g),
            "memo": explain.memo(g, consts),
-           "reasons": [{"f": r["f"], "tpl": r["tpl"], "dir": r["dir"]} for r in rs]}
+           "reasons": [{"f": r["f"], "tpl": r["tpl"], "dir": r["dir"]} for r in rs],
+           "short": short_headline(d, g)}
     if d.kind == "trade":
         other = explain.team_name(g.extra["other"], g.date.year)
         out["them"] = other
         out["headline"] = f"The {me} got {_names(g.gets)} from the {other} for {_names(g.gives)}."
         out["get"] = [_after(v, r, g.date, me, consts) for v, r in zip(g.gets, res["gets"])]
         out["give"] = [_after(v, r, g.date, other, consts) for v, r in zip(g.gives, res["gives"])]
+        return fit_memo(out, rs)
     elif d.kind == "fa":
         av, r = g.gets[0], res["gets"][0]
         yrs = int(g.extra["years"])
@@ -191,15 +184,14 @@ def answer(d, consts: dict) -> dict:
         out["player"] = {"name": av.asset.name, "type": "mlb", "card": short_card(av, consts),
                          "proj": round(r["projected"], 1), "actual": round(r["war_window"], 1), "n": yrs,
                          "career": round(career, 1), "paid_for": round(float(sum(av.cost)), 1),
-                         "text": (f"Projected {r['projected']:.1f} WAR over the deal and paid for {sum(av.cost):.1f}; "
-                                  f"he produced {r['war_window']:.1f}. Career from then on: {career:.1f} WAR.")}
+                         "text": f"Over the deal: projected {explain.w1(r['projected'])} WAR, produced {explain.w1(r['war_window'])}."}
     else:
         av, r = g.gets[0], res["gets"][0]
         pick = d.source
         frm = explain.team_name(pick["from_team"], g.date.year)
         via = ""
         if pick.get("passed_on"):
-            via = f" (the {explain.team_name(pick['drafted_by'], g.date.year)} had taken him and passed him on)"
+            via = f" (taken first by the {explain.team_name(pick['drafted_by'], g.date.year)})"
         out["them"] = frm
         out["headline"] = f"The {me} took {av.asset.name} from the {frm} in the Rule 5 draft{via}."
         if pick.get("returned"):
@@ -210,12 +202,125 @@ def answer(d, consts: dict) -> dict:
             fate = "He stuck with the club."
         p = {"name": av.asset.name, "type": av.kind, "card": short_card(av, consts), "proj": None,
              "actual": round(r["war_window"], 1), "n": 6, "kept": bool(r.get("kept")),
-             "text": f"{fate} Over the next six seasons he produced {r['war_window']:.1f} WAR in the majors."}
+             "text": f"{fate} Next six seasons: {explain.w1(r['war_window'])} WAR."}
         odds = odds_line(av) if av.kind == "minor" else None
         if odds:
             p["odds"] = odds
         out["player"] = p
+    return fit_memo(out, rs)
+
+
+def fit_memo(out: dict, rs: list) -> dict:
+    """P1: the memo behind the tap holds at most 160 words (counted as the page shows it, by
+    validate.memo_words). When it runs over, the least needed parts go first, in this order: the club strip
+    after the move, the fairness line, the odds line of every prospect but the first, a second bullet on a
+    side when it is not the key, the club's stance, each man's one-line card. Nothing is reworded; a part is
+    shown whole or not at all. Last of all, on the biggest trades, the club's finish and then all bullets but
+    one (the key's side first), and the arithmetic line."""
+    from .words import MEMO_MAX, memo_words
+    q = {"reasons": [{"f": r["f"], "text": r["text"]} for r in rs]}
+    m = out["memo"]
+    men = out.get("get", []) + out.get("give", []) + ([out["player"]] if out.get("player") else [])
+
+    def drop_after():
+        return m.pop("club_after", None) is not None
+
+    def drop_fair():
+        m.get("tpl", {}).pop("fair", None)
+        return m.pop("fair", None) is not None
+
+    def drop_odds():
+        with_odds = [x for x in men if x.get("odds")]
+        if len(with_odds) <= 1:
+            return False
+        with_odds[-1].pop("odds")
+        return True
+
+    def drop_bullet():
+        for side in ("against", "for"):
+            lst = m.get(side, [])
+            if len(lst) > 1 and lst[-1]["f"] not in out["key"]:
+                lst.pop()
+                return True
+        return False
+
+    def drop_stance():
+        return out.pop("stance", None) is not None
+
+    def drop_card():
+        for x in reversed(men):
+            if x.get("card"):
+                x["card"] = ""
+                return True
+        return False
+
+    budget = MEMO_MAX - 4          # a little room for the page's own counting
+    def drop_all_odds():
+        for x in reversed(men):
+            if x.pop("odds", None):
+                return True
+        return False
+
+    def drop_bullet_any():
+        for side in ("against", "for"):
+            lst = m.get(side, [])
+            keep = [b for b in lst if b["f"] in out["key"]] or lst[:1]
+            if len(lst) > len(keep):
+                m[side] = keep
+                return True
+        return False
+
+    def drop_math():
+        return m.pop("math", None) is not None
+
+    def drop_finish():
+        return out.pop("club_after", None) is not None
+
+    def drop_side():
+        sides = [sd for sd in ("against", "for") if m.get(sd)]
+        if len(sides) < 2 and sum(len(m.get(sd, [])) for sd in sides) <= 1:
+            return False
+        for sd in sides:
+            if len(m[sd]) > 1:
+                m[sd] = m[sd][:1]
+                return True
+        # one bullet each side: keep the side that holds the key
+        lose = "for" if m["against"][0]["f"] in out["key"] else "against"
+        m[lose] = []
+        return True
+
+    for step in (drop_after, drop_fair, drop_odds, drop_bullet, drop_bullet, drop_stance, drop_card,
+                 drop_all_odds, drop_bullet_any, drop_bullet_any, drop_finish, drop_side, drop_side, drop_side,
+                 drop_math):
+        while memo_words(out, q) > budget and step():
+            if step in (drop_after, drop_fair, drop_stance, drop_finish, drop_side, drop_math):
+                break
     return out
+
+
+TWO_WORD = ("Red Sox", "White Sox", "Blue Jays")
+
+
+def nickname(club: str) -> str:
+    """'New York Yankees' -> 'Yankees'; 'Boston Red Sox' -> 'Red Sox'."""
+    for t in TWO_WORD:
+        if club.endswith(t):
+            return t
+    return club.split()[-1] if club else club
+
+
+def surname(name: str) -> str:
+    parts = [p for p in (name or "").split() if p.rstrip(".") not in ("Jr", "Sr", "II", "III", "IV")]
+    return parts[-1] if parts else (name or "")
+
+
+def short_headline(d, g) -> str:
+    """The end screen's recap row: 'Pavano to the Yankees' (the main man coming to the club in the chair)."""
+    me = nickname(explain.team_name(g.team, g.date.year))
+    main = explain.main_piece(g.gets)
+    if main is None or main.kind == "ptbnl" or not main.asset.name:
+        return f"A deal by the {me}"
+    return f"{surname(main.asset.name)} to the {me}"
 
 
 def check_sane(ans: dict) -> None:

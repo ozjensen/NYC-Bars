@@ -72,6 +72,11 @@ def players(view: dict) -> dict:
     order = ORDER_A.get(view["kind"], ())
     pick = next((r for o in order for r in R if r["f"] == o), R[0])
     out["(a) commonest-key order"] = points(view, LEAN_YES if pick["dir"] >= 0 else LEAN_NO, pick["f"])
+    # the 15 December review's rule players: contract length and "yes to trades", then the opening words of
+    # the money and talent reasons (no cards read)
+    out["(r1) contract length / yes to trades"] = points(view, *_r1(view))
+    out["(r2) r1 + money and talent wording"] = points(view, *_r2(view))
+    out["(r3) r2 + 'You lost N games'"] = points(view, *_r3(view))
     if view["kind"] == "trade":
         mi, mo = view.get("minors_in", 0), view.get("minors_out", 0)
         shape_call = LEAN_YES if mi > mo else LEAN_NO if mo > mi else LEAN_YES
@@ -80,6 +85,135 @@ def players(view: dict) -> dict:
     else:
         out["(b) deal shape"] = points(view, LEAN_YES, R[0]["f"])
         out["(c) Lean yes + age / Lean no + price"] = points(view, LEAN_NO, "price")
+    return out
+
+
+def _has(view, f):
+    return next((r for r in view["reasons"] if r["f"] == f), None)
+
+
+def _pick(view, *order):
+    return next((o for o in order if _has(view, o)), view["reasons"][0]["f"])
+
+
+def _r1(view):
+    if view["kind"] == "fa":
+        yrs = int(view.get("years") or 1)
+        if yrs >= 3:
+            return 3, _pick(view, "length", "price")
+        if yrs == 2:
+            return 2, _pick(view, "price", "length")
+        return 1, _pick(view, "price", "risk")
+    return 1, _pick(view, "talent", "age")
+
+
+# the 15 December reviewer's R2, carried over to the shortened wording ("The man leaving", "The newcomer")
+_OUT_MONEY = re.compile(r"^(the man you give|the man leaving|the \w+ leaving|your man) is paid", re.I)
+_IN_MONEY = re.compile(r"paid (near|below)", re.I)
+
+
+def _r2(view):
+    if view["kind"] != "trade":
+        return _r1(view)
+    m, t = _has(view, "money"), _has(view, "talent")
+    if m and _OUT_MONEY.search(m["text"]):
+        return 2, _pick(view, "talent", "age")
+    if m and _IN_MONEY.search(m["text"]) and not re.match(r"^(the |pay:|both|everyone you get)", m["text"], re.I):
+        return 0, _pick(view, "talent", "age")
+    if m and m["text"].lower().startswith("everyone you give up is paid below"):
+        return 0, _pick(view, "talent", "age")
+    if t and t["text"].startswith("You get the deal's"):
+        return 0, "talent"
+    if t and t["text"].startswith("You give up the"):
+        return 2, "talent"
+    return 1, _pick(view, "talent", "age")
+
+
+def _r3(view):
+    """R2 plus: a one-year signing by a club whose race reason says it lost N games -> Lean no."""
+    c, f = _r2(view)
+    if view["kind"] == "fa" and int(view.get("years") or 1) == 1:
+        r = _has(view, "race")
+        if r and r["text"].startswith("You lost"):
+            return 2, f
+    return c, f
+
+
+# ------------------------------------------------------------------ a wording model, fitted on half the days
+def _tokens(view) -> list:
+    t = [f"kind={view['kind']}"]
+    if view["kind"] == "fa":
+        t.append(f"years={min(int(view.get('years') or 1), 4)}")
+    if view["kind"] == "trade":
+        t.append(f"shape={'in' if view.get('minors_in', 0) > view.get('minors_out', 0) else 'out' if view.get('minors_out', 0) > view.get('minors_in', 0) else 'even'}")
+    for i, r in enumerate(view["reasons"]):
+        words = re.sub(r"-?\d+(?:\.\d+)?½?", "#", r["text"].lower()).split()[:3]
+        t.append(f"offer={r['f']}")
+        t.append(f"pos{i}={r['f']}")
+        t.append(f"{r['f']}:{' '.join(words)}")
+    return t
+
+
+class WordModel:
+    """Naive Bayes over the four calls from the question's kind, contract length, deal shape, which inputs are
+    offered and in what order, and the first three words of each reason; the reason is the offered input most
+    often a key in training. A stand-in for a player who learns the game's tells without reading the cards."""
+
+    def fit(self, views: list) -> "WordModel":
+        from collections import Counter, defaultdict
+        self.prior = Counter(int(v["verdict"]) for v in views)
+        self.tok = defaultdict(Counter)
+        self.keyrate = defaultdict(lambda: [0, 0])
+        for v in views:
+            for t in set(_tokens(v)):
+                self.tok[t][int(v["verdict"])] += 1
+            for r in v["reasons"]:
+                kr = self.keyrate[(v["kind"], r["f"])]
+                kr[0] += r["f"] in v["key"]
+                kr[1] += 1
+        self.n = len(views)
+        return self
+
+    def predict(self, view: dict) -> tuple:
+        import math
+        best = None
+        probs = []
+        for c in range(4):
+            lp = math.log((self.prior[c] + 1) / (self.n + 4))
+            for t in set(_tokens(view)):
+                cnt = self.tok.get(t)
+                if not cnt:
+                    continue
+                lp += math.log((cnt[c] + 1) / (self.prior[c] + 2))
+            probs.append(lp)
+        m = max(probs)
+        ps = [math.exp(x - m) for x in probs]
+        z = sum(ps)
+        ps = [x / z for x in ps]
+        for call in range(4):        # the call with the most expected points
+            e = sum(ps[v] * CALL_POINTS[abs(call - v)] for v in range(4))
+            if best is None or e > best[0]:
+                best = (e, call)
+        f = max(view["reasons"], key=lambda r: (lambda kr: (kr[0] + 0.5) / (kr[1] + 1))(
+            self.keyrate.get((view["kind"], r["f"]), [0, 0])))["f"]
+        return best[1], f
+
+
+MODEL_NAME = "(m) wording model"
+
+
+def heldout(views_by_day: dict) -> dict:
+    """The wording model fitted on odd days and scored on even days, and the other way round (out of 100)."""
+    odd = [v for d, vs in views_by_day.items() if d % 2 for v in vs]
+    even = [v for d, vs in views_by_day.items() if not d % 2 for v in vs]
+    out = {}
+    for name, tr, te in (("fit odd, test even", odd, even), ("fit even, test odd", even, odd)):
+        if not tr or not te:
+            continue
+        m = WordModel().fit(tr)
+        out[name] = round(10 * sum(points(v, *m.predict(v)) for v in te) / len(te), 1)
+    if out:
+        out["average"] = round(sum(out.values()) / len(out), 1)
     return out
 
 
@@ -111,6 +245,8 @@ def view_of(q: dict, ans: dict) -> dict:
     dirs = {r["f"]: r["dir"] for r in ans["reasons"]}
     R = [{"f": r["f"], "text": r["text"], "dir": dirs.get(r["f"], 0)} for r in q["reasons"]]
     v = {"kind": q["kind"], "verdict": ans["verdict"], "key": list(ans["key"]), "reasons": R}
+    if q["kind"] == "fa":
+        v["years"] = int(q["contract"]["years"])
     if q["kind"] == "trade":
         v["minors_in"] = sum(1 for c in q["get"] if c.get("type") == "prospect")
         v["minors_out"] = sum(1 for c in q["give"] if c.get("type") == "prospect")

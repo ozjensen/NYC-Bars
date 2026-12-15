@@ -40,6 +40,8 @@ from collections import Counter
 from pathlib import Path
 
 from . import lazy, scoring
+from .words import (CALL_LINE_WORDS, MEMO_MAX, PROSE_MAX, REVEAL_MAX, card_words, keep_counts,  # noqa: F401
+                    memo_words, prose_words, reveal_words, words)
 
 ROOT = Path(__file__).resolve().parent.parent
 DAYS = ROOT / "site" / "days"
@@ -49,14 +51,12 @@ INPUTS = {"trade": {"talent", "need", "race", "control", "money", "age", "risk"}
           "fa": {"price", "length", "risk", "age", "race", "need", "talent"},
           "rule5": {"risk", "age", "race", "roster"}}
 HEADING = "What decides it?"
-STRIP_CAPTION = "On paper, against the rest of the league"
+STRIP_CAPTION = "Against the league"
 STRIP_POS = ("C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "DH", "SP", "RP")
 BANDS = {"strong", "fine", "weak"}
 SCORED_LABEL, EXTRA_LABEL, CLOSER, TWIST = "Today's five", "Extra innings", "The closer", "The twist"
-REASON_MAX, HINGE_MAX, SUMMARY_MAX = 60, 140, 140
-PROSE_MAX, REVEAL_MAX, MEMO_MAX = 120, 90, 160
+REASON_MAX, HINGE_MAX, SUMMARY_MAX = 48, 140, 140   # REASON_MAX: explain.REASON_MAX
 MAX_CARDS_SCORED, MAX_CARDS_EXTRA, MAX_CARDS_FIRST = 4, 6, 2
-CALL_LINE_WORDS = 12          # the site's one line before the headline ("You: Lean yes. Sharp call: Do it. +8")
 BANNED = ("neutralis", "neutraliz", "delta", "factor", "token", "multiplier", "surplus", "in a vacuum",
           "face value", "regression")
 VERDICT_WORDS = ("cheap", "overpa", "worth it", "too old", "steal", "bargain", "rip-off", "fleece")
@@ -91,8 +91,7 @@ def _norm(s: str) -> list:
     return WORD.findall(s)
 
 
-def _words(s: str) -> int:
-    return len(re.findall(r"[A-Za-z0-9$%½.,'-]+", s or ""))
+_words = words
 
 
 class Problems(list):
@@ -241,14 +240,14 @@ def check_shape(days: list, answers: dict, cfg: dict, P: Problems) -> None:
             if [r.get("f") for r in a.get("reasons", [])] != fs:
                 P.add(n, qn, "the sealed reason list does not match the screen")
             memo = a.get("memo", {})
-            for field in ("verdict", "summary", "hinge", "for", "against", "math"):
+            for field in ("verdict", "summary", "hinge", "for", "against"):   # math may be folded away (reveal.fit_memo)
                 if field not in memo:
                     P.add(n, qn, f"memo missing {field}")
             if memo.get("verdict") != cfg["calls"][a["verdict"]]:
                 P.add(n, qn, "memo verdict is not the answer's verdict")
             for side in ("for", "against"):
-                if len(memo.get(side, [])) > 2 or any(not b.get("wins") for b in memo.get(side, [])):
-                    P.add(n, qn, f"memo {side}: at most two bullets, each with its wins tag")
+                if len(memo.get(side, [])) > 2 or any(not b.get("text") or "tag" not in b for b in memo.get(side, [])):
+                    P.add(n, qn, f"memo {side}: at most two bullets, each with its effect tag")
             for field in ("headline", "date_text", "me", "result_text"):
                 if not a.get(field):
                     P.add(n, qn, f"answer missing {field}")
@@ -436,45 +435,6 @@ def _canon(x: str) -> str:
     return str(int(v)) if v == int(v) else f"{v:g}"
 
 
-def prose_words(q: dict) -> int:
-    """Words a player reads on the question screen before any tap: the club panel, the ask, the GET/GIVE row,
-    the contract or the rule, each card's tags and one-line headline, and the reasons. Stat tables and a
-    prospect's full record (behind a tap) are not prose."""
-    club = q.get("club", {})
-    n = _words(club.get("line", "")) + _words(club.get("payroll") or "") + \
-        _words((club.get("strip") or {}).get("line", "")) + _words(club.get("note") or "")
-    n += _words(q.get("ask", "")) + _words(q.get("heading", "")) + _words(q.get("rule", ""))
-    n += sum(_words(x) for side in ("get", "give") for x in q.get("sum", {}).get(side, []))
-    n += _words(q.get("contract", {}).get("text", ""))
-    for c in cards_of(q):
-        if c.get("type") == "prospect":
-            n += _words(c.get("head", "")) + _words(c.get("scout", "")) + _words(c.get("note") or "")
-        else:
-            for k in ("control", "pay", "fit", "title", "note"):
-                if isinstance(c.get(k), str):
-                    n += _words(c[k])
-            n += sum(_words(h) for h in c.get("honours", []))
-    n += sum(_words(r.get("text", "")) for r in q.get("reasons", []))
-    return n
-
-
-def reveal_words(a: dict) -> int:
-    m = a.get("memo", {})
-    return CALL_LINE_WORDS + _words(a.get("headline", "")) + _words(m.get("summary", "")) + _words(m.get("hinge", ""))
-
-
-def memo_words(a: dict) -> int:
-    m = a.get("memo", {})
-    n = _words(m.get("summary", "")) + _words(m.get("hinge", ""))
-    for side in ("for", "against"):
-        n += sum(_words(b.get("text", "")) for b in m.get(side, []))
-    n += sum(_words(x) for x in m.get("math", []))
-    for k in ("fair", "why_young", "twist"):
-        if isinstance(m.get(k), str):
-            n += _words(m[k])
-    return n
-
-
 def _banned(s: str):
     low = s.lower()
     for w in BANNED + VERDICT_WORDS:
@@ -513,7 +473,7 @@ def check_words(days: list, answers: dict, P: Problems) -> dict:
                 P.add(n, qn, f"summary over {SUMMARY_MAX} characters", "length")
             if len(m.get("hinge", "")) > HINGE_MAX:
                 P.add(n, qn, f"hinge over {HINGE_MAX} characters: {m.get('hinge')!r}", "length")
-            pw, rw, mw = prose_words(q), reveal_words(a), memo_words(a)
+            pw, rw, mw = prose_words(q), reveal_words(a, q), memo_words(a, q)
             worst = {"prose": max(worst["prose"], pw if q.get("scored") else 0), "reveal": max(worst["reveal"], rw), "memo": max(worst["memo"], mw)}
             if pw > PROSE_MAX and q.get("scored"):
                 P.add(n, qn, f"{pw} words of question prose (at most {PROSE_MAX})", "budget")
@@ -584,9 +544,105 @@ def check_lazy(days: list, answers: dict, P: Problems) -> dict:
                 P.add(0, None, f"'read the reasons' beats always Lean yes by {v} (limit {lazy.READ_GAP_LIMIT})", "lazy")
         elif v > lazy.LIMIT:
             P.add(0, None, f"lazy player '{k}' averages {v} of 100 on the scored sets (limit {lazy.LIMIT})", "lazy")
+    by_day = {}
+    for _f, day in days:
+        for q in day.get("questions", []):
+            a = answers.get((day["day"], q["n"]))
+            if isinstance(a, dict) and q.get("scored") and q.get("kind") in ("trade", "fa"):
+                by_day.setdefault(day["day"], []).append(lazy.view_of(q, a))
+    held = lazy.heldout(by_day)
+    for k, v in held.items():
+        if k != "average" and v > lazy.LIMIT:
+            P.add(0, None, f"the wording model ({k}) scores {v} of 100 on days it never saw (limit {lazy.LIMIT})", "lazy")
+    tb = {**tb, **{f"(m) wording model, {k}": v for k, v in held.items()}}
     r5 = [lazy.view_of(q, answers[(d["day"], q["n"])]) for _f, d in days for q in d["questions"]
           if q.get("kind") == "rule5" and isinstance(answers.get((d["day"], q["n"])), dict)]
     return {"lazy_scores": tb, "lazy_rule5_unscored": lazy.table(r5)}
+
+
+# ------------------------------------------------------------------ truth (needs the graded pool, not the raw data)
+def check_truth(days: list, answers: dict, P: Problems) -> dict:
+    """Every sentence a player reads, re-derived from its question's Grade: each reason through its template's
+    truth function, and each memo sentence (summary, hinge, fairness line, every bullet) through its memo
+    template, which states the condition under which it is true and is re-evaluated here on the numbers it
+    quotes. Each bullet's side and tag must agree with the grade. Runs in the ordinary check whenever the
+    graded pool is on disk (python -m pipeline.pool); without it the check is reported as skipped."""
+    try:
+        from . import explain, fit, pool
+        consts = fit.load()
+        by_id = {d.id: d for d in pool.load()}
+    except Exception as exc:                      # no data on this machine: say so, do not pass silently
+        return {"truth_check": f"skipped: the graded pool could not be loaded ({type(exc).__name__})"}
+    n_reasons = n_memo = 0
+    for _f, day in days:
+        n = day["day"]
+        for q in day["questions"]:
+            a = answers.get((n, q["n"]))
+            if not isinstance(a, dict):
+                continue
+            d = by_id.get(a.get("id"))
+            if d is None or d.grade is None:
+                P.add(n, q["n"], f"{a.get('id')} is not in the graded pool", "truth")
+                continue
+            g = d.grade
+            tpls = {r["f"]: r["tpl"] for r in a.get("reasons", [])}
+            for r in q.get("reasons", []):
+                n_reasons += 1
+                why = explain.check_template(g, consts, tpls.get(r["f"], "?"), r["text"])
+                if why:
+                    P.add(n, q["n"], f"reason {r['f']}: {why}", "truth")
+            m = a.get("memo", {})
+            t = m.get("tpl", {})
+            for part in ("summary", "hinge", "fair"):
+                if m.get(part) is None:
+                    continue
+                n_memo += 1
+                if part not in t:
+                    P.add(n, q["n"], f"memo {part} has no template id", "truth")
+                    continue
+                why = explain.check_memo(g, consts, t[part], m[part])
+                if why:
+                    P.add(n, q["n"], f"memo {part}: {why}", "truth")
+            for side, want in (("for", 1), ("against", -1)):
+                for b in m.get(side, []):
+                    n_memo += 1
+                    why = explain.check_memo(g, consts, b.get("tpl", "?"), b.get("text", ""))
+                    if why:
+                        P.add(n, q["n"], f"memo bullet {b.get('f')}: {why}", "truth")
+                    dlt = g.deltas.get(b.get("f"), 0.0)
+                    if (dlt > 0) != (want > 0) or abs(dlt) < 1e-9:
+                        P.add(n, q["n"], f"memo bullet {b.get('f')} sits under {side!r} but the input pulls the other way", "truth")
+                    if b.get("tag", "") != explain.effect_tag(g, b.get("f")):
+                        P.add(n, q["n"], f"memo bullet {b.get('f')}: tag {b.get('tag')!r} is not what removing it does", "truth")
+            if m.get("why_young") and m["why_young"] != explain.absurd_line(g):
+                P.add(n, q["n"], "the P7 explanation does not match the grade", "truth")
+            for x in m.get("math", []):
+                n_memo += 1
+                if x not in explain.math_lines(g, consts):
+                    P.add(n, q["n"], f"arithmetic line not from the grade: {x!r}", "truth")
+    return {"truth_checked": {"reasons": n_reasons, "memo_sentences": n_memo}}
+
+
+# ------------------------------------------------------------------ render (needs node and playwright)
+def check_render(P: Problems, days_dir: Path = DAYS) -> dict:
+    """Runs tests/e2e/render_check.cjs: every question and reveal drawn by the game's own view.js at 360, 390
+    and 430 wide in all three looks, measured against the P1/P2 budgets and checked for anything wider than
+    the window or cut off. Only for the shipped site/ folder."""
+    import subprocess
+    script = ROOT / "tests" / "e2e" / "render_check.cjs"
+    try:
+        r = subprocess.run(["node", str(script)], cwd=ROOT, capture_output=True, text=True, timeout=1800)
+    except Exception as exc:
+        P.add(0, None, f"the render check could not run: {exc}", "render")
+        return {}
+    lines = [ln for ln in r.stdout.splitlines() if ln.startswith(("==", "   question", "   with", "   reasons"))]
+    if r.returncode != 0:
+        for ln in r.stdout.splitlines():
+            if "FAIL" in ln or "ERROR" in ln:
+                P.add(0, None, ln.strip(), "render")
+        if not any("FAIL" in ln for ln in r.stdout.splitlines()):
+            P.add(0, None, f"the render check failed: {(r.stderr or r.stdout)[-400:]}", "render")
+    return {"render": lines}
 
 
 # ------------------------------------------------------------------ deep checks (need the data)
@@ -710,14 +766,26 @@ def summary(days: list, answers: dict, cfg: dict) -> dict:
         race_days += has_race
         need_days += has_need
         splits[yes] += 1
-    return {"days": len(days), "kinds": dict(kinds),
+    # deal shape on the scored trades (15 December review: "scored trades lean one way by shape")
+    shape = Counter()
+    for _f, day in days:
+        for q in day["questions"]:
+            if q.get("scored") and q["kind"] == "trade":
+                mi = sum(1 for c in q["get"] if c.get("type") == "prospect")
+                mo = sum(1 for c in q["give"] if c.get("type") == "prospect")
+                sh = "prospects in" if mi > mo else "prospects out" if mo > mi else "even"
+                shape[(sh, "yes" if answers[(day["day"], q["n"])]["verdict"] <= 1 else "no")] += 1
+    shape_yes = {sh: f"{shape[(sh, 'yes')]} yes / {shape[(sh, 'no')]} no"
+                 for sh in ("prospects in", "prospects out", "even")}
+    return {"shape_scored_trades": shape_yes, "days": len(days), "kinds": dict(kinds),
             "verdicts": {f"{k}:{v}": c for (k, v), c in sorted(verdicts.items())},
             "key_overall": dict(keys.most_common()), "key_most_in_one_day": dict(worst_day),
             "key_scored": {f"{k}:{f}": c for (k, f), c in sorted(keys_scored.items())},
             "days_with_race_key_or_hinge": race_days, "yes_splits": dict(sorted(splits.items()))}
 
 
-def run(days_dir: Path = DAYS, ledger_path: Path = LEDGER, deep: bool = False) -> tuple:
+def run(days_dir: Path = DAYS, ledger_path: Path = LEDGER, deep: bool = False, truth: bool = True,
+        render: bool = False) -> tuple:
     cfg = scoring.load_config()
     days = load_days(days_dir)
     P = Problems()
@@ -731,6 +799,10 @@ def run(days_dir: Path = DAYS, ledger_path: Path = LEDGER, deep: bool = False) -
     check_repeats(days, answers, P, days_dir, ledger_path)
     if not any(isinstance(a, Exception) for a in answers.values()):
         info.update(check_lazy(days, answers, P))
+        if truth or deep:
+            info.update(check_truth(days, answers, P))
+        if render:
+            info.update(check_render(P, days_dir))
         if deep:
             info.update(check_deep(days, answers, P))
         try:
@@ -744,8 +816,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Check every day file before it ships.")
     ap.add_argument("--deep", action="store_true", help="also rebuild every question and sentence from the data")
     ap.add_argument("--json", action="store_true", help="print the summary as JSON")
+    ap.add_argument("--fast", action="store_true", help="skip the sentence-truth check (it loads the graded pool)")
+    ap.add_argument("--render", action="store_true",
+                    help="also draw every screen in a browser and measure it (tests/e2e/render_check.cjs)")
     args = ap.parse_args()
-    problems, info = run(deep=args.deep)
+    problems, info = run(deep=args.deep, truth=not args.fast, render=args.render or args.deep)
     if problems:
         for p in problems[:200]:
             print("FAIL", p)

@@ -38,7 +38,9 @@ function serve() {
 }
 
 function assert(cond, msg) { if (!cond) { throw new Error('CHECK FAILED: ' + msg); } }
-const words = (s) => (s.match(/[A-Za-z0-9$%½.,'’-]+/g) || []).length;
+const words = (s) => (s.match(/[A-Za-z0-9$%½.,'’-]+/g) || []).filter((w) => /[A-Za-z0-9]/.test(w)).length;
+const COACH = ['Do it = clearly worth it. Lean yes = a small win.',
+  'The reason that counts is the one that would flip the answer if you took it away.'];
 
 (async () => {
   const tmp = path.join(require('os').tmpdir(), `core-${process.pid}.mjs`);
@@ -52,7 +54,8 @@ const words = (s) => (s.match(/[A-Za-z0-9$%½.,'’-]+/g) || []).length;
   const server = await serve();
   const base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: shots ? 2 : 1, isMobile: true, hasTouch: true });
+  // not isMobile: mobile emulation shrinks an over-wide page to fit and hid a Nightgame overflow (15 December review)
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: shots ? 2 : 1, isMobile: false, hasTouch: true });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -103,6 +106,11 @@ const words = (s) => (s.match(/[A-Za-z0-9$%½.,'’-]+/g) || []).length;
       }
     }
     await noOverflow(`q${qd.n}`);
+    // P2: the GET / GIVE row comes first, above the club panel and the calls; at most four cards open
+    const qorder = await page.$$eval('.screen-question > *', (els) => els.map((e) => e.className.split(' ')[0]));
+    assert(qorder.indexOf('sum') === 1 && qorder.indexOf('sum') < qorder.indexOf('call-block'), `GET/GIVE row at the top: ${qorder.join(', ')}`);
+    const openCards = await page.$$eval('.screen-question .card', (els) => els.filter((e) => !e.closest('details:not([open])')).length);
+    assert(openCards <= 4, `q${qd.n}: ${openCards} cards open`);
 
     let call; let factor;
     const fs_ = qd.reasons.map((r) => r.f);
@@ -138,7 +146,7 @@ const words = (s) => (s.match(/[A-Za-z0-9$%½.,'’-]+/g) || []).length;
     const pts = core.questionScore(call, factor, a, cfg);
     const linePts = await txt('.cl-points');
     if (i < nScored) assert(linePts === `${core.displayPoints(pts, nScored, cfg)} / ${core.displayPoints(10, nScored, cfg)}`, `q${qd.n}: shows "${linePts}"`);
-    else assert(linePts === 'not scored', 'extras say not scored');
+    else assert(linePts.endsWith('· not counted'), `extras say not counted, saw "${linePts}"`);
     const geo = await page.evaluate(() => {
       const hl = document.querySelector('.screen-reveal .headline').getBoundingClientRect();
       const bar = document.querySelector('.next-bar').getBoundingClientRect();
@@ -153,15 +161,19 @@ const words = (s) => (s.match(/[A-Za-z0-9$%½.,'’-]+/g) || []).length;
     assert(rl.includes(a.memo.summary.toLowerCase()) && rl.includes(a.memo.hinge.toLowerCase()), 'summary and hinge are shown');
     assert(rl.includes(core.TAG_TEXT[core.outcomeTag(call, a.verdict, a.result)].toLowerCase()), 'the outcome tag is shown');
     assert(rl.includes(cfg.calls[a.verdict].toLowerCase()), 'the sharp call is shown');
+    assert(!(await page.$('.coach')), 'the coach mark is not on the reveal itself');
+    if (i === 0) await snap('03-reveal-first', false);
     await page.click('details.memo summary');
     const memoText = await page.innerText('details.memo');
-    for (const n of names) assert(memoText.toLowerCase().includes(n.toLowerCase()), `q${qd.n}: ${n} is named in the memo's cards`);
+    for (const n of names) assert(memoText.toLowerCase().includes(n.toLowerCase()), `q${qd.n}: ${n} is named in the memo`);
+    // prose only, as tests/e2e/render_check.cjs counts it: not the strip's cells nor its screen-reader line
+    const skipText = await page.$$eval('details.memo .strip-cells, details.memo .sr-only, details.memo table', (els) => els.map((e) => e.innerText).join(' '));
+    const memoWords = words(memoText) - words(skipText) - words('Read the memo');
+    assert(memoWords <= 160, `q${qd.n}: ${memoWords} words in the memo`);
+    assert((await page.$$('details.memo .card')).length === 0, 'the full cards are not repeated in the reveal');
+    if (!shotKind['memo-' + qd.kind]) { shotKind['memo-' + qd.kind] = true; await snap(`03-reveal-memo-open-${qd.kind}`); }
+    await noOverflow(`q${qd.n} memo open`);
     await page.click('details.memo summary');
-    if (i === 0) {
-      assert(await page.$('.coach'), 'the coach mark shows after the first reveal of a first day');
-      await snap('03-reveal-first', false);
-      await snap('03-reveal-first-full');
-    } else assert(!(await page.$('.coach')), 'the coach mark shows only once');
     if (i === 2) {      // reload mid-game: progress must survive and nothing may be re-asked
       await page.reload();
       await page.waitForSelector('.screen-question');
@@ -170,6 +182,14 @@ const words = (s) => (s.match(/[A-Za-z0-9$%½.,'’-]+/g) || []).length;
       return;
     }
     await page.click('.next-bar .btn');
+    // P8: once, after a player's first reveal, the coach mark on its own short screen
+    if (i === 0) {
+      await page.waitForSelector('.screen-coach');
+      const coach = await page.$$eval('.coach p', (els) => els.map((e) => e.textContent));
+      assert(JSON.stringify(coach) === JSON.stringify(COACH), `the coach mark says the P8 lines, saw ${JSON.stringify(coach)}`);
+      await snap('03b-coach', false);
+      await page.click('.screen-coach .btn');
+    } else assert(!(await page.$('.screen-coach')), 'the coach mark shows only once');
   }
 
   for (let i = 0; i < nScored; i++) await playOne(i);

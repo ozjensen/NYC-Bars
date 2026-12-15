@@ -47,7 +47,8 @@ VERSION = 2
 PER_DAY = 10
 RULE5_DAYS_PER_WEEK = 4
 MAX_CARDS_SCORED, MAX_CARDS_EXTRA, MAX_CARDS_FIRST = 4, 6, 2
-PROSE_MAX = 120             # words a player reads on a scored question before any tap
+PROSE_MAX = 120             # words a player reads on a question screen before any tap (P2)
+REVEAL_MAX, MEMO_MAX = 90, 160   # words on a reveal before any tap, and behind "Read the memo" (P1)
 WINDOW = 140                 # how far down each kind's queue a day may reach
 TRIES_SCORED, TRIES_EXTRA = 700, 400
 LAZY_TARGET = 50.0           # aim under the validator's 55 with room to spare
@@ -135,7 +136,8 @@ def _is_famous(d, keys: set) -> bool:
 # ------------------------------------------------------------------ what the builder knows about a question
 class Item:
     __slots__ = ("d", "q", "ans", "kind", "yes", "key0", "race", "needh", "twist", "cards", "pids", "shape",
-                 "deadline", "buyer", "famous", "career", "view", "lazy", "gap", "pos", "words", "ok")
+                 "deadline", "buyer", "famous", "career", "view", "lazy", "gap", "pos", "words", "ok",
+                 "reveal_words", "memo_words")
 
     def __init__(self, d, consts, fam_keys, pos):
         g = d.grade
@@ -165,9 +167,12 @@ class Item:
         self.view = lazy.view_of(self.q, self.ans)
         self.lazy = lazy.players(self.view)
         self.gap = lazy.read_gap(self.view)
-        from .validate import prose_words
+        from .words import memo_words, prose_words, reveal_words
         self.words = prose_words(self.q)
-        self.ok = d.kind != "rule5" and self.cards <= MAX_CARDS_SCORED and self.words <= PROSE_MAX   # may be scored
+        self.reveal_words = reveal_words(self.ans, self.q)
+        self.memo_words = memo_words(self.ans, self.q)
+        # may be scored; two words spare for a label the day may add ("The closer")
+        self.ok = d.kind != "rule5" and self.cards <= MAX_CARDS_SCORED and self.words <= PROSE_MAX - 2
 
 
 # ------------------------------------------------------------------ the dealer
@@ -362,8 +367,8 @@ def _sample(rng, cands: list, m: int, must=None) -> list:
     return S
 
 
-SCOREABLE_SHARE = 0.58      # with five scored a day, the share of the scoreable questions kept for Today's five
-LAZY_AIM, GAP_AIM = 5.3, 0.3  # per-question aims (points of 10) for that choice
+SCOREABLE_SHARE = 0.50      # with five scored a day, the share of the scoreable questions kept for Today's five
+LAZY_AIM, GAP_AIM = 5.1, 0.3  # per-question aims (points of 10) for that choice
 
 
 def choose_scoreable(items: dict, share: float = SCOREABLE_SHARE) -> set:
@@ -564,7 +569,21 @@ def prepare(consts: dict, qualifiers: list) -> dict:
     items = {}
     for k in ("trade", "fa", "rule5"):
         ordered = _spread([d for d in qualifiers if d.kind == k], k)
-        items[k] = [Item(d, consts, fam, pos) for pos, d in enumerate(ordered)]
+        built = [Item(d, consts, fam, pos) for pos, d in enumerate(ordered)]
+        # P2 holds for every question screen, Extra innings too: a deal whose screen cannot be brought under
+        # PROSE_MAX words even with all but one card a side folded is not dealt at all (reported as left over)
+        items[k] = [it for it in built if it.words <= PROSE_MAX - 2 and it.reveal_words <= REVEAL_MAX
+                    and it.memo_words <= MEMO_MAX]
+    # the 15 December review's held-out wording model: a player who learns the game's tells (kind, contract
+    # length, deal shape, which inputs are offered and the opening words of each reason) without reading a
+    # card. Fitted here on every question that may be scored, so the dealer can keep its points down like any
+    # other shortcut; the validator measures the honest version (fitted on half the days, tested on the rest).
+    cand = [it for k in ("trade", "fa") for it in items[k] if it.ok]
+    if cand:
+        model = lazy.WordModel().fit([it.view for it in cand])
+        for k in items:
+            for it in items[k]:
+                it.lazy[lazy.MODEL_NAME] = lazy.points(it.view, *model.predict(it.view))
     return items
 
 
@@ -613,6 +632,8 @@ def build(out_dir: Path = OUT, ledger_path: Path = LEDGER, quiet: bool = False, 
         print("questions used:", dict(counts), "| left over:", left)
         for k, v in sorted(lazy.table(scored_views).items(), key=lambda kv: -kv[1]):
             print(f"  {k:40s} {v:5.1f}")
+        by_day = {day: [it.view for it in S] for day, (S, _E) in days.items()}
+        print("  wording model, held out:", lazy.heldout(by_day))
     return {"days": len(days), "used": dict(counts), "left": left}
 
 

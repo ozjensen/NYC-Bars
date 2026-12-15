@@ -115,7 +115,7 @@ export function shareString({ dayNumber, score, title, callPts, factorHits, badB
   const row = callPts.map((p) => square(p, cfg)).join('');
   const lines = [`FLEECED #${dayNumber}  ${score}/100`, title, row,
     `Reasons: ${factorHits.filter(Boolean).length}/${factorHits.length}`,
-    `Bad beats: ${badBeats}`,
+    ...(badBeats > 0 ? [`Bad beats: ${badBeats}`] : []),
     `Toughest: #${toughest(callPts, factorHits)}`];
   if (url) lines.push(today ? url : `${url}?day=${dayNumber}`);
   return lines.join('\n');

@@ -83,14 +83,26 @@ def test_the_four_reveal_tags(call, verdict, result, tag):
 
 
 def test_share_string_has_no_spoilers():
-    s = scoring.share_string(12, 74, "Assistant GM", [10, 7, 4, 1, 0, 10, 7, 4, 3, 10], 6, 9, CFG, url="https://example.com")
+    s = scoring.share_string(12, 74, "Assistant GM", [7, 4, 1, 0, 7], [True, False, True, False, False], 2, CFG,
+                             url="https://example.com")
     lines = s.split("\n")
     assert lines[0] == "FLEECED #12  74/100"
     assert lines[1] == "Assistant GM"
-    assert len(lines[2]) == 10 and set(lines[2]) <= set(scoring.SQUARES.values())
-    assert lines[2] == "🟩🟨🟧🟥🟥🟩🟨🟧🟥🟩"
-    assert lines[3] == "Luck: 6/9 broke my way"
-    assert lines[4] == "https://example.com"
+    assert len(lines[2]) == 5 and set(lines[2]) <= set(scoring.SQUARES.values())
+    assert lines[2] == "🟩🟨🟧🟥🟩"
+    assert lines[3:6] == ["Reasons: 2/5", "Bad beats: 2", "Toughest: #4"]
+    assert lines[6] == "https://example.com"
+    assert "Luck" not in s
+    assert scoring.share_string(12, 74, "Assistant GM", [7], [True], 0, CFG, url="https://example.com",
+                                today=False).endswith("https://example.com?day=12")
+
+
+def test_share_string_without_bad_beats_says_nothing_of_them():
+    """15 December review: "Bad beats: 0" was printed. The line shows only when there is one."""
+    s = scoring.share_string(12, 74, "Assistant GM", [7, 4, 1, 0, 7], [True, False, True, False, False], 0, CFG,
+                             url="https://example.com")
+    assert "Bad beats" not in s
+    assert s.split("\n")[3:5] == ["Reasons: 2/5", "Toughest: #4"]
 
 
 def test_seal_round_trip_and_is_not_plain_text():

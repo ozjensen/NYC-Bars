@@ -640,3 +640,31 @@ def test_race_point_says_both_seasons_when_they_differ(sample):
             assert "later" in t, t
         else:
             assert "later" not in t, t
+
+
+# ------------------------------------------------------------------ the end screen's short headline
+def test_short_club_name_is_the_nickname_for_every_club_since_1969():
+    """'Weaver to the Anaheim' reached the end screen: the short name took the last word of 'Los Angeles Angels of
+    Anaheim'. Every club name the data holds from 1969 must shorten to its nickname, never to a place."""
+    from pipeline import reveal
+    names = {n for (y, _code), n in explain._team_names().items() if y >= 1969}
+    assert len(names) >= 30
+    want = {"Los Angeles Angels of Anaheim": "Angels", "Anaheim Angels": "Angels", "California Angels": "Angels",
+            "Tampa Bay Devil Rays": "Devil Rays", "Tampa Bay Rays": "Rays", "Boston Red Sox": "Red Sox",
+            "Chicago White Sox": "White Sox", "Toronto Blue Jays": "Blue Jays", "St. Louis Cardinals": "Cardinals",
+            "Athletics": "Athletics"}
+    places = {"Anaheim", "Angeles", "Bay", "City", "York", "Louis", "Diego", "Francisco", "Los", "New", "San",
+              "St.", "Tampa", "Kansas", "of"}
+    for n in sorted(names):
+        nick = reveal.nickname(n)
+        assert nick and nick.split()[0] not in places and nick.split()[-1] not in places, (n, nick)
+        assert nick in n, (n, nick)
+        if n in want:
+            assert nick == want[n], (n, nick)
+
+
+def test_short_headline_keeps_a_surname_whole():
+    from pipeline import reveal
+    assert reveal.surname("Paul Lo Duca") == "Lo Duca"
+    assert reveal.surname("Ken Griffey Jr.") == "Griffey"
+    assert reveal.surname("Jered Weaver") == "Weaver"

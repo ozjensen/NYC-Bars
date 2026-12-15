@@ -475,11 +475,16 @@ from collections import Counter
 DROPS: Counter = Counter()      # what fit_memo dropped to keep memos under budget (reported by days.py)
 
 
-TWO_WORD = ("Red Sox", "White Sox", "Blue Jays")
+TWO_WORD = ("Red Sox", "White Sox", "Blue Jays", "Devil Rays")
+PLACE_TAILS = (" of Anaheim",)      # 'Los Angeles Angels of Anaheim' (2005 on) ends in a place, not in its nickname
 
 
 def nickname(club: str) -> str:
-    """'New York Yankees' -> 'Yankees'; 'Boston Red Sox' -> 'Red Sox'."""
+    """'New York Yankees' -> 'Yankees'; 'Boston Red Sox' -> 'Red Sox'; 'Los Angeles Angels of Anaheim' -> 'Angels'.
+    (The end screen once read 'Weaver to the Anaheim'; tests/test_words.py now walks every club name since 1969.)"""
+    for tail in PLACE_TAILS:
+        if club.endswith(tail):
+            club = club[:-len(tail)]
     for t in TWO_WORD:
         if club.endswith(t):
             return t
@@ -487,8 +492,8 @@ def nickname(club: str) -> str:
 
 
 def surname(name: str) -> str:
-    parts = [p for p in (name or "").split() if p.rstrip(".") not in ("Jr", "Sr", "II", "III", "IV")]
-    return parts[-1] if parts else (name or "")
+    """The same rule as the memo's (explain.surname): 'Paul Lo Duca' -> 'Lo Duca', 'Ken Griffey Jr.' -> 'Griffey'."""
+    return explain.surname(name)
 
 
 def short_headline(d, g) -> str:

@@ -196,7 +196,7 @@ class PlayerBook:
         birth_year = person.birth_year if person is not None else np.nan
         birth_month = person.birth_month if person is not None else 7
         age = int(sp.season - birth_year - (1 if birth_month > 6 else 0)) if not pd.isna(birth_year) else -1
-        kind, pos = self._kind_and_pos(pid, sp.season, past, current, from_team)
+        kind, pos = self._kind_and_pos(pid, sp.season, past, current, from_team, debuted)
         # honours known on the date: awards are voted after a season, so only earlier seasons count
         hon = [(y, a) for (y, a) in self._awards.get(pid, []) if y < sp.season and not (sp.in_season is False and y == sp.last_season and date.month in (10,) )]
         asg = sum(1 for d in self._asg.get(pid, set()) if d < date)
@@ -206,7 +206,7 @@ class PlayerBook:
                            career_war=float(career), mlb_seasons=len(prior_years), debut=debut,
                            allstar=asg, honours=sorted(hon))
 
-    def _kind_and_pos(self, pid, season, past, current, from_team):
+    def _kind_and_pos(self, pid, season, past, current, from_team, debuted=None):
         lines = [l for l in ([current] if current is not None else []) + past[:2] if l is not None and l.played]
         if not lines:
             lines = [l for l in past if l.played]
@@ -220,11 +220,13 @@ class PlayerBook:
         # position players: most games by position over the two most recent seasons with data
         tally: dict = {}
         seen = 0
+        old_club_rows = []
         for y in (season, season - 1, season - 2, season - 3):
             rows = self._app.get((pid, y), [])
             if y == season:
                 # this season's appearance totals include games after the move; only use the old club's row
                 rows = [r for r in rows if from_team is not None and r.team == from_team] if current is not None else []
+                old_club_rows = rows
             if not rows:
                 continue
             for r in rows:
@@ -236,21 +238,32 @@ class PlayerBook:
             if seen >= 2:
                 break
         if not tally:
-            return self._career_role(pid, season)
+            return self._career_role(pid, season, debuted, old_club_rows)
         return "H", max(tally, key=tally.get)
 
-    def _career_role(self, pid, season):
+    def _career_role(self, pid, season, debuted=None, old_club_rows=()):
         """Position for a man with no recent big-league record. What position a player
         plays is a fixed trait known to every scout on the day, not a result, so for a
-        man who has not debuted it is read from his whole career; for one who has, from
-        the seasons before this one."""
-        p = self._people.get(pid)
-        debut = p.debut if p is not None else None
-        debut_year = debut.year if (debut is not None and not pd.isna(debut)) else None
+        man who has not debuted BY THE DAY it is read from his whole career; for one who
+        has, from the seasons before this one plus this season's games with the club he
+        is leaving (`old_club_rows`, which the caller has already cut to that club).
+
+        `debuted` is the caller's answer for the day itself. It used to be worked out here
+        by YEAR (debut year before this season), so a man who debuted earlier in the very
+        season of an in-season decision, with nothing in the field for the club he was
+        leaving, was read from his whole later career. Found by the full no-future-data
+        run of 15 December 2026: one card in 2,059 decisions (a rookie with no games in
+        the field for the club he was leaving, shown as "CF")."""
+        if debuted is None:
+            p = self._people.get(pid)
+            debut = p.debut if p is not None else None
+            debut_year = debut.year if (debut is not None and not pd.isna(debut)) else None
+            debuted = debut_year is not None and debut_year < season
+        groups = [rows for (q, y), rows in self._app_by_pid.get(pid, {}).items() if not (debuted and y >= season)]
+        if debuted:
+            groups.append(list(old_club_rows))
         g_p, g_all, tally = 0.0, 0.0, {}
-        for (q, y), rows in self._app_by_pid.get(pid, {}).items():
-            if debut_year is not None and debut_year < season and y >= season:
-                continue
+        for rows in groups:
             for r in rows:
                 g_p += float(r.G_p or 0)
                 g_all += float(r.G_all or 0)

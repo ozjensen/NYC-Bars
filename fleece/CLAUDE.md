@@ -350,8 +350,10 @@ Decisions:
     the file cannot order (110 trades, 130 signings); a real leak in that new check was caught
     by the no-leak test and fixed (completed seasons only). Trade bars 1.129 / 0.564, signing
     bars 0.699 / 0.28. Shortcuts the validator must play are in the hand-off file, section 5.
-    The full half-hour prospect time machine was rerun on the final code (see the checkpoint
-    report for its result).
+    The full half-hour prospect time machine (`FLEECED_LEAK_FULL=1 pytest tests/test_prospects.py`,
+    every identified minor leaguer of the stats era) was rerun on the final code: 64 passed in
+    33 minutes. The rest of the suite after the key-rule change: 199 passed, 1 failed (the
+    day-files test, until the days are rebuilt).
   - **Two limits, not one.** Besides the 5-hour limit there is a model-specific limit that
     stops the whole session until 02:00 UTC. Builder and fixer jobs therefore run on Opus
     (`model: 'opus'` in the job scripts); reviews and the lead stay on the session model.

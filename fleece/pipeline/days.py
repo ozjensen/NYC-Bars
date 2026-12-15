@@ -2,15 +2,27 @@
 
 Run:  python -m pipeline.days                    build every day the question pool supports
       python -m pipeline.days --lock N           mark days 1..N as published (their questions never change again)
-      python -m pipeline.days --include-fringe   also deal the trades with no established player in them
 
-Rules (the owner's):
-  * ten questions a day; the mix of trades, signings and Rule 5 picks changes from day to day;
-  * NO QUESTION EVER REPEATS. pipeline/ledger.json records which decision went into which day.
-    Days at or below "locked_through" keep exactly the questions they were published with; later
-    days are dealt from whatever is left, so new data only ever adds days at the end;
-  * the public half of each question carries no name, club or year; the answer is sealed
-    (lightly obfuscated) and only opened by the game after the player has answered.
+A day is ten questions. The first `scored_per_day` (site/config.json; 5 by default) are "Today's five" and
+count toward the score; the rest are "Extra innings" and do not. With scored_per_day = 10 every question
+counts and there are no extras (and no Rule 5 picks, which never count).
+
+Rules (the owner's, the grade hand-off's and the playtest's):
+  * NO QUESTION EVER REPEATS. pipeline/ledger.json records which decision went into which day. Days at or
+    below "locked_through" keep exactly the questions they were published with.
+  * Today's five: trades and signings only, at least one of each; a yes and a no every day, the split
+    varying and never 5-0; at most two with the same key; at most two keyed on talent or price; at least one
+    where the race decides it or flips it, when the pool allows; a roster-need hinge about one day in five;
+    at most one "twist" (a deal whose plain buyer/seller reading is three steps wrong).
+  * Slot 1 is the shortest read (at most two cards); the last scored slot is "The closer" (a famous move,
+    else the move with the most career WAR in it). At most four cards in a scored question, six in extras.
+  * Across all ten: at least three different keys, no input the key more than four times; at most one
+    Rule 5 pick, only in Extra innings; never the same mix of kinds three days running; deadline deals
+    spread out and dealt from both chairs (buyer and seller).
+  * The scored sets are chosen so that no lazy shortcut (pipeline/lazy.py) averages above 55 of 100 and
+    "read the reasons" stays within 5 points of always answering Lean yes; and so that, over any ten days,
+    the club getting the prospects and the club getting the veteran are each a yes about half the time.
+  * The public half of each question carries no name, club or year; the answer is sealed.
 
 The build is deterministic: the same pool and ledger always give byte-identical files.
 """
@@ -19,29 +31,41 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from collections import Counter, deque
 from pathlib import Path
 
 import numpy as np
 
-from . import cards, fit, market, pool, reveal, scoring, sources
+from . import cards, explain, fit, lazy, market, pool, reveal, scoring, sources
 
 ROOT = sources.ROOT
 OUT = ROOT / "site" / "days"
 LEDGER = ROOT / "pipeline" / "ledger.json"
-SEED = "fleeced-v1"
-VERSION = 1
+CONFIG = ROOT / "site" / "config.json"
+SEED = "fleeced-v2"
+VERSION = 2
 PER_DAY = 10
-# (trades, signings, Rule 5 picks). Rule 5 picks can only ever grade "Do it" or "Lean yes"
-# (see CLAUDE.md), so they show up about three days a week instead of daily.
-MIX_PLAIN = [(5, 5, 0), (6, 4, 0)]
-MIX_RULE5 = [(5, 4, 1), (4, 5, 1)]
-RULE5_DAYS_PER_WEEK = 3
-MIN_YES, MIN_NO = 2, 2          # every day has at least two of each, so no day is "say yes to everything"
+RULE5_DAYS_PER_WEEK = 4
+MAX_CARDS_SCORED, MAX_CARDS_EXTRA, MAX_CARDS_FIRST = 4, 6, 2
+WINDOW = 140                 # how far down each kind's queue a day may reach
+TRIES_SCORED, TRIES_EXTRA = 700, 400
+LAZY_TARGET = 50.0           # aim under the validator's 55 with room to spare
+READ_GAP_TARGET = 2.0
+W_LAZY, W_GAP = 200, 200
+SWAPS = 400                  # hill-climbing swaps after the random search
+STOP: dict = {}             # why the last build stopped dealing (for the report)
+SCORED_LABEL, EXTRA_LABEL = "Today's five", "Extra innings"
+CLOSER, TWIST = "The closer", "The twist"
 
 
 def _rng(*parts) -> np.random.Generator:
     h = hashlib.sha256("/".join(str(p) for p in (SEED,) + parts).encode()).digest()
     return np.random.default_rng(int.from_bytes(h[:8], "big"))
+
+
+def scored_per_day() -> int:
+    with open(CONFIG, encoding="utf-8") as fh:
+        return int(json.load(fh).get("scored_per_day", PER_DAY))
 
 
 def _pids(d) -> set:
@@ -71,7 +95,6 @@ def _spread(items: list, label: str) -> list:
 
 
 def _rule5_days(n_days: int) -> set:
-    """Which day numbers carry a Rule 5 pick: three in every seven, never the same weekdays twice running."""
     days = set()
     for week in range(n_days // 7 + 2):
         picks = _rng("rule5-week", week).choice(7, size=RULE5_DAYS_PER_WEEK, replace=False)
@@ -79,112 +102,415 @@ def _rule5_days(n_days: int) -> set:
     return days
 
 
-def _choose_mix(day: int, left: dict, r5_day: bool):
-    options = [m for m in (MIX_RULE5 if r5_day else MIX_PLAIN)
-               if m[0] <= left["trade"] and m[1] <= left["fa"] and m[2] <= left["rule5"]]
-    if not options and r5_day:        # out of Rule 5 picks: fall back to a plain day
-        options = [m for m in MIX_PLAIN if m[0] <= left["trade"] and m[1] <= left["fa"]]
-    if not options:
-        return None
-    if len(options) == 1:
-        return options[0]
-    # keep trades and signings running out together; one day in four, go the other way for variety
-    ratio = left["fa"] / max(left["trade"], 1)
-    mid = sum(m[1] / m[0] for m in options) / len(options)
-    heavy = max(options, key=lambda m: m[1] / m[0])
-    light = min(options, key=lambda m: m[1] / m[0])
-    pick = heavy if ratio >= mid else light
-    if _rng("mix-flip", day).random() < 0.25:
-        pick = light if pick is heavy else heavy
-    return pick
+# ------------------------------------------------------------------ famous moves (for "The closer")
+def _famous_keys() -> set:
+    """{("trade", tid)} and {(kind, pid, year)} for the famous-moves list (names and a year, nothing else)."""
+    from . import famous
+    keys = set()
+    for kind, year, names in famous.FAMOUS:
+        try:
+            if kind == "trade":
+                t, _why = famous.find_trade(names, year)
+                if t is not None:
+                    keys.add(("trade", int(t.tid)))
+            else:
+                pid = famous.find_pid(names[0], year)
+                if pid:
+                    keys.add((kind, pid, year))
+        except Exception:       # a famous move that cannot be found is simply not famous here
+            continue
+    return keys
 
 
-def _order_in_day(day: int, picks: list) -> list:
-    """Shuffle the day's questions so kinds are mixed: never more than three trades or two signings in a row."""
-    best = None
-    for attempt in range(400):
-        order = [picks[i] for i in _rng("order", day, attempt).permutation(len(picks))]
-        run, worst = 1, {"trade": 1, "fa": 1, "rule5": 1}
-        for a, b in zip(order, order[1:]):
-            run = run + 1 if a.kind == b.kind else 1
-            worst[b.kind] = max(worst[b.kind], run)
-        if order[0].kind == "trade" and worst["trade"] <= 3 and worst["fa"] <= 2:
-            return order
-        if best is None:
-            best = order
-    return best
+def _is_famous(d, keys: set) -> bool:
+    g = d.grade
+    if d.kind == "trade":
+        return ("trade", int(g.extra.get("tid", -1))) in keys
+    pid = g.gets[0].asset.pid if g.gets else None
+    yr = g.date.year
+    return any((d.kind, pid, y) in keys for y in (yr - 1, yr, yr + 1))
 
 
-def deal(qualifiers: list, locked: dict) -> dict:
-    """Assign decisions to days. `locked` = {day number: [decision ids]} that must stay as they are.
-    Returns {day number: [Decision, ...]} in playing order."""
-    by_id = {d.id: d for d in qualifiers}
+# ------------------------------------------------------------------ what the builder knows about a question
+class Item:
+    __slots__ = ("d", "q", "ans", "kind", "yes", "key0", "race", "needh", "twist", "cards", "pids", "shape",
+                 "deadline", "buyer", "famous", "career", "view", "lazy", "gap", "pos")
+
+    def __init__(self, d, consts, fam_keys, pos):
+        g = d.grade
+        self.d, self.kind, self.pos = d, d.kind, pos
+        self.q = cards.question(d, consts)
+        self.ans = reveal.answer(d, consts)
+        reveal.check_sane(self.ans)
+        self.yes = int(g.verdict) <= 1
+        self.key0 = g.key[0]
+        self.race = "race" in g.key or "race" in g.hinges
+        self.needh = "need" in g.hinges
+        self.twist = explain.is_twist(g)
+        self.cards = len(g.gets) + len(g.gives) if d.kind == "trade" else 1
+        self.pids = _pids(d)
+        mi = sum(1 for a in g.gets if a.kind == "minor")
+        mo = sum(1 for a in g.gives if a.kind == "minor")
+        self.shape = "prospects" if mi > mo else "veteran" if mo > mi else None
+        st = g.club
+        self.deadline = bool(d.kind == "trade" and getattr(st, "in_season", False) and g.date.month in (7, 8))
+        ml_in = sum(1 for a in g.gets if a.kind == "mlb")
+        ml_out = sum(1 for a in g.gives if a.kind == "mlb")
+        self.buyer = ml_in > ml_out or (ml_in == ml_out and mi < mo)
+        self.famous = _is_famous(d, fam_keys)
+        a = self.ans
+        self.career = sum(x.get("career", 0.0) for x in a.get("get", []) + a.get("give", [])) \
+            if "get" in a else a.get("player", {}).get("career", 0.0)
+        self.view = lazy.view_of(self.q, self.ans)
+        self.lazy = lazy.players(self.view)
+        self.gap = lazy.read_gap(self.view)
+
+
+# ------------------------------------------------------------------ the dealer
+class State:
+    def __init__(self, n_scored: int):
+        self.n_scored = n_scored
+        self.lazy_tot: Counter = Counter()
+        self.gap_tot = 0.0
+        self.count = 0
+        self.recent_shape = deque(maxlen=10)    # per day: [(shape, yes)] of scored trades
+        self.recent_chair = deque(maxlen=10)    # per day: [buyer] of deadline deals
+        self.splits = deque(maxlen=2)
+        self.mixes = deque(maxlen=2)
+        self.day = 0
+
+    def penalty(self, S: list) -> float:
+        n = self.count + len(S)
+        pen = 0.0
+        add: Counter = Counter()
+        for it in S:
+            add.update(it.lazy)
+        for k, v in add.items():
+            avg = 10 * (self.lazy_tot[k] + v) / n
+            if avg > LAZY_TARGET:
+                pen += W_LAZY * (avg - LAZY_TARGET)
+        gap = 10 * (self.gap_tot + sum(it.gap for it in S)) / n
+        if gap > READ_GAP_TARGET:
+            pen += W_GAP * (gap - READ_GAP_TARGET)
+        # chairs: over the last ten days, each shape a yes about half the time
+        for shape in ("prospects", "veteran"):
+            past = [y for day in self.recent_shape for s, y in day if s == shape]
+            now = [it.yes for it in S if it.shape == shape]
+            tot = past + now
+            if tot:
+                pen += 6 * abs(sum(tot) - len(tot) / 2)
+        # deadline deals from both chairs
+        ch = [b for day in self.recent_chair for b in day] + [it.buyer for it in S if it.deadline]
+        if ch:
+            pen += 3 * abs(sum(ch) - len(ch) / 2)
+        pen += 2 * max(0, sum(it.deadline for it in S) - 1) ** 2
+        return pen
+
+    def commit(self, S: list) -> None:
+        for it in S:
+            self.lazy_tot.update(it.lazy)
+            self.gap_tot += it.gap
+        self.count += len(S)
+        self.recent_shape.append([(it.shape, it.yes) for it in S if it.shape])
+        self.recent_chair.append([it.buyer for it in S if it.deadline])
+
+
+def _scored_ok(S: list, n: int, avail_race: bool, want_need: bool, prev_splits) -> bool:
+    k = n / 5
+    yes = sum(it.yes for it in S)
+    if yes == 0 or yes == len(S):
+        return False
+    if len(prev_splits) == 2 and prev_splits[0] == prev_splits[1] == yes:
+        return False
+    kinds = {it.kind for it in S}
+    if len(kinds) < 2 or "rule5" in kinds:
+        return False
+    keys = Counter(it.key0 for it in S)
+    if max(keys.values()) > 2 * k:
+        return False
+    if keys["talent"] + keys["price"] > 2 * k:
+        return False
+    if sum(it.twist for it in S) > 1:
+        return False
+    if any(it.cards > MAX_CARDS_SCORED for it in S):
+        return False
+    if not any(it.cards <= MAX_CARDS_FIRST for it in S):
+        return False
+    if avail_race and not any(it.race for it in S):
+        return False
+    nh = sum(it.needh for it in S)
+    if want_need and nh == 0:
+        return False
+    if nh > 1:
+        return False
+    seen = set()
+    for it in S:
+        if it.pids & seen:
+            return False
+        seen |= it.pids
+    return True
+
+
+def _all_ok(S: list, E: list) -> bool:
+    allq = S + E
+    keys = Counter(it.key0 for it in allq)
+    if len(allq) >= 6 and len(keys) < 3:
+        return False
+    if max(keys.values()) > 4:
+        return False
+    if sum(it.kind == "rule5" for it in allq) > 1:
+        return False
+    if sum(it.deadline for it in allq) > 2:
+        return False
+    if any(it.cards > MAX_CARDS_EXTRA for it in E):
+        return False
+    seen = set()
+    for it in allq:
+        if it.pids & seen:
+            return False
+        seen |= it.pids
+    return True
+
+
+def _fits_scored(n: int):
+    k = n / 5
+
+    def fits(base: list, part: list, it) -> bool:
+        if it.cards > MAX_CARDS_SCORED or it in part:
+            return False
+        keys = Counter(x.key0 for x in part)
+        if keys[it.key0] + 1 > 2 * k:
+            return False
+        if it.key0 in ("talent", "price") and keys["talent"] + keys["price"] + 1 > 2 * k:
+            return False
+        if it.twist and any(x.twist for x in part):
+            return False
+        if it.needh and any(x.needh for x in part):
+            return False
+        return not any(it.pids & x.pids for x in part)
+    return fits
+
+
+def _fits_extra(base: list, part: list, it) -> bool:
+    if it.cards > MAX_CARDS_EXTRA or it in part or it in base:
+        return False
+    allq = base + part
+    if sum(x.key0 == it.key0 for x in allq) + 1 > 4:
+        return False
+    if it.deadline and sum(x.deadline for x in allq) + 1 > 2:
+        return False
+    return not any(it.pids & x.pids for x in allq)
+
+
+def _construct(rng, counts: dict, win: dict, base: list, fits) -> list | None:
+    """A random set with `counts` of each kind, adding one candidate at a time when it fits."""
+    part: list = []
+    for kind, m in counts.items():
+        if m <= 0:
+            continue
+        src = win[kind]
+        if len(src) < m:
+            return None
+        got = 0
+        for i in rng.permutation(len(src)):
+            it = src[int(i)]
+            if fits(base, part, it):
+                part.append(it)
+                got += 1
+                if got == m:
+                    break
+        if got < m:
+            return None
+    return part
+
+
+def _swap_in(rng, S: list, cands: list, n: int, avail_race: bool, want_need: bool, st) -> list | None:
+    """Put one of `cands` into S in place of a question of the same kind, keeping every rule."""
+    fits = _fits_scored(n)
+    for i in rng.permutation(len(cands))[:40]:
+        c = cands[int(i)]
+        if c in S:
+            continue
+        for j in rng.permutation(len(S)):
+            j = int(j)
+            if S[j].kind != c.kind or (S[j].needh and want_need) or (S[j].race and avail_race and not c.race):
+                continue
+            rest = S[:j] + S[j + 1:]
+            if fits([], rest, c):
+                return rest[:j] + [c] + rest[j:]
+    return None
+
+
+def _mix(S, E) -> tuple:
+    c = Counter(it.kind for it in S + E)
+    return (c["trade"], c["fa"], c["rule5"])
+
+
+def _sample(rng, cands: list, m: int, must=None) -> list:
+    if len(cands) < m:
+        return []
+    idx = list(rng.choice(len(cands), size=m, replace=False))
+    S = [cands[i] for i in idx]
+    if must:
+        for it in must:
+            if it not in S:
+                S[int(rng.integers(m))] = it
+    return S
+
+
+def deal(items: dict, locked: dict, n_scored: int) -> dict:
+    """items: {kind: [Item in calendar order]}. locked: {day: [ids]}.
+    Returns {day: (scored [Item], extras [Item])}."""
+    by_id = {it.d.id: it for q in items.values() for it in q}
     used = {i for ids in locked.values() for i in ids}
-    queues = {k: _spread([d for d in qualifiers if d.kind == k and d.id not in used], k)
-              for k in ("trade", "fa", "rule5")}
+    queues = {k: [it for it in q if it.d.id not in used] for k, q in items.items()}
+    st = State(n_scored)
     days: dict = {}
     for day, ids in sorted(locked.items()):
-        days[day] = [by_id[i] for i in ids]        # KeyError here = a published question vanished: stop loudly
+        its = [by_id[i] for i in ids]
+        days[day] = (its[:n_scored], its[n_scored:])
+        st.commit([it for it in its[:n_scored]])
     day = max(locked) if locked else 0
     r5_days = _rule5_days(4000)
+    n_extra = PER_DAY - n_scored
+    need_every = 5                     # a roster-need hinge about one day in five, while they last
     while True:
         day += 1
-        left = {k: len(q) for k, q in queues.items()}
-        mix = _choose_mix(day, left, day in r5_days)
-        if mix is None:
-            break
-        want = {"trade": mix[0], "fa": mix[1], "rule5": mix[2]}
-        picks, seen = [], set()
-
-        def take(kind: str, need_yes: bool | None = None) -> bool:
-            q = queues[kind]
-            for i, d in enumerate(q[:60]):       # look a little way down the queue if the next one clashes
-                if _pids(d) & seen:
+        rng = _rng("day", day)
+        win = {k: q[:WINDOW] for k, q in queues.items()}
+        pool_sc = win["trade"] + win["fa"]
+        avail_race = any(it.race for it in pool_sc)
+        needs = [it for it in pool_sc if it.needh]
+        want_need = bool(needs) and day % need_every == 0
+        left_t, left_f = len(queues["trade"]), len(queues["fa"])
+        best, best_pen = None, None
+        for wide in (False, True):
+            if wide:                     # nothing fitted near the front of the queues: look at all of them
+                win = {k: list(q) for k, q in queues.items()}
+                pool_sc = win["trade"] + win["fa"]
+            for t in range(TRIES_SCORED):
+                share = left_t / max(left_t + left_f, 1)
+                nt = int(np.clip(round(n_scored * share + rng.normal(0, 0.9)), 1, n_scored - 1))
+                S = _construct(rng, {"trade": nt, "fa": n_scored - nt}, win, [], _fits_scored(n_scored))
+                if S is None:
                     continue
-                if need_yes is not None and (d.grade.verdict <= 1) != need_yes:
+                if avail_race and not any(it.race for it in S):
+                    S = _swap_in(rng, S, [it for it in pool_sc if it.race], n_scored, avail_race, want_need, st)
+                if S is not None and want_need and not any(it.needh for it in S):
+                    S = _swap_in(rng, S, [it for it in needs if it in pool_sc], n_scored, avail_race, want_need, st)
+                if S is None or not _scored_ok(S, n_scored, avail_race, want_need, st.splits):
                     continue
-                picks.append(q.pop(i))
-                seen.update(_pids(d))
-                return True
-            return False
-
-        ok = True
-        for kind in ("rule5", "fa", "trade"):
-            for _ in range(want[kind]):
-                yes = sum(1 for p in picks if p.grade.verdict <= 1)
-                no = len(picks) - yes
-                slots_left = PER_DAY - len(picks)
-                need = None
-                if kind != "rule5":
-                    if MIN_NO - no >= slots_left:
-                        need = False
-                    elif MIN_YES - yes >= slots_left:
-                        need = True
-                if not take(kind, need) and not take(kind, None):
-                    ok = False
-        if not ok or len(picks) != PER_DAY:
-            for p in picks:                      # could not fill a clean day: put them back and stop
-                queues[p.kind].append(p)
+                pen = st.penalty(S) + 0.01 * sum(it.pos for it in S) / len(S)
+                if best is None or pen < best_pen:
+                    best, best_pen = S, pen
+            if best is not None:
+                break
+        if best is None:
+            STOP.update(day=day, why="scored", race=avail_race, need=want_need, splits=list(st.splits))
             break
-        days[day] = _order_in_day(day, picks)
+        # improve the best set one swap at a time
+        for t in range(SWAPS):
+            i = int(rng.integers(len(best)))
+            src = win[best[i].kind]
+            cand = src[int(rng.integers(len(src)))]
+            if cand in best:
+                continue
+            S2 = best[:i] + [cand] + best[i + 1:]
+            if not _scored_ok(S2, n_scored, avail_race, want_need, st.splits):
+                continue
+            pen = st.penalty(S2) + 0.01 * sum(it.pos for it in S2) / len(S2)
+            if pen < best_pen:
+                best, best_pen = S2, pen
+        S = best
+        E = []
+        if n_extra:
+            r5 = day in r5_days and queues["rule5"]
+            bestE, bestE_pen = None, None
+            for wide in (False, True):
+                src = queues if wide else win
+                restt = [it for it in src["trade"] if it not in S]
+                restf = [it for it in src["fa"] if it not in S]
+                r5win = {"rule5": src["rule5"][:20] if not wide else src["rule5"]}
+                for t in range(TRIES_EXTRA):
+                    m = n_extra - (1 if r5 else 0)
+                    share = len(restt) / max(len(restt) + len(restf), 1)
+                    nt = int(np.clip(round(m * share + rng.normal(0, 1.0)), 0, m))
+                    E = _construct(rng, {"trade": nt, "fa": m - nt}, {"trade": restt, "fa": restf}, S, _fits_extra)
+                    if E is None:
+                        continue
+                    if r5:
+                        R = _construct(rng, {"rule5": 1}, r5win, S + E, _fits_extra)
+                        if R is None:
+                            continue
+                        E = E + R
+                    if not _all_ok(S, E):
+                        continue
+                    mix = _mix(S, E)
+                    if len(st.mixes) == 2 and st.mixes[0] == st.mixes[1] == mix:
+                        continue
+                    # extras soak up the questions shortcuts do well on, so the scored sets keep the hard ones
+                    friendly = sum(max(it.lazy.values()) for it in E if it.kind != "rule5")
+                    pen = 0.01 * sum(it.pos for it in E) / len(E) - 0.5 * friendly
+                    if bestE is None or pen < bestE_pen:
+                        bestE, bestE_pen = E, pen
+                if bestE is not None:
+                    break
+            if bestE is None:
+                STOP.update(day=day, why="extras", mixes=list(st.mixes))
+                break
+            E = bestE
+        else:
+            keys = Counter(it.key0 for it in S)
+            if len(keys) < 3 or max(keys.values()) > 4:
+                pass        # with ten scored the per-five limits (scaled) already hold the spread
+        for it in S + E:
+            queues[it.kind].remove(it)
+        st.commit(S)
+        st.splits.append(sum(it.yes for it in S))
+        st.mixes.append(_mix(S, E))
+        days[day] = (_order_scored(day, S), _order_extra(day, E))
     return days
 
 
-def render_day(day: int, decisions: list, consts: dict) -> dict:
+def _order_scored(day: int, S: list) -> list:
+    """Slot 1: the shortest read. Last: The closer. The rest in a fixed shuffle."""
+    first = min(S, key=lambda it: (it.cards, len(json.dumps(it.q)), it.d.id))
+    rest = [it for it in S if it is not first]
+    closer = max(rest, key=lambda it: (it.famous, it.career, it.d.id))
+    mid = [it for it in rest if it is not closer]
+    order = _rng("order", day).permutation(len(mid))
+    return [first] + [mid[i] for i in order] + [closer]
+
+
+def _order_extra(day: int, E: list) -> list:
+    if not E:
+        return []
+    order = _rng("order-extra", day).permutation(len(E))
+    return [E[i] for i in order]
+
+
+def render_day(day: int, S: list, E: list) -> dict:
     questions = []
-    for n, d in enumerate(decisions, start=1):
-        q = cards.question(d, consts)
-        ans = reveal.answer(d, consts)
-        reveal.check_sane(ans)
-        q = {"n": n, **q, "sealed": scoring.seal(ans, scoring.seal_seed(day, n))}
+    for n, it in enumerate(S + E, start=1):
+        scored = n <= len(S)
+        q = dict(it.q)
+        ans = dict(it.ans)
+        q = {"n": n, "scored": scored, "section": SCORED_LABEL if scored else EXTRA_LABEL, **q}
+        if scored and n == len(S) and len(S) > 1:
+            q["label"] = CLOSER
+        if it.twist:
+            ans["label"] = TWIST          # said after the answer: before it, the label would give the call away
+        q["sealed"] = scoring.seal(ans, scoring.seal_seed(day, n))
         questions.append(q)
-    return {"v": VERSION, "day": day, "questions": questions}
+    return {"v": VERSION, "day": day, "scored": len(S), "questions": questions}
 
 
 def load_ledger() -> dict:
     if LEDGER.exists():
         with open(LEDGER, encoding="utf-8") as fh:
-            return json.load(fh)
+            led = json.load(fh)
+        if led.get("seed") == SEED:
+            return led
     return {"seed": SEED, "locked_through": 0, "days": {}}
 
 
@@ -192,42 +518,53 @@ def _write(path: Path, obj) -> None:
     path.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
-def build(out_dir: Path = OUT, ledger_path: Path = LEDGER, quiet: bool = False, include_fringe: bool = False) -> dict:
+def prepare(consts: dict, qualifiers: list) -> dict:
+    fam = _famous_keys()
+    items = {}
+    for k in ("trade", "fa", "rule5"):
+        ordered = _spread([d for d in qualifiers if d.kind == k], k)
+        items[k] = [Item(d, consts, fam, pos) for pos, d in enumerate(ordered)]
+    return items
+
+
+def build(out_dir: Path = OUT, ledger_path: Path = LEDGER, quiet: bool = False, n_scored: int | None = None) -> dict:
     consts = fit.load()
     everything = pool.load()
+    n_scored = scored_per_day() if n_scored is None else n_scored
     ledger = load_ledger() if ledger_path == LEDGER else {"seed": SEED, "locked_through": 0, "days": {}}
     locked_n = int(ledger.get("locked_through", 0))
     locked = {int(k): v for k, v in ledger.get("days", {}).items() if int(k) <= locked_n}
     locked_ids = {i for ids in locked.values() for i in ids}
-    # a published question stays even if a later model change would no longer pick it
-    qualifiers = [d for d in everything if d.grade is not None and (
-        d.ok or d.id in locked_ids or (include_fringe and d.why_not == [pool.FRINGE]))]
-    days = deal(qualifiers, locked)
+    qualifiers = [d for d in everything if d.grade is not None and (d.ok or d.id in locked_ids)]
+    items = prepare(consts, qualifiers)
+    days = deal(items, locked, n_scored)
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in out_dir.glob("[0-9][0-9][0-9][0-9].json"):
         old.unlink()
-    for day, decisions in sorted(days.items()):
-        _write(out_dir / f"{day:04d}.json", render_day(day, decisions, consts))
+    for day, (S, E) in sorted(days.items()):
+        _write(out_dir / f"{day:04d}.json", render_day(day, S, E))
     today = market.today_season(consts)      # the yardstick for "today's money", named in How it works
-    _write(out_dir / "index.json", {"v": VERSION, "days": len(days),
+    _write(out_dir / "index.json", {"v": VERSION, "days": len(days), "scored_per_day": n_scored,
                                     "money": {"season": today, "per_win": round(market.price_per_win(today, consts))}})
     new_ledger = {"seed": SEED, "locked_through": locked_n,
-                  "days": {str(day): [d.id for d in decisions] for day, decisions in sorted(days.items())}}
+                  "days": {str(day): [it.d.id for it in S + E] for day, (S, E) in sorted(days.items())}}
     ledger_path.write_text(json.dumps(new_ledger, indent=0) + "\n", encoding="utf-8")
-    counts = {k: sum(1 for ds in days.values() for d in ds if d.kind == k) for k in ("trade", "fa", "rule5")}
-    left = {k: sum(1 for d in qualifiers if d.kind == k) - counts[k] for k in counts}
+    counts = Counter(it.kind for S, E in days.values() for it in S + E)
+    left = {k: len(items[k]) - counts[k] for k in ("trade", "fa", "rule5")}
+    scored_views = [it.view for S, _E in days.values() for it in S]
     if not quiet:
-        print(f"{len(days)} days written to {out_dir} ({locked_n} locked)")
-        print("questions used:", counts, "| left over:", left)
-    return {"days": len(days), "used": counts, "left": left}
+        print(f"{len(days)} days written to {out_dir} ({locked_n} locked), {n_scored} scored a day")
+        print("questions used:", dict(counts), "| left over:", left)
+        for k, v in sorted(lazy.table(scored_views).items(), key=lambda kv: -kv[1]):
+            print(f"  {k:40s} {v:5.1f}")
+    return {"days": len(days), "used": dict(counts), "left": left}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--lock", type=int, default=None,
                     help="mark days 1..N as published: their questions will never change")
-    ap.add_argument("--include-fringe", action="store_true",
-                    help="also use trades with no established player in them (more days, duller questions)")
+    ap.add_argument("--scored", type=int, default=None, help="override scored_per_day (5 or 10)")
     args = ap.parse_args()
     if args.lock is not None:
         ledger = load_ledger()
@@ -240,7 +577,7 @@ def main() -> None:
         LEDGER.write_text(json.dumps(ledger, indent=0) + "\n", encoding="utf-8")
         print(f"days 1..{args.lock} are now locked")
         return
-    build(include_fringe=args.include_fringe)
+    build(n_scored=args.scored)
 
 
 if __name__ == "__main__":

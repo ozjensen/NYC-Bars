@@ -24,7 +24,7 @@ def trades():
     rows = pool.identities()
     out = {}
     for tr in moves.trades():
-        if tr.tid in (62987, 62558, 63991, 63985):
+        if tr.tid in (62987, 62558, 63991, 63985, 71001, 63790, 62497, 62020):
             pool.attach_identities(tr, rows)
             out[tr.tid] = tr
     return out
@@ -218,10 +218,66 @@ def test_what_if_matches_a_direct_recomputation(trades, consts):
         club = context.club(side, tr.date, consts)
         for f in grade.TRADE_FACTORS:
             neutral = frozenset({f})
-            alt = grade._trade_generic(tr, side, club, consts, neutral, grade._Memo())[0] + \
+            alt = grade._trade_generic(tr, side, club, consts, neutral, grade._Memo(), g.extra["talent_level"])[0] + \
                 grade.fit_term(g.need, club, neutral)
             assert g.net - g.deltas[f] == pytest.approx(alt, abs=1e-9)
             assert g.what_if[f] == grade.verdict_from(alt, g.extra["spread"], consts, "trade")
+
+
+def test_talent_switched_off_makes_the_big_leaguers_equally_good(trades, consts):
+    """Both sides hold a big leaguer: with talent off every one of them is worth the same in a full first
+    season (the deal's average projection). Only one side does: he becomes an average regular."""
+    seen = set()
+    for tid in (62558, 71001, 63790, 62497, 62020):
+        tr = trades[tid]
+        for side in tr.teams:
+            g = grade.grade_trade(tr, side, consts, need=False)
+            level, basis = g.extra["talent_level"], g.extra["talent_basis"]
+            seen.add(basis)
+            mlb = [v for v in g.gets + g.gives if v.kind == "mlb"]
+            both = any(v.kind == "mlb" for v in g.gets) and any(v.kind == "mlb" for v in g.gives)
+            assert basis == ("deal" if both else "regular")
+            if not both:
+                assert level == grade.REGULAR_WAR
+            club = context.club(side, tr.date, consts)
+            for v in mlb:
+                left = 1.0 - projection.inputs_from_state(v.state).frac
+                if left < 0.1:
+                    continue
+                off = grade.value_asset(v.asset, tr.date, club, consts, frozenset({"talent"}), grade._Memo(), level)
+                assert off.proj[0] / left == pytest.approx(level, abs=1e-9), (tid, side)
+            if both:
+                own = [v.proj[0] / (1.0 - projection.inputs_from_state(v.state).frac) for v in mlb
+                       if 1.0 - projection.inputs_from_state(v.state).frac >= 0.1]
+                if len(own) == len(mlb):
+                    assert level == pytest.approx(float(np.mean(own)), abs=1e-9)
+    assert "deal" in seen
+
+
+def test_each_inputs_effect_splits_by_man_and_adds_up(trades, consts):
+    """Grade.parts: the pieces of one input (every man, and the roster fit) add up to that input's delta."""
+    for tid in (62558, 71001, 63790):
+        tr = trades[tid]
+        for side in tr.teams:
+            g = grade.grade_trade(tr, side, consts)
+            assert set(g.parts) == set(grade.TRADE_FACTORS)
+            for f, part in g.parts.items():
+                assert len(part["gets"]) == len(g.gets) and len(part["gives"]) == len(g.gives)
+                assert sum(part["gets"]) + sum(part["gives"]) + part["fit"] == pytest.approx(g.deltas[f], abs=1e-9)
+            assert all(abs(x) < 1e-12 for x in g.parts["need"]["gets"] + g.parts["need"]["gives"])
+
+
+def test_the_stored_pool_carries_the_split(consts):
+    from pipeline import pool
+    n = 0
+    for d in pool.load():
+        if d.kind != "trade" or not d.ok:
+            continue
+        g = d.grade
+        n += 1
+        for f, part in g.parts.items():
+            assert sum(part["gets"]) + sum(part["gives"]) + part["fit"] == pytest.approx(g.deltas[f], abs=1e-6), d.id
+    assert n > 500
 
 
 def test_a_toy_trade_with_known_answers(consts):

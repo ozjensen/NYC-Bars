@@ -60,12 +60,18 @@ The inputs a decision turns on. Each is switched off (neutralised) on its own, a
 net - net with that input neutralised (positive = it pushed toward yes):
 
   trades
-    talent   everybody in the deal is ordinary: each big leaguer's projected RATE becomes that of an
-             average regular of his kind (constants "talent"; his playing time, age path and seasons of
-             control are kept), each minor leaguer becomes the usual player of his kind and level
+    talent   the players are equally good. When both sides hold a big leaguer, every big leaguer in the
+             deal becomes the same player: the deal's average full-season projection (talent_level()),
+             each then following the age path of an average regular of his kind, so that only the number
+             of men, their years, pay and ages still differ. When only one side holds a big leaguer there
+             is no one to equalise him with, and he becomes an average everyday regular (REGULAR_WAR).
+             Each minor leaguer becomes the usual player of his kind and level
              (rating.comps["typical_traded"], the usual traded minor leaguer at his level group, spread over
-             the seasons as his own rating is). Quantity, years, money
-             and fit are left.
+             the seasons as his own rating is). Quantity, years, money and fit are left.
+             (Before 15 December 2026 the switch kept each man's own playing time and set only his rate
+             to an average regular's of his kind. That left most of a talent gap in place, a part-timer
+             for a regular or a reliever for an outfielder, so talent was seldom the input that moved the
+             verdict and weaker inputs were named instead: see reports/grade_v2.md section 10.)
     need     my club is the typical club: FIT becomes FIT_typical
     race     every club values a win the same (all multipliers 1.0)
     control  every big leaguer has the same two further seasons of control (minor leaguers unchanged)
@@ -106,6 +112,10 @@ Grade fields (what the next stage reads; every number in wins unless said)
   chips           the 3 or 4 inputs offered to the player, stable shuffled order; when inputs push both
                   ways the set holds at least one pushing toward yes and one toward no
   what_if         {input: the verdict (0-3) with that input neutralised}
+  parts           trades only. {input: {"gets": [..], "gives": [..], "fit": x}}: how much of that input's
+                  delta comes from each man (same order as gets / gives; signed like the delta, positive =
+                  toward yes) and from the roster fit. The entries of one input add up to its delta. The
+                  words stage uses it to name the man an input is really about.
   hinges          the inputs whose switching-off CHANGES the verdict, biggest mover first (empty when none does).
                   The key input is chosen by how far it moves the VERDICT (key_factors()), so it is a hinge
                   whenever any input is one. Write "take away X and this is a Walk away" only for an input in
@@ -182,6 +192,7 @@ R5_FACTORS = ("roster", "race", "age", "risk")
 FACTORS = tuple(dict.fromkeys(TRADE_FACTORS + FA_FACTORS + R5_FACTORS))
 RATE_NEUTRALS = frozenset({"age", "risk"})      # the switches prospect_value.rate() understands
 KEY_RATIO = 0.75
+REGULAR_WAR = 2.0         # an average everyday regular on the WAR scale (talent switch, one-sided deals)
 
 
 @dataclass
@@ -220,6 +231,7 @@ class Grade:
     fit_typical: float = 0.0
     need: dict | None = None
     hinges: list = field(default_factory=list)   # inputs whose switching-off changes the verdict, biggest first
+    parts: dict = field(default_factory=dict)    # trades: each input's delta split by man and roster fit
 
 
 # ================================================================ big leaguers
@@ -244,11 +256,15 @@ def _costs(st: players.PlayerState, ctrl: control.Control, proj: list, consts: d
 
 
 def ordinary_projection(st: players.PlayerState, n_seasons: int, consts: dict, *, neutral_age: bool = False,
-                        face_value: bool = False) -> list:
+                        face_value: bool = False, level: float | None = None) -> list:
     """projection.project() with one change: the projected RATE (WAR per full season, before aging) is that
     of an average regular of his kind (constants "talent", fitted in fit_market.fit_talent()). His playing
     time (which projection.py takes partly from his own rate), his age path and the in-season share are his
-    own. With his own rate equal to the average this is exactly projection.project()."""
+    own. With his own rate equal to the average this is exactly projection.project().
+
+    level: the whole path is rescaled so that a FULL first season is worth `level` WAR (the rest of the
+    season for an in-season move). This is the talent switch: every man set to the same level, each
+    keeping only the shape of an average regular's age path."""
     inp = projection.inputs_from_state(st)
     c = consts["projection"][inp.kind]
     w2, w3, R, mu, c0, c1, c2, c3, a0, s1, s2, q0, q1, qa = (c[k] for k in projection.PARAM_NAMES)
@@ -268,10 +284,31 @@ def ordinary_projection(st: players.PlayerState, n_seasons: int, consts: dict, *
         q *= keep
         r += s1 * (a0 - a) if a < a0 else s2 * (a0 - a)
         v = r * q
+        if h == 0:
+            full0 = v
         if h == 0 and inp.frac > 0:
             v *= (1.0 - inp.frac)
         out.append(float(max(v, 0.0)))
+    if level is not None:
+        k = float(level) / full0 if n_seasons and full0 > 1e-9 else 0.0
+        out = [float(x * k) for x in out]
     return out
+
+
+def talent_level(gets: list, gives: list) -> tuple:
+    """(level, basis) for the talent switch in a trade. basis "deal": both sides hold a big leaguer, level =
+    the average full-season projection of every big leaguer in the deal. basis "regular": only one side
+    does, level = REGULAR_WAR."""
+    def full_first(av) -> float:
+        left = 1.0 - projection.inputs_from_state(av.state).frac
+        if left >= 0.1:
+            return av.proj[0] / left
+        return av.proj[1] if len(av.proj) > 1 else av.proj[0] / max(left, 0.02)
+    a = [full_first(v) for v in gets if v.kind == "mlb"]
+    b = [full_first(v) for v in gives if v.kind == "mlb"]
+    if a and b:
+        return float(np.mean(a + b)), "deal"
+    return float(REGULAR_WAR), "regular"
 
 
 class _Memo:
@@ -287,7 +324,8 @@ class _Memo:
 
 
 def value_mlb(asset: Asset, date: pd.Timestamp, club: context.Club, consts: dict, neutral: frozenset = frozenset(),
-              ctrl_override: control.Control | None = None, memo: _Memo | None = None) -> AssetValue:
+              ctrl_override: control.Control | None = None, memo: _Memo | None = None,
+              level: float | None = None) -> AssetValue:
     memo = memo or _Memo()
     book = players.book()
     st = memo.get(("st", asset.pid, asset.from_team, asset.to_team),
@@ -300,7 +338,7 @@ def value_mlb(asset: Asset, date: pd.Timestamp, club: context.Club, consts: dict
     n = seasons_after + 1
     age, face = "age" in neutral, "risk" in neutral
     if "talent" in neutral:
-        proj = ordinary_projection(st, n, consts, neutral_age=age, face_value=face)
+        proj = ordinary_projection(st, n, consts, neutral_age=age, face_value=face, level=level)
     else:
         proj = projection.project(st, n, consts, neutral_age=age, face_value=face)
     cost = [0.0] * n if "money" in neutral else _costs(st, ctrl, proj, consts)
@@ -376,9 +414,10 @@ def value_minor(asset: Asset, date: pd.Timestamp, club: context.Club, consts: di
                       prospect=st, rating=rating)
 
 
-def value_asset(asset: Asset, date, club, consts, neutral=frozenset(), memo: _Memo | None = None) -> AssetValue:
+def value_asset(asset: Asset, date, club, consts, neutral=frozenset(), memo: _Memo | None = None,
+                level: float | None = None) -> AssetValue:
     if asset.kind == "mlb":
-        return value_mlb(asset, date, club, consts, neutral, memo=memo)
+        return value_mlb(asset, date, club, consts, neutral, memo=memo, level=level)
     if asset.kind == "minor":
         return value_minor(asset, date, club, consts, neutral, memo=memo)
     return value_token(asset, date, club, consts, neutral)
@@ -663,9 +702,12 @@ def _finish(kind, team, date, net, scale, spread, deltas, factors, seed, club, c
 
 
 # ================================================================ trades
-def _trade_generic(tr: Trade, side: str, club: context.Club, consts: dict, neutral: frozenset, memo: _Memo):
-    gets = [value_asset(a, tr.date, club, consts, neutral, memo) for a in tr.gets(side)]
-    gives = [value_asset(a, tr.date, club, consts, neutral, memo) for a in tr.gives(side)]
+def _trade_generic(tr: Trade, side: str, club: context.Club, consts: dict, neutral: frozenset, memo: _Memo,
+                   level: float | None = None):
+    """level: what every big leaguer is set to when talent is switched off (talent_level()); None keeps the
+    older reading of the switch (an average regular of his kind on his own playing time)."""
+    gets = [value_asset(a, tr.date, club, consts, neutral, memo, level) for a in tr.gets(side)]
+    gives = [value_asset(a, tr.date, club, consts, neutral, memo, level) for a in tr.gives(side)]
     return sum(v.value for v in gets) - sum(v.value for v in gives), gets, gives
 
 
@@ -677,24 +719,32 @@ def grade_trade(tr: Trade, side: str, consts: dict, need: bool = True) -> Grade:
     generic, gets, gives = _trade_generic(tr, side, club, consts, frozenset(), memo)
     story = club_need(side, tr.date, gets, gives, consts, tid=tr.tid) if need else None
 
-    def net_of(neutral: frozenset) -> float:
-        g, _, _ = _trade_generic(tr, side, club, consts, neutral, memo)
-        return g + fit_term(story, club, neutral)
-
-    net = generic + fit_term(story, club, frozenset())
-    deltas = {f: float(net - net_of(frozenset({f}))) for f in TRADE_FACTORS}
+    level, level_basis = talent_level(gets, gives)
+    fit0 = fit_term(story, club, frozenset())
+    net = generic + fit0
+    deltas, parts = {}, {}
+    for f in TRADE_FACTORS:
+        nf = frozenset({f})
+        g_n, gets_n, gives_n = _trade_generic(tr, side, club, consts, nf, memo, level)
+        fit_n = fit_term(story, club, nf)
+        deltas[f] = float(net - (g_n + fit_n))
+        parts[f] = {"gets": [float(a.value - b.value) for a, b in zip(gets, gets_n)],
+                    "gives": [float(b.value - a.value) for a, b in zip(gives, gives_n)],
+                    "fit": float(fit0 - fit_n)}
     scale = sum(abs(v.value) for v in gets) + sum(abs(v.value) for v in gives)
     # how uncertain the net is grows with the pieces, but not one-for-one (errors on separate players partly
     # cancel): root-sum-square of the piece values
     spread = float(np.sqrt(sum(v.value ** 2 for v in gets + gives)))
     fit, typ = fit_term(story, club, frozenset()), fit_term(story, club, frozenset({"need"}))
-    extra = {"tid": tr.tid, "other": tr.other(side), "spread": spread}
+    extra = {"tid": tr.tid, "other": tr.other(side), "spread": spread,
+             "talent_level": level, "talent_basis": level_basis}
     if story and story.get("ok"):
         extra["fit_by_season"] = [float((DISCOUNT ** h) * club.multiplier(h) * x) for h, x in enumerate(story["fit"])]
         extra["typical_by_season"] = [float((DISCOUNT ** h) * club.multiplier(h) * x)
                                       for h, x in enumerate(story["typical"])]
     return _finish("trade", side, tr.date, net, scale, spread, deltas, TRADE_FACTORS, tr.tid, club, consts,
-                   gets=gets, gives=gives, extra=extra, generic=float(generic), fit=fit, fit_typical=typ, need=story)
+                   gets=gets, gives=gives, extra=extra, generic=float(generic), fit=fit, fit_typical=typ, need=story,
+                   parts=parts)
 
 
 # ================================================================ free agents

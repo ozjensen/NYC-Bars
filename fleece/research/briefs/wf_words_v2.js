@@ -223,6 +223,96 @@ thing and report the difference)
    * No new dependencies, no build step, no inline styles or scripts.
 `
 
+const PLAYABILITY = `
+=====================================================================================================================
+PLAYABILITY: DECISIONS FROM THE PLAYTEST OF 15 DECEMBER. WHERE THESE CONFLICT WITH ANYTHING ABOVE, THESE WIN.
+=====================================================================================================================
+The owner's instruction, verbatim: "Try to make sure the game is something people will want to play". Three
+independent testers (a casual fan with three minutes, a daily-game designer, a stat-head on day five) each played
+two full days of the old build at 390x844 and read the plan above. Their full reports:
+${SCRATCH}/playtest/reports.json . They agreed on almost everything. What they found: a day took 9 to 17 minutes
+(the dailies people keep take 2 to 5); question screens ran 100 to 440 words; reveals 300 to 830 words; the real
+names, which all three called the whole reason to play, sat below the fold under the Next button; the plan above
+ADDS reading to every screen and removes none. So:
+
+P1. THE REVEAL IS A PUNCHLINE, NAMES FIRST. Order on the reveal screen, top to bottom:
+      (1) one line: your call against the sharp call, and your points;
+      (2) THE HEADLINE in large type: the real names, clubs and date, with the outcome tag beside it
+          ("Good call, bad beat"). It must sit wholly inside the first 844 px at 390 wide and must not be covered by
+          the sticky Next bar. Test this in the browser on every reveal of three days;
+      (3) the memo's one-sentence summary, then the hinge as a what-if (this is the "I should have seen that" line);
+      (4) EVERYTHING ELSE (for and against bullets, the math, the club strip after, what each player went on to do in
+          detail, the full cards) folded under one disclosure, "Read the memo", closed by default.
+    Words visible on a reveal before any tap: at most 90. The memo behind the tap: at most 160 words. The full stat
+    cards are NOT repeated in the reveal; name the man on a one-line version of his card.
+P2. A LENGTH BUDGET, ENFORCED BY THE VALIDATOR, measured on the rendered page at 390 wide:
+      a question screen has at most 120 words of prose outside stat cells, at most 4 player cards, and both sides of
+      a trade are visible in summary before the call buttons can be used: a compact GET / GIVE row at the top
+      ("GET: SP 28, 4.0 WAR last year | GIVE: SS 22, AA + a minor leaguer"), full cards below.
+      validate.py fails any day that breaks a budget; report the measured distribution.
+P3. CARDS, SHORTER. Pay is a tag, never a sentence: "Pay: near the minimum", "Pay: like a 1.5-win player (about $12M
+    today)", "Pay: below his market" with the explanation in How it works. Anything true of every player in a deal
+    (reserve-clause era, no free agency yet) is said ONCE in the club panel, never on each card. All the stats the
+    owner specified stay (OPS+ or ERA+, WAR for the last three seasons and this season to date, career WAR, years of
+    control) but in a compact layout that reads in five seconds, WAR first. A rate stat on a tiny sample (under 30 PA
+    or 10 innings) is replaced by the words "a cup of coffee". The fit line appears only on the main player of
+    each side.
+P4. A PROSPECT CARD IS ONE HEADLINE LINE PLUS A ONE-WORD SCOUT'S LINE; the table is behind a tap.
+      headline: "SS, 21, Double-A: hit 30% better than his league. Second-round pick, three years ago."
+      scout's line: a band from his rating among all minor leaguers of his kind, in words only, with the bands
+      defined once in How it works and fixed in code (for example "Blue-chip", "Real prospect", "Fringe",
+      "Organisational depth"; choose the cut-offs from the rating's distribution and say what share of each band
+      reached the majors and became regulars). This is the one place a card shows the game's own read before the
+      answer: a real GM had scouting reports, and a fan cannot read A-ball stats. No number from the model on the
+      card. In the reveal, beside what he went on to do, print the odds: "About 1 in 4 with his record became a
+      regular." That sentence is what makes a bad beat feel fair.
+P5. THE DAY HAS A SHAPE AND IS SHORT. Each day file still holds 10 questions, ordered:
+      slots 1-5 are "Today's five", the scored set; slots 6-10 are "Extra innings": optional, offered by one button
+      on the end screen, shown with their own score, never counted in the day's score, streak or averages.
+      config.json gains "scored_per_day": 5 (the owner may set it to 10; everything must work for both, and with 10
+      there are no extra innings). Points scale so a scored day is out of 100 either way (with five: the call is
+      worth 14 / 8 / 2 / 0 and the reason 6).
+      Slot 1 is the shortest read of the day (a signing or a one-for-one trade, at most 2 cards). Reading load rises.
+      The last scored slot is the MARQUEE: a move from the famous-moves list where one exists that day, else the
+      move with the best-known names (most career WAR among its players); the question screen may call it
+      "The closer". At most 4 cards on any scored question; bigger deals go to extra innings (at most 6 cards) or
+      are not used.
+      Variety inside the scored five: at least two kinds of move; no more than two questions whose key input is the
+      same; at most two whose key is talent or price; at least one where need or the race is among the top two
+      inputs when the pool has one; at most one "twist" (the sharp call is three steps from what the plain
+      buyer-or-seller reading of the standings suggests), and its reveal is labelled "The twist".
+      Rule 5 picks go in the scored five only if Rule 5 verdicts in the pool include real "no" calls (at least 15%);
+      otherwise only in extra innings, with the card saying plainly that a pick costs almost nothing.
+P6. REASONS. One line each at 390 wide (at most 60 characters). They appear INLINE under the cards after the call is
+    tapped (scroll to them), never in a fixed dock that covers the cards. Call first, then reason, in every look.
+    Every question has at least one reason that is true, vivid and NOT the key, so that "pick the scariest
+    sentence" does not work. New lazy players for the validator, none of which may average above 55 or hit the key
+    reason much above chance: "always the money or talent reason", "the reason with the biggest number in it",
+    "the reason containing best, worst, weakest or free agent".
+P7. FAIRNESS IN WORDS. When the race or the club's need did NOT decide it, the summary says so in a fan's words
+    ("You were 14 back, but even a contender takes this"; "Your hole at third barely moves it: he is half a win
+    better than the man you have"). When a pair of numbers would look absurd to a fan (a 23-year-old with a poor
+    record valued like a proven regular because the club controls him for seven seasons), the memo explains it in
+    one plain sentence or the question is not used; add a validator check that finds such pairs.
+P8. FIRST MINUTE. The intro stays as short as it is. After the first reveal of a player's first day only, a
+    two-line coach mark: "Do it = clearly worth it. Lean yes = a small win. The reason that counts is the one that
+    would flip the answer if you took it away." Stored in localStorage; shown once.
+P9. THE SHARE STRING STARTS A CONVERSATION. Squares are coloured by the CALL alone: green sharp, yellow one step
+    off, orange two, red three. Then a line for the reasons ("Reasons: 3/5"), a line "Bad beats: 2" (good calls
+    that lost) when there are any, and one spoiler-free hook ("Toughest: #4", the number of your worst square).
+    No "Luck: 3/9" wording. The link carries ?day=N when the set is not today's. Still no names, clubs or years.
+P10. THE END SCREEN GIVES A REASON TO COME BACK. Order: score and title; the share button with the countdown to the
+    next set under it and a teaser of tomorrow built only from tomorrow's public mix ("Tomorrow: two deadline deals
+    and a signing"); then "Today's five" as short rows (names only, "Pavano to the Yankees", a readable outcome tag
+    on a white chip, tap to reopen that reveal); then the Extra innings button; then stats. Never show a row of
+    zeros: hide tiles that are 0, label practice sets "Practice: not counted". Beside today's title show a career
+    line from the lifetime average once three days are played ("Career: Assistant GM, 6 days").
+    Leave a slot in the reveal layout for "how others answered" (later, needs a server); build nothing for it.
+P11. THE TWO LOOKS. All three testers preferred Nightgame for play; Cardboard's end screen was liked. Keep both for
+    the owner to choose. In Nightgame the reasons had been drawn above the call buttons: fix the order. Do not ship
+    the plain default look: the site opens in Nightgame unless the URL says otherwise.
+`
+
 const BUILT = {
   type: 'object',
   properties: {
@@ -243,6 +333,7 @@ const BUILT = {
 const BUILD = `${COMMON}
 YOUR JOB: REWRITE WHAT THE PLAYER READS AND SEES, AND REBUILD THE DAYS.
 ${DESIGN}
+${PLAYABILITY}
 HOW TO WORK
   1. Read pipeline/grade.py (docstring and Grade), explain.py, cards.py, reveal.py, days.py, validate.py,
      scoring.py, site/index.html, site/js/*.js, site/css/base.css and theme.css, tests/, and the research brief.
@@ -287,6 +378,7 @@ const VERIFY = (built) => `${COMMON}
 YOUR JOB: TRY TO BREAK THE NEW WORDS AND SCREENS. You did not build them. Do not edit any file in the repo (scratch
 under ${SCRATCH}/words_v2_verify/ only). Trust nothing in the builder's report.
 ${DESIGN}
+${PLAYABILITY}
 THE BUILDER'S REPORT
 ${JSON.stringify(built, null, 1)}
 
@@ -339,6 +431,7 @@ const FIXED = {
 const FIX = (built, review) => `${COMMON}
 YOUR JOB: FIX WHAT AN INDEPENDENT REVIEWER FOUND IN THE NEW WORDS AND SCREENS, then rebuild and rerun everything.
 ${DESIGN}
+${PLAYABILITY}
 THE BUILDER'S REPORT
 ${JSON.stringify(built, null, 1)}
 

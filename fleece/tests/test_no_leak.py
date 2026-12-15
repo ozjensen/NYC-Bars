@@ -239,9 +239,16 @@ class World:
 
         # games by position: later seasons gone, the season in progress scrambled for everybody but a mover's
         # row with the club he is leaving (what players.py reads for him in season)
+        # Documented exception (players._career_role, and prospects' "primary position"): whether a man who has
+        # not yet debuted is a pitcher or a hitter is a fixed trait a scout knew on the day, read from his whole
+        # career. His rows are left alone; nobody who has not debuted can stand on a depth chart.
         ap = r["appearances"]
-        ap = ap[ap.year <= season].copy()
-        this = (ap.year == season).values
+        deb = r["people"].set_index("pid").debut
+        unborn = set(deb[deb.isna() | (deb >= cutoff)].index)
+        not_yet = ap.pid.isin(unborn).values
+        ap = ap[(ap.year <= season).values | not_yet].copy()
+        not_yet = ap.pid.isin(unborn).values
+        this = (ap.year == season).values & ~not_yet
         keep = np.array([in_season and movers_from.get(a) == t for a, t in zip(ap.pid, ap.team)])
         scr = this & ~keep
         m2 = int(scr.sum())

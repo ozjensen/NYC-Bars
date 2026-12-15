@@ -467,7 +467,57 @@ def why_counts(pool: list, kind: str = "trade") -> Counter:
     return c
 
 
+SELECTION_ALARM = 3.0     # percentage points: a bigger gap between made-it and never-made-it is flagged
+
+
+def selection(pool: list) -> pd.DataFrame:
+    """Does the rule that lets a minor leaguer onto a card depend on how his career turned out? For every minor
+    leaguer in a two-club trade from the start of the record on, by five-year period: the share whose
+    minor_issues() is empty ("shown") and the share with a complete record (record_gap() empty), for those who
+    later reached the majors and for those who never did. Reaching the majors is an OUTCOME: it is read here
+    only to check the rule, never by the rule (realized.career_pid)."""
+    rows = []
+    for d in pool:
+        if d.kind != "trade" or d.grade is None or d.date < prospects.STATS_ERA_START:
+            continue
+        for v in d.grade.gets + d.grade.gives:
+            if v.kind != "minor":
+                continue
+            ident = v.asset.identity
+            if ident is not None and ident.resolved and _had_mlb_time(ident, d.date):
+                continue                                  # a misfiled veteran, not a minor leaguer
+            y = d.date.year if d.date.month >= 3 else d.date.year - 1
+            rows.append(dict(period=f"{y - (y - 1990) % 5}-{y - (y - 1990) % 5 + 4}",
+                             arrived=realized.career_pid(v.asset) is not None,
+                             shown=not minor_issues(d.source, v), complete=record_gap(v.prospect) == ""))
+    df = pd.DataFrame(rows)
+    out = []
+    for per, grp in list(df.groupby("period")) + [("all", df)]:
+        made, never = grp[grp.arrived], grp[~grp.arrived]
+        r = dict(period=per, n_made=len(made), n_never=len(never),
+                 shown_made=100 * made.shown.mean(), shown_never=100 * never.shown.mean(),
+                 complete_made=100 * made.complete.mean(), complete_never=100 * never.complete.mean())
+        r["gap_shown"] = r["shown_made"] - r["shown_never"]
+        r["gap_complete"] = r["complete_made"] - r["complete_never"]
+        r["alarm"] = max(abs(r["gap_shown"]), abs(r["gap_complete"])) > SELECTION_ALARM
+        out.append(r)
+    return pd.DataFrame(out)
+
+
+def print_selection(pool: list) -> pd.DataFrame:
+    sel = selection(pool)
+    print("minor leaguers in trades since the record begins: share SHOWN (and share with a COMPLETE record),\n"
+          "for those who later reached the majors vs those who never did")
+    for r in sel.itertuples(index=False):
+        flag = "   <<<<<< GAP OVER 3 POINTS: the rule may hint at the outcome" if r.alarm else ""
+        print(f"  {r.period:>9}: made it {r.shown_made:5.1f}% shown ({r.complete_made:5.1f}% complete) of {r.n_made:4d}; "
+              f"never {r.shown_never:5.1f}% ({r.complete_never:5.1f}%) of {r.n_never:4d}; "
+              f"gap {r.gap_shown:+5.1f} ({r.gap_complete:+5.1f}){flag}")
+    return sel
+
+
 def print_report(pool: list, consts: dict) -> None:
+    print_selection(pool)
     s = summary(pool)
     print(s.groupby("kind").agg(all=("ok", "size"), graded=("graded", "sum"), qualify=("ok", "sum")))
     for kind in ("trade", "fa", "rule5"):

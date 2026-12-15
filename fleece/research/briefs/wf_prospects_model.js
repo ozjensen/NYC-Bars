@@ -254,8 +254,18 @@ Do these in order:
  4. Run the tests, regenerate research/prospects.md once, and return the report.
 `
 
-const built = await agent(STUDY + RESUME, { label: 'study:prospect-rating', phase: 'Study', schema: BUILT })
+const RESUME2 = `
+
+A SECOND FINISHER WAS ALSO CUT OFF (14 December, about 14:50 UTC). Its notes are in
+${SCRATCH}/prospect_model/PROGRESS.md : read them first. It had found that the draft's folds were biased and moved
+to cohort folds, added calibrate() and a cap, and rerun the fit on the FINAL data layer (the data-layer fixer has
+finished; the section "DONE" of DATA_LAYER_CHANGES.md is final and prospects.py will not change again). What is left
+is most likely: confirm calibration by band out of sample on the final fit, make the tests pass, regenerate
+research/prospects.md once, and return the report. Do not redo finished items.
+`
+const built = await agent(STUDY + RESUME + RESUME2, { label: 'study:prospect-rating', phase: 'Study', schema: BUILT, model: 'opus' })
 if (!built) return { error: 'the study returned nothing' }
+if (args && args.only_study) return { built }
 
 phase('Verify')
 const review = await agent(VERIFY(built), { label: 'verify:prospect-rating', phase: 'Verify', schema: REVIEW })

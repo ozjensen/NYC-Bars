@@ -387,7 +387,14 @@ return the FINAL grade_fields and pool_counts in full (the next team reads only 
 `
 
 phase('Build')
-const built = await agent(BUILD, { label: 'build:grade-v2', phase: 'Build', schema: BUILT })
+const PROGRESS = `
+
+IF YOU ARE CUT OFF, A SUCCESSOR MUST BE ABLE TO PICK UP. Keep a progress note at
+${SCRATCH}/grade_v2/PROGRESS.md : one line per finished item (what changed, which test or check covers it, what is
+still open). If that file already exists when you start, an earlier worker on this same job was cut off: read it and
+the current code first, and CONTINUE from there; do not start over and do not redo finished items.
+`
+const built = await agent(BUILD + PROGRESS, { label: 'build:grade-v2', phase: 'Build', schema: BUILT, model: 'opus' })
 if (!built) return { error: 'the builder returned nothing' }
 
 phase('Verify')
@@ -398,5 +405,5 @@ const needsFix = review.findings.some(f => f.severity !== 'minor') || review.fin
 if (!needsFix) return { built, review, fixed: null }
 
 phase('Fix')
-const fixed = await agent(FIX(built, review), { label: 'fix:grade-v2', phase: 'Fix', schema: FIXED })
+const fixed = await agent(FIX(built, review) + PROGRESS.replace('PROGRESS.md', 'PROGRESS_FIX.md'), { label: 'fix:grade-v2', phase: 'Fix', schema: FIXED, model: 'opus' })
 return { built, review, fixed }

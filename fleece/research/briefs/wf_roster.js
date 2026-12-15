@@ -321,5 +321,5 @@ exists when you start, an earlier fixer was cut off: read it and the current cod
 `
 
 phase('Fix')
-const fixed = await agent(DECISIONS + FIX(built, review), { label: 'fix:depth-chart', phase: 'Fix', schema: FIXED })
+const fixed = await agent(DECISIONS + FIX(built, review), { label: 'fix:depth-chart', phase: 'Fix', schema: FIXED, model: 'opus' })
 return { built, review, fixed }

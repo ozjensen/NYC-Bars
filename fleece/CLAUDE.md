@@ -251,10 +251,29 @@ Decisions:
   amateur-draft questions from these sources; Rule 5 averages are slightly rosy.
 - Salaries: Lahman 1985-2016 is the only full list. Baseball-Reference fills 15-35% elsewhere.
   Its salary repeats across stints (take the max, never the sum) and has $100,000 placeholders.
-- Free-agent contract **length is trustworthy only** for one-year deals and two-to-five-year
-  deals that ended in a normal grant of free agency. Longer deals, deals ending in a release,
-  and anything with club-control signs are flagged and kept out of the pool.
-  This leaves out the deals that went worst (released early), which flatters "real results".
+- Free-agent contract **length is rebuilt, and a rebuilt multi-year length is often wrong.** The
+  record cannot tell a contract from a contract plus an exercised option year or a later
+  extension. A pilot on 15 December looked up 60 rebuilt two-to-five-year deals in published
+  reports: of the 56 found, **39 matched and 17 did not** (by rebuilt length: 2 years 10 of 13,
+  3 years 13 of 15, 4 years 9 of 14, 5 years 7 of 14). The earlier study's "91% exact" rested on
+  a reference list written from memory and tilted to famous deals. Where the length matched,
+  the dollars matched too (35 of 37 within 10%). So: **one-year deals are trusted; a multi-year
+  signing is a question only when a published report gives the same number of guaranteed
+  years** (`pipeline/fa_checked.json`, a filter that is never shown; `pool.length_issue`).
+  Longer deals, deals ending in a release, and anything with club-control signs stay out as
+  before. This leaves out the deals that went worst (released early), which flatters "real
+  results".
+- **Seasons of club control for a player short of free agency are an estimate** (no source
+  lists service time; `service.py` rebuilds it from debut and playing time, a season out for a
+  quarter to a third of players near a boundary). A trade is kept out when the record of
+  free-agency grants disagrees with the card (`pool.control_line_issue`): a "control ends after
+  this season" line needs a grant that autumn; a "one more season" line must not be followed by
+  a grant this autumn; a December non-tender at or after the season the card calls his last.
+  95 of 716 trades are out for this. Like a veteran's contract end, this reads a later row to
+  check a fact of the day; it never changes a card or a grade.
+- **Record checks never move a grade.** A decision that fails only a record check
+  (`pool.CHECK_REASONS`) still counts when the verdict bars are fitted (`Decision.bar_ok`), so
+  checking more contracts later brings questions back without changing anybody's verdict.
 - 1981, 1994 and 2020 in-season decisions are excluded (standings mean something different).
 - The standings and playoff-odds rebuild was checked by an independent reviewer (hand-built
   standings from the raw game logs: 1,500 of 1,500 club-dates agree; odds calibrated against who
@@ -309,10 +328,40 @@ Decisions:
   | New grade (`pipeline/grade.py`) | Built, reviewed, fixed. Done. Report: `reports/grade_v2.md` (regenerate with `PYTHONPATH=. python research/grade_v2_report.py`). Review and fix reports: `research/briefs/grade_v2_review.json`, `grade_v2_fix_report.json`. |
   | New reasons, write-up, cards, screens; days rebuilt | Built, reviewed ("unsound": a collapsing club panel in one look, memo sentences that contradicted their own numbers, phone budgets missed on the rendered page), fixed: 118 days, 295 tests, `validate --deep` clean with a browser render check of every question at 360 / 390 / 430 px. Reports: `research/briefs/words_v2_{build_report,review,fix_report}.json`. |
   | Reasons pass 3 (15 December) | Built, reviewed ("unsound" on two faults that reached a player: a signing sentence that called a figure "recent seasons, weighted toward the last" when it also cut for playing time, 189 of 501; the four reasons cream on tan in Cardboard, contrast 1.4 to 1), fixed: 100 days, 304 tests, `validate --deep` clean. Every trade reason is about the man `Grade.parts` says carries it (the reviewer recomputed all 4,080: 0 wrong man, 0 false facts), the answer names him with his numbers and a what-if ("Make the players on both sides equally good and this is a Lean no"), and the memo holds a per-man table that adds up to the printed net. New checks that read only the printed text (`words.record_claims`, `words.same_fact_twins`), a contrast measurement in `render_check.cjs`, and a "which side do the reasons talk about" lazy player. Hand-off `research/briefs/reasons_v3_handoff.md`; reports `research/briefs/reasons_v3_{build_report,review,fix_report}.json`. |
-  | Pass 4 (planned 15 December) | See "What pass 3 left" below. |
+  | Pass 4 (15 December) | Built, reviewed ("unsound": a stale second tab could change a locked call; a price sentence contradicted the card), fixed, then **re-checked by three independent agents on the final files**. The call locks when tapped (`lock_call` in `site/config.json`), reading limits fit the size of the deal, the side penalty is out of the day builder. 122 days, 319 tests, `validate --deep` clean. Reports: `research/briefs/pass4_{build_report,review,fix_report,recheck}.json`, hand-off `pass4_handoff.md`. |
+  | Pass 5 (15 December, in progress) | Fixes what the re-check found. Brief with every decision: `research/briefs/pass5_brief.md`. See "What the pass-4 re-check found" below. |
   | Two visual directions | **The owner chose Night game (15 December).** Polish Nightgame only, at checkpoint 4. Cardboard stays in the files as a hidden alternative (`?theme=cardboard`) while it costs nothing; drop it from the checks the first time it holds anything up. The private preview still carries both with a switch at the foot of the page (`js/preview.js` exists only in the preview copy, not in `site/`). |
 
-  **What pass 3 left (measured by the lead on 15 December; pass 4 is to deal with it):**
+  **What the pass-4 re-check found (all three checkers said "unsound", on narrow but real faults):**
+  - *Held:* the scored-question lock against every attack; 4,880 page renders; every reason, summary,
+    what-if, memo point and table row true and about the right man (13,389 read, 0 false); tables add up;
+    blindness; the plain validator caught all 14 planted faults.
+  - *Signings shown with a contract never signed* (a fan who knows the deal sees it at once). Measured and
+    confirmed by the pilot above; fixed with the checked list. All 511 multi-year signings are being looked
+    up blind (the checker does not see our rebuilt length); those that match come back.
+  - *"Free agent after this season" for a man his club still held.* An over-estimate of service, not a read
+    of the future. Fixed with the control-line record check above.
+  - *Extra innings:* a stale tab on the end screen could reopen a locked extra call and wipe extras played.
+  - *Mis-taps:* the page moved at the tap so a double tap landed on a reason. Decision: nothing moves under
+    the finger, the reasons ignore taps for half a second, and a short grace before a call locks
+    (`lock_grace_ms`, default 1200, 0 = at once; during it the reasons stay hidden and another call tap
+    switches).
+  - *Lazy play:* a rule that weighs three card facts scored 55.2 against the 55 limit. Decision: the 55
+    limit is for play that reads no cue or one cue per kind. Weighing several card facts is the skill being
+    tested; such rules are a second, reported family in `lazy.py` with an alarm at 60. Do not squeeze the
+    scored fives to push them down.
+  - *The pay of a bargain as the key reason* reads backwards ("paid below his market" as the reason for a
+    no). Decision: such a decision is not used in any day; the grade is not changed.
+  - *The builder is repeatable but sensitive:* one changed card anywhere re-deals every unlocked day
+    (proven: the old pool rebuilds the same 123 days byte for byte; one changed label gave 122). Use
+    `python -m pipeline.days --lock N` to freeze published days once the game is live.
+  - Applied after pass 4: the debut-by-day fix (`research/briefs/players_debut_fix.diff`; the one affected
+    day passes with the future wrecked) and club nicknames on the end screen ("Weaver to the Anaheim").
+  - Wording and screen items (surnames from the official last-name column, labels, odds wording, table
+    notes, "Forecast on the day" against "What happened", end-screen colours, next rung, How it works on one
+    screen) are listed with decisions in the pass-5 brief.
+
+  **What pass 3 left (measured by the lead on 15 December; pass 4 dealt with it):**
   - *The call can be changed after the reasons appear* (`app.js` `choose()`), so the reasons act as a
     hint: on trades, more reasons about the man you get meant yes 72 times of 82. Pass 3 held the lazy
     score under 55 only by choosing which questions are scored (`days.py` `SIDE_AIM`), which cut the
@@ -342,8 +391,8 @@ Decisions:
     (`research/briefs/players_debut_fix.diff`): regrading all 18,433 decisions with it changes no
     verdict, leaves the same 2,059 qualifying, changes that one card's label to no stated position, and
     the day then passes with the future wrecked (`research/no_leak_one_day.py`, `research/pool_cmp.py`).
-    **To do when pass 4 has finished (not while its job is running): apply the diff, rebuild the pool
-    (`python -m pipeline.pool`, 3 minutes), rebuild the days, and confirm at most one question changed.**
+    **Applied after pass 4** (pool rebuilt: no verdict changed, the same 2,059 qualified, that one card's
+    label changed). The days were re-dealt all the same (see "repeatable but sensitive" above).
 
   The usage limit has cut work off four times; a stage cut off mid-build is partly redone.
   Each fix job keeps a `PROGRESS.md` in the scratch folder so a successor can pick up.
@@ -433,8 +482,9 @@ Decisions:
   Netlify should be connected to `ozjensen/fleece`.
 - Owner decisions still open (none block building): WAR licence; MLB stats-service terms;
   how team need should count for more (see "Grade v2"); whether to keep the "deep-run" term in the win multiplier
-  (`context.DEEP_RUN`); a paid contract-length source; a source for minor-league seasons
-  before 1990 (would let earlier trades with minor leaguers back in).
+  (`context.DEEP_RUN`); a paid contract source (it would bring back the multi-year signings whose
+  rebuilt length does not match a report, and the service-time trades left out); a source for
+  minor-league seasons before 1990 (would let earlier trades with minor leaguers back in).
 
 ## Later (design so these fit, do not build yet)
 

@@ -67,6 +67,9 @@ def test_lazy_strategies_do_not_earn_a_good_title(real):
     for name, score in info["lazy_scores"].items():
         assert score <= lazy.LIMIT, f"{name} averages {score}"
         assert scoring.gm_title(score, cfg) in ("Fired", "Intern", "Scout"), f"{name} averages {score}"
+    # the held-out limit applies to a split once its test half holds HELDOUT_MIN_TEST questions: the shipped days
+    # must be well past that, so the guard is never switched off on them
+    assert info["days"] * 5 / 2 >= 1.5 * lazy.HELDOUT_MIN_TEST
     for name, res in info["lazy_heldout"].items():
         for split, score in res.items():
             assert score <= lazy.LIMIT, f"{name} ({split}) = {score}"

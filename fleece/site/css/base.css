@@ -35,6 +35,8 @@ table { border-collapse: collapse; width: 100%; }
 .call { min-height: 3rem; padding: .25rem; min-width: 0; overflow-wrap: anywhere; }
 /* the call locks when tapped (config lock_call): the three not chosen are disabled and plainly dimmed in every look */
 .call:disabled { opacity: .45; pointer-events: none; cursor: default; }
+/* "Locked", in plain sight beside "Your call" once a call is tapped */
+.locked-mark { display: inline-block; margin-inline-start: .5em; padding: .1em .5em; border: 1px solid currentColor; border-radius: 999px; font-size: .78em; letter-spacing: .06em; text-transform: uppercase; line-height: 1.2; }
 .reasons { display: flex; flex-direction: column; gap: .5rem; }
 .reason-list { display: flex; flex-direction: column; gap: .45rem; }
 .reason { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 3rem; padding: .45rem .7rem; text-align: left; }

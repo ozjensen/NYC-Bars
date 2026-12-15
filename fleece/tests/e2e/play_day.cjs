@@ -317,7 +317,51 @@ const COACH = ['Do it = clearly worth it. Lean yes = a small win.',
     await ctx2.close();
   }
 
-  console.log(JSON.stringify({ day, strategy, look: look || 'nightgame (default)', score, title, points, errors: errors.length, lockedCallChecked: cfg.lock_call !== false, unlockedOk }));
+  // two tabs open on the same question BEFORE the first tap: a call tapped in one cannot be changed from the
+  // other, whether the other tab hears the change (the storage event) or not (the event blocked here)
+  let twoTabsOk = null;
+  if (cfg.lock_call !== false) {
+    const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    const open = async (deaf) => {
+      const p = await ctx3.newPage();
+      p.on('pageerror', (e) => errors.push(String(e)));
+      if (deaf) await p.addInitScript(() => window.addEventListener('storage', (e) => e.stopImmediatePropagation(), true));
+      await p.goto(`${base}?day=${day}${q}`);
+      await p.waitForSelector('.screen');
+      if (await p.$('.screen-intro')) await p.click('.screen-intro .btn');
+      await p.waitForSelector('.screen-question[data-n="1"]');
+      return p;
+    };
+    const pressed = (p) => p.$$eval('.call', (els) => els.filter((e) => e.getAttribute('aria-pressed') === 'true').map((e) => Number(e.dataset.call)));
+    const saved = (p) => p.evaluate((d) => JSON.parse(localStorage.getItem(`fleeced:v1:day2:${d}`) || 'null'), day);
+    const tabA = await open(false);
+    const tabB = await open(false);
+    const tabC = await open(true);
+    await tabA.click('.call[data-call="0"]');
+    await tabA.waitForSelector('.reasons:not([hidden])');
+    // tab B hears the change and redraws with the call locked
+    await tabB.waitForFunction(() => document.querySelector('.call[data-call="0"]').getAttribute('aria-pressed') === 'true');
+    assert(JSON.stringify(await pressed(tabB)) === '[0]', 'a second tab shows the call locked in the first');
+    await tabB.click('.call[data-call="3"]', { force: true });
+    assert(JSON.stringify(await pressed(tabB)) === '[0]', 'a second tab cannot change a call locked in the first');
+    // tab C never hears it: its first tap re-reads the saved call and follows it
+    await tabC.click('.call[data-call="3"]');
+    assert(JSON.stringify(await pressed(tabC)) === '[0]', `a stale tab cannot make a different call, saw ${JSON.stringify(await pressed(tabC))}`);
+    assert((await saved(tabC)).pending.call === 0, 'the saved call is still the first tab\'s');
+    // commit the reason from the stale tab: the answer saved is the locked call
+    await tabC.click('.reason >> nth=0');
+    await tabC.waitForSelector('.screen-reveal');
+    const st = await saved(tabC);
+    assert(st.answers[0] && st.answers[0].call === 0 && !st.pending, `the answer saved from another tab keeps the locked call: ${JSON.stringify(st)}`);
+    // tab A, still on the question, hears the answer and moves to the reveal; a late tap there changes nothing
+    await tabA.waitForSelector('.screen-reveal');
+    assert((await saved(tabA)).answers[0].call === 0, 'the answer stays the locked call');
+    twoTabsOk = true;
+    await ctx3.close();
+  }
+  assert(errors.length === 0, 'browser errors: ' + errors.join(' | '));
+
+  console.log(JSON.stringify({ day, strategy, look: look || 'nightgame (default)', score, title, points, errors: errors.length, lockedCallChecked: cfg.lock_call !== false, unlockedOk, twoTabsOk }));
   await browser.close();
   server.close();
 })().catch((err) => { console.error(String(err.stack || err)); process.exit(1); });

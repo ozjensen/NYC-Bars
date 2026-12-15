@@ -587,9 +587,12 @@ def check_lazy(days: list, answers: dict, P: Problems) -> dict:
             if isinstance(a, dict) and q.get("scored") and q.get("kind") in ("trade", "fa"):
                 by_day.setdefault(day["day"], []).append(lazy.view_of(q, a))
     held = lazy.heldout_pairs(by_day)
+    # a split is held to the limit once its test half is big enough to mean something (a five-day sandbox tests a
+    # model fitted on ten questions); the shipped days are far above it
+    sizes = {name: len(te) for name, _tr, te in lazy._splits(by_day)}
     for k, res in held.items():
         for split, v in res.items():
-            if split != "worst" and v > lazy.LIMIT:
+            if split != "worst" and sizes.get(split, 0) >= lazy.HELDOUT_MIN_TEST and v > lazy.LIMIT:
                 P.add(0, None, f"lazy pairing '{k}' ({split}) scores {v} of 100 on days it never saw (limit {lazy.LIMIT})", "lazy")
     scores = {**tb, **{k: res["worst"] for k, res in held.items() if "worst" in res}}
     r5 = [lazy.view_of(q, answers[(d["day"], q["n"])]) for _f, d in days for q in d["questions"]
@@ -690,6 +693,9 @@ def check_ledger(g, consts: dict, a: dict, bad) -> int:
         bad("the ledger does not list every man in the deal")
         return 0
     avs = {"in": g.gets, "out": g.gives}
+    later = any(reveal.later_gap(w) and not gt.get("reserve") for w, gt in zip(L["rows"], S["rows"]))
+    if later != (reveal.LATER_NOTE in (S.get("note") or "")):
+        bad("the note that later seasons count less is " + ("missing" if later else "shown where no row needs it"))
     for want, got in zip(L["rows"], S["rows"]):
         k += 1
         if got.get("side") != want["side"] or abs(got.get("w", 99) - want["worth"]) > 1e-9 or \
@@ -704,7 +710,7 @@ def check_ledger(g, consts: dict, a: dict, bad) -> int:
             reserve = (f"{reveal.RESERVE_ROW};" in det and explain.is_reserve(av)
                        and explain.w1(want["pay"]) == explain.w1(0.0))
             pay_ok = f"pay {explain.w1(want['pay'])} wins;" in det or reserve
-            if reserve and S.get("note") != reveal.RESERVE_NOTE:
+            if reserve and reveal.RESERVE_NOTE not in (S.get("note") or ""):
                 bad(f"ledger line for {got.get('name')!r} says pay is not counted, but the table does not say why")
             if f": {explain.w1(want['war'])} WAR, " not in det or not pay_ok:
                 bad(f"ledger line for {got.get('name')!r} does not quote the grade's WAR and pay")

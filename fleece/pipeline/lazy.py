@@ -41,6 +41,7 @@ CALL_POINTS = (7, 4, 1, 0)
 KEY_POINTS = 3
 DO_IT, LEAN_YES, LEAN_NO, WALK = 0, 1, 2, 3
 LIMIT = 55.0          # no pairing may average above this (out of 100) over the scored sets
+HELDOUT_MIN_TEST = 100  # questions in a held-out split's test half before the limit applies to it
 READ_GAP_LIMIT = 5.0  # kept for the information table only (the call is locked, so it is no longer a limit)
 _NUM = re.compile(r"-?\d+(?:\.\d+)?")
 _NEWMAN = re.compile(r"^(Your new|The two .* you get|Two of the .* you get|You get)|\bnew\b|\byou get\b|\bcoming in\b", re.I)
@@ -150,6 +151,14 @@ def _cue_control(v):
     return 1 if c["ctrl_in"] >= c["ctrl_out"] else -1
 
 
+def _cue_control_pros(v):
+    """The same cue counted another way (pass 4 check): a prospect as six seasons, and a tie says no."""
+    c = v["card"]
+    if v["kind"] != "trade":
+        return 1
+    return 1 if c["ctrl_in"] + 6 * c["pros_in"] > c["ctrl_out"] + 6 * c["pros_out"] else -1
+
+
 def _cue_winning(v):
     c = v["card"]
     return 1 if (c["w"] or 0) >= (c["l"] or 0) else -1
@@ -169,19 +178,59 @@ CUES = {
     "more last-season WAR coming in, yes": _cue_war,
     "the younger side, yes": _cue_younger,
     "more seasons of control coming in, yes": _cue_control,
+    "more seasons of control coming in (a prospect as six, a tie says no), yes": _cue_control_pros,
     "a winning club says yes": _cue_winning,
     "a cheap signing says yes": _cue_cheap,
 }
 
 
+TRADE_CUES = ("deal shape (more prospects in, yes)", "more last-season WAR coming in, yes", "the younger side, yes",
+              "more seasons of control coming in, yes",
+              "more seasons of control coming in (a prospect as six, a tie says no), yes", "a winning club says yes")
+SIGNING_CUES = ("a cheap signing says yes", "a winning club says yes")
+FIXED = {"Do it": DO_IT, "Lean yes": LEAN_YES, "Lean no": LEAN_NO, "Walk away": WALK}
+
+
+def _part(name: str):
+    """A rule for one kind: a fixed call, or '<cue>, lean' / '<cue>, strong'."""
+    if name in FIXED:
+        c = FIXED[name]
+        return lambda v: c
+    cue_name, form = name.rsplit(", ", 1)
+    cue = CUES[cue_name]
+    if form == "lean":
+        return lambda v: LEAN_YES if cue(v) > 0 else LEAN_NO
+    return lambda v: DO_IT if cue(v) > 0 else WALK
+
+
 def call_rules() -> dict:
-    """{name: fn(view) -> call}. Strong form Do it / Walk away, lean form Lean yes / Lean no; a rule with no cue
-    on a kind (a trade-only cue on a signing) answers that kind as its yes."""
-    out = {"always Do it": lambda v: DO_IT, "always Lean yes": lambda v: LEAN_YES,
-           "always Lean no": lambda v: LEAN_NO, "always Walk away": lambda v: WALK}
-    for name, cue in CUES.items():
-        out[f"{name}, lean"] = (lambda cue: lambda v: LEAN_YES if cue(v) > 0 else LEAN_NO)(cue)
-        out[f"{name}, strong"] = (lambda cue: lambda v: DO_IT if cue(v) > 0 else WALK)(cue)
+    """{name: fn(view) -> call}. Every pairing of a rule for trades with a rule for signings (Rule 5 picks follow
+    the signing rule): a fixed call or one cue in its lean form (Lean yes / Lean no) or strong form (Do it / Walk
+    away). Pass 4 check: a trade cue paired with "Lean no on every signing" scored 55 to 56 while the table held
+    only the trade cue with a yes on signings, so every pairing is a rule. The older names are kept for the
+    pairings they meant ("always Lean no", "the younger side, yes, lean", "kind (yes to trades, no to signings),
+    strong", ...); the rest are named "trades: ...; signings: ..."."""
+    yes = {"lean": "Lean yes", "strong": "Do it"}
+    named = {}
+    for f in FIXED:
+        named[(f, f)] = f"always {f}"
+    for form, (y, n) in (("lean", ("Lean yes", "Lean no")), ("strong", ("Do it", "Walk away"))):
+        named[(y, n)] = f"kind (yes to trades, no to signings), {form}"
+        named[(n, y)] = f"kind (no to trades, yes to signings), {form}"
+        for c in TRADE_CUES:
+            if c == "a winning club says yes":
+                named[(f"{c}, {form}", f"{c}, {form}")] = f"{c}, {form}"
+            else:
+                named[(f"{c}, {form}", yes[form])] = f"{c}, {form}"
+        named[(yes[form], f"a cheap signing says yes, {form}")] = f"a cheap signing says yes, {form}"
+    trade_parts = list(FIXED) + [f"{c}, {form}" for c in TRADE_CUES for form in ("lean", "strong")]
+    sign_parts = list(FIXED) + [f"{c}, {form}" for c in SIGNING_CUES for form in ("lean", "strong")]
+    out = {}
+    for tp in trade_parts:
+        for sp in sign_parts:
+            ft, fs = _part(tp), _part(sp)
+            name = named.get((tp, sp)) or f"trades: {tp}; signings: {sp}"
+            out[name] = (lambda ft, fs: lambda v: ft(v) if v["kind"] == "trade" else fs(v))(ft, fs)
     return out
 
 
@@ -248,11 +297,14 @@ def players(view: dict, order: KeyOrder | None = None) -> dict:
     scored by heldout_pairs)."""
     order = order or KeyOrder().fit([view])
     R = reason_rules(order)
+    # a reason rule reads the call only as yes or no: pick once for each
+    picks = {yes: {rn: rf(view, LEAN_YES if yes else LEAN_NO) for rn, rf in R.items()} for yes in (True, False)}
     out = {}
     for cn, cf in CALL_RULES.items():
         c = cf(view)
-        for rn, rf in R.items():
-            out[pair_name(cn, rn)] = points(view, c, rf(view, c))
+        pk = picks[c <= LEAN_YES]
+        for rn in R:
+            out[pair_name(cn, rn)] = points(view, c, pk[rn])
     for rn, rf in R.items():
         out[pair_name(RANDOM, rn)] = _random_points(view, rf(view, LEAN_YES))
     return out
@@ -307,6 +359,17 @@ class ReasonModel:
 MODEL_REASON = "held-out reason model"
 
 
+def fit_reason_model(views: list, call_of, cache: dict | None = None, tag="") -> "ReasonModel":
+    """ReasonModel().fit(views, call_of), shared between call rules that say yes and no on the same views (the
+    model reads the call only as yes or no), so 128 call rules need far fewer fits."""
+    if cache is None:
+        return ReasonModel().fit(views, call_of)
+    sig = (tag, len(views), tuple(call_of(v) <= LEAN_YES for v in views))
+    if sig not in cache:
+        cache[sig] = ReasonModel().fit(views, call_of)
+    return cache[sig]
+
+
 def _splits(views_by_day: dict):
     odd = [v for d, vs in views_by_day.items() if d % 2 for v in vs]
     even = [v for d, vs in views_by_day.items() if not d % 2 for v in vs]
@@ -320,12 +383,13 @@ def _splits(views_by_day: dict):
 def heldout_pairs(views_by_day: dict) -> dict:
     """{pairing (call rule + held-out reason model): {split: score, 'worst': ...}}."""
     out = {}
+    cache: dict = {}
     for cn, cf in list(CALL_RULES.items()) + [(RANDOM, None)]:
         res = {}
         for name, tr, te in _splits(views_by_day):
             if not tr or not te:
                 continue
-            m = ReasonModel().fit(tr, cf or (lambda v: LEAN_YES))
+            m = fit_reason_model(tr, cf or (lambda v: LEAN_YES), cache, name)
             if cf is None:
                 s = sum(_random_points(v, m.pick(v, LEAN_YES)) for v in te)
             else:

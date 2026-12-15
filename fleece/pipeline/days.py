@@ -621,13 +621,18 @@ def score_lazy(its: list, fit_on: list) -> None:
     """Each question's points under every lazy pairing, the key order and the reason models fitted on `fit_on`."""
     views = [it.view for it in fit_on]
     order = lazy.KeyOrder().fit(views)
-    models = {cn: lazy.ReasonModel().fit(views, cf) for cn, cf in lazy.CALL_RULES.items()} if views else {}
+    cache: dict = {}
+    models = {cn: lazy.fit_reason_model(views, cf, cache) for cn, cf in lazy.CALL_RULES.items()} if views else {}
     for it in its:
         it.lazy = lazy.players(it.view, order) if it.view["reasons"] else {}
         if it.lazy:
+            picked: dict = {}
             for cn, m in models.items():
                 c = lazy.CALL_RULES[cn](it.view)
-                it.lazy[lazy.pair_name(cn, lazy.MODEL_REASON)] = lazy.points(it.view, c, m.pick(it.view, c))
+                yes = c <= lazy.LEAN_YES
+                if (id(m), yes) not in picked:
+                    picked[(id(m), yes)] = m.pick(it.view, c)
+                it.lazy[lazy.pair_name(cn, lazy.MODEL_REASON)] = lazy.points(it.view, c, picked[(id(m), yes)])
 
 
 def prepare(consts: dict, qualifiers: list) -> dict:

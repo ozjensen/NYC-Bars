@@ -194,6 +194,20 @@ RESERVE_PAY = "pay not counted (no free agency yet)"
 NAME_LINE_CHARS = 38          # name and label on the table's name line (measured at 390 px; longer drops the level)
 RESERVE_ROW = "pay not counted"            # the table's row; the reason goes once under the table (RESERVE_NOTE)
 RESERVE_NOTE = "Pay is not counted for a man with no free agency yet."
+# pass 4 check: "7 seasons: 10.8 WAR, pay 3.5 wins" beside -5.8 reads as a sum gone wrong; each later season
+# counts 8% less (grade.DISCOUNT), said once under the table when a row's worth is 0.5 or more off WAR less pay
+LATER_NOTE = "Each later season counts 8% less, so a long stay is worth less than its WAR less pay."
+LATER_GAP = 0.5
+
+
+def later_gap(r: dict) -> bool:
+    """A big leaguer's ledger row (explain.ledger) whose printed worth is LATER_GAP or more off his printed WAR less
+    pay (signed for his side), because later seasons count less."""
+    if r.get("kind") != "mlb" or r.get("seasons", 1) < 2:
+        return False
+    sign = 1 if r["side"] == "in" else -1
+    plain = sign * (round(r["war"], 1) - round(r["pay"], 1))
+    return abs(plain - r["worth"]) >= LATER_GAP - 1e-9
 
 
 def _ledger_row(av, row: dict, res: dict, consts: dict, years: int | None = None) -> dict:
@@ -243,8 +257,13 @@ def ledger(g, res: dict, consts: dict) -> dict | None:
     foot.append({"k": "race", "label": FOOT_LABEL["race"], "w": L["race"], "worth": signed(L["race"])})
     foot.append({"k": "net", "label": f"Net: {L['verdict']}", "w": L["net"], "worth": signed(L["net"])})
     out = {"caption": LEDGER_CAPTION, "rows": rows, "foot": foot}
+    notes = []
     if any(r.get("reserve") for r in rows):
-        out["note"] = RESERVE_NOTE
+        notes.append(RESERVE_NOTE)
+    if any(later_gap(r) and not row.get("reserve") for r, row in zip(L["rows"], rows)):
+        notes.append(LATER_NOTE)
+    if notes:
+        out["note"] = " ".join(notes)
     if g.kind == "trade":
         out["heads"] = dict(LEDGER_HEADS)
     return out
@@ -318,8 +337,8 @@ def answer(d, consts: dict) -> dict:
         yrs = int(g.extra["years"])
         then = market.money_text(g.extra["aav"])
         now = market.money_text(market.todays_money(g.extra["paid_wins"], consts))
-        out["headline"] = (f"{av.asset.name} signed with the {me}: {yrs} year{'s' if yrs != 1 else ''} at about "
-                           f"{then} a year ({now} today).")
+        out["headline"] = (f"{av.asset.name} signed with the {me}: {yrs} years at about {then} a year ({now} today)."
+                           if yrs != 1 else f"{av.asset.name} signed with the {me}: 1 year at about {then} ({now} today).")
         career = outcomes.career_after(av.asset.pid, g.date, None, g.team)
         out["player"] = {"name": av.asset.name, "type": "mlb", "card": short_card(av, consts),
                          "proj": round(r["projected"], 1), "actual": round(r["war_window"], 1), "n": yrs,

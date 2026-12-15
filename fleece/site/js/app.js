@@ -119,11 +119,27 @@ function question(i) {
   const locks = S.cfg.lock_call !== false;
   const callGroup = h('div', { class: 'calls', role: 'group', 'aria-label': 'Your call' }, callButtons);
   const lockNote = h('p', { class: 'sr-only', role: 'status' }, '');
+  const lockedMark = h('span', { class: 'locked-mark', hidden: true }, 'Locked');
+  S.at = { screen: 'question', i, call: () => call };
+
+  // Another tab (or window) on the same day may already have locked or answered this question. Before taking a
+  // new call or answer, read the saved progress again; if it already holds one for this question, follow it and
+  // redraw. Returns true when it did.
+  function followSaved() {
+    if (!locks) return false;
+    const saved = latest();
+    if (!saved) return false;
+    if (saved.answers[i]) { S.progress = saved; reveal(i, false); return true; }
+    const p = saved.pending;
+    if (p && p.i === i && p.call !== call) { S.progress = saved; question(i); return true; }
+    return false;
+  }
 
   // With lock_call on (site/config.json), the first tap sets the call for good: the other three buttons are
   // disabled, the call is saved at once (so a reload cannot reopen it) and only then do the reasons appear.
   function choose(c, restoring = false) {
     if (locks && call !== null) return;
+    if (!restoring && followSaved()) return;
     call = c;
     callButtons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === c)));
     if (locks) {
@@ -131,6 +147,7 @@ function question(i) {
       callGroup.classList.add('is-locked');
       callGroup.setAttribute('aria-label', `Your call: ${S.cfg.calls[c]}, locked`);
       lockNote.textContent = `Call locked: ${S.cfg.calls[c]}.`;
+      lockedMark.hidden = false;
       if (!restoring) {
         S.progress.pending = { i, call: c };
         store.saveDay(S.dayNo, S.progress);
@@ -142,6 +159,7 @@ function question(i) {
 
   function commit(factor) {
     if (call === null) return;
+    if (followSaved()) return;
     S.progress.answers[i] = { call, factor };
     delete S.progress.pending;
     store.saveDay(S.dayNo, S.progress);
@@ -155,7 +173,7 @@ function question(i) {
     h('h2', { class: 'ask' }, q.ask),
     decision(q, null),
     h('section', { class: 'call-block' },
-      h('h3', { class: 'prompt' }, 'Your call'),
+      h('h3', { class: 'prompt' }, 'Your call', lockedMark),
       callGroup, lockNote),
     reasonBlock));
   const pend = S.progress.pending;
@@ -166,6 +184,28 @@ function question(i) {
     if (reasonBlock.hidden) { if (n <= S.cfg.calls.length) choose(n - 1); } else if (n <= q.reasons.length) commit(q.reasons[n - 1].f);
   });
 }
+
+// The day's progress as saved now (another tab may have written it), or null when it cannot be read or is
+// behind what this page already holds (private mode, storage full: then this page's own copy stands).
+function latest() {
+  const saved = store.day(S.dayNo);
+  if (!saved || !Array.isArray(saved.answers) || saved.answers.length > total()) return null;
+  if (saved.answers.length < S.progress.answers.length) return null;
+  return saved;
+}
+
+// A second tab that changes this day's progress redraws the question shown here, so a call locked in one tab
+// is locked in every tab.
+window.addEventListener('storage', (e) => {
+  if (!S.day || !S.at || S.at.screen !== 'question' || S.cfg.lock_call === false) return;
+  if (e.key !== null && e.key !== store.dayKey(S.dayNo)) return;
+  const saved = latest();
+  if (!saved) return;
+  const { i } = S.at;
+  if (saved.answers[i]) { S.progress = saved; reveal(i, false); return; }
+  const p = saved.pending;
+  if (p && p.i === i && p.call !== S.at.call()) { S.progress = saved; question(i); }
+});
 
 const COACH = ['Do it = clearly worth it. Lean yes = a small win.',
   'The reason that counts is the one that would flip the answer if you took it away.'];
@@ -182,6 +222,7 @@ function coachThen(go) {
 }
 
 function reveal(i, review) {
+  S.at = { screen: 'reveal', i };
   const g = graded(i);
   const { q, a, ans } = g;
   const scored = isScored(i);
@@ -231,6 +272,7 @@ async function teaser() {
 }
 
 function finish() {
+  S.at = { screen: 'end' };
   const scoredIdx = [...Array(S.nScored).keys()];
   const all = scoredIdx.map((i) => graded(i));
   const points = all.map((g) => g.points);

@@ -290,6 +290,14 @@ RECORD_SLACK = 0.5
 BANNED_CLAIMS = ("weighted toward the last",)
 _POINTS = re.compile(r"record \((-?\d+\.\d), (-?\d+\.\d), then (-?\d+\.\d) WAR\) points to (-?\d+\.\d) WAR")
 _SAYS = re.compile(r"Allowing for his age, [^;]*? record says (-?\d+\.\d) WAR")
+# "on his record as it stands, he plays like a 3.8-win one" (the price sentence, short form): the figure must lie
+# within the past seasons printed on his card; otherwise the sentence must say the playing time ("on his record,
+# in the playing time he can expect, ..."), which this pattern does not match (pass 4 check).
+_STANDS = re.compile(r"on his record as it stands, he plays like an? (-?\d+\.\d)-win one")
+_PAST = ("Last season", "2 seasons ago", "3 seasons ago")
+# "You give up little in X: 2.7 WAR projected" said of a solid player (pass 4 check): "little" only under 1.0
+_LITTLE = re.compile(r"\blittle in [^:;]+: (-?\d+\.\d) WAR")
+LITTLE_WAR = 1.0
 
 
 def _within(f: float, xs: list) -> bool:
@@ -312,6 +320,8 @@ def record_claims(q: dict, a: dict) -> list:
     trios = [[float(ln["war"]) for ln in (c.get("lines") or [])[:3] if ln.get("played") and ln.get("war") is not None]
              for c in cards if c]
     trios = [t for t in trios if len(t) == 3]
+    pasts = [[round(float(ln["war"]) * 10) for ln in (c.get("lines") or [])
+              if ln.get("label") in _PAST and ln.get("played") and ln.get("war") is not None] for c in cards if c]
     for t in _answer_texts(a):
         low = t.lower()
         for b in BANNED_CLAIMS:
@@ -325,6 +335,14 @@ def record_claims(q: dict, a: dict) -> list:
             f = float(m.group(1))
             if not any(_within(f, x) for x in trios):
                 bad.append(f"says his record says {f} WAR, outside the seasons on his card: {t!r}")
+        for m in _LITTLE.finditer(t):
+            if float(m.group(1)) >= LITTLE_WAR:
+                bad.append(f"calls a man projected for {m.group(1)} WAR little: {t!r}")
+        for m in _STANDS.finditer(t):
+            f = round(float(m.group(1)) * 10)
+            if not any(xs and min(xs) <= f <= max(xs) for xs in pasts):
+                bad.append(f"says he plays like a {m.group(1)}-win one on his record as it stands, outside the "
+                           f"past seasons on his card: {t!r}")
     return bad
 
 

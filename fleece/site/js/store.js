@@ -27,6 +27,7 @@ export const store = {
   // progress through one day: { answers: [{ call, factor }], done: bool, extras: bool, pending?: { i, call } }
   // (pending: a call tapped and locked whose reason is not picked yet; app.js restores it after a reload)
   // (sets of version 2 onwards: Today's five plus Extra innings; older progress is not carried over)
+  dayKey: (n) => `${PREFIX}day2:${n}`,
   day: (n) => read(`day2:${n}`, { answers: [], done: false, extras: false }),
   saveDay: (n, progress) => write(`day2:${n}`, progress),
   seenIntro: () => read('intro', false),

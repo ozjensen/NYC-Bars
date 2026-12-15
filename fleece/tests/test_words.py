@@ -149,13 +149,13 @@ def test_length_reason_and_summary(sandbox):
     d, _ = sandbox
     day = _load(d, 1)
     q = day["questions"][0]
-    q["reasons"][0]["text"] = "x" * 49
+    q["reasons"][0]["text"] = "Your new man " + "word " * 25 + "end."     # pass 4: two lines allowed, three are not
     a = _ans(day, q)
     a["memo"]["summary"] = "y " * 80
     _reseal(day, q, a)
     _save(d, 1, day)
     found = _found(sandbox, "length")
-    assert any("reason over 48" in p for p in found) and any("summary over 140" in p for p in found)
+    assert any("lines at 390 px" in p for p in found) and any("summary over 140" in p for p in found)
 
 
 @needs_days
@@ -171,7 +171,7 @@ def test_word_budget(sandbox):
     _save(d, 1, day)
     found = _found(sandbox, "budget")
     assert any("question prose" in p for p in found)
-    assert any("before any tap" in p for p in found) and any("in the memo" in p for p in found)
+    assert any("before any tap" in p for p in found) and any("words of memo prose" in p for p in found)
 
 
 @needs_days
@@ -567,3 +567,76 @@ def test_lock_call_is_in_the_config():
     assert "lock_call: true" in core
     app = (ROOT / "site" / "js" / "app.js").read_text()
     assert "lock_call" in app and "pending" in app
+
+
+# ------------------------------------------------------------------ pass 4 fixes after the independent check
+def test_price_sentence_says_playing_time_when_off_the_card():
+    short = explain.price_words(1.6, 2.0, [2.8, 1.8, 2.4])
+    assert "as it stands" in short and "playing time" not in short
+    off = explain.price_words(4.4, 3.8, [4.5, 5.2, 6.6])
+    assert "in the playing time he can expect" in off and "as it stands" not in off
+    assert len(off.split()) <= 22
+    q = {"kind": "fa", "player": _card([4.5, 5.2, 6.6])}
+    bad = {"memo": {"for": [{"text": "Paid like a 4.4-win player; on his record as it stands, he plays like a "
+                                     "3.8-win one."}]}}
+    assert _words_mod.record_claims(q, bad)
+    assert not _words_mod.record_claims(q, {"memo": {"for": [{"text": off + "."}]}})
+
+
+def test_little_is_only_said_of_a_small_projection():
+    q = {"kind": "trade", "get": [_card([1.0, 1.0, 1.0])], "give": [_card([1.0, 1.0, 1.0])]}
+    bad = {"memo": {"against": [{"text": "You give up little in Kotchman: 2.7 WAR projected over a full season."}]}}
+    assert _words_mod.record_claims(q, bad)
+    ok = {"memo": {"against": [{"text": "You give up little in Gonzalez: 0.1 WAR projected next season."}]}}
+    assert not _words_mod.record_claims(q, ok)
+
+
+def test_surname_keeps_lo():
+    assert explain.surname("Paul Lo Duca") == "Lo Duca"
+    assert explain.surname("Chan Ho Park") == "Park"
+
+
+def test_lazy_rules_pair_every_trade_rule_with_every_signing_rule():
+    # the pairing the independent check found (control on trades, Lean no on every signing) is a rule
+    name = "trades: more seasons of control coming in, yes, strong; signings: Lean no"
+    assert name in lazy.CALL_RULES
+    v_t = {"kind": "trade", "card": {"ctrl_in": 6, "ctrl_out": 1, "pros_in": 0, "pros_out": 0}}
+    v_f = {"kind": "fa", "card": {}}
+    assert lazy.CALL_RULES[name](v_t) == lazy.DO_IT and lazy.CALL_RULES[name](v_f) == lazy.LEAN_NO
+    assert "trades: Lean no; signings: a cheap signing says yes, strong" in lazy.CALL_RULES
+    for old in ("always Lean no", "the younger side, yes, lean", "a cheap signing says yes, strong",
+                "kind (yes to trades, no to signings), lean"):
+        assert old in lazy.CALL_RULES
+
+
+def test_ending_never_dropped_when_the_key_argues_against(sample):
+    """A summary whose key pulls against the call always carries its ending (or another template's)."""
+    consts, P = sample
+    n = 0
+    for d in P:
+        g = d.grade
+        k = g.key[0]
+        if g.kind == "rule5" or not explain.argues_against(g, k):
+            continue
+        n += 1
+        s = explain.summary(g, consts)
+        assert s and ("keep" in s or "against the call" in s), s
+    assert n
+
+
+def test_race_point_says_both_seasons_when_they_differ(sample):
+    consts, P = sample
+    for d in P:
+        g = d.grade
+        if g.kind != "trade":
+            continue
+        t = explain._story_race(g, consts)
+        e = explain.race_effect(g)
+        first = explain.first_season_change(g)
+        if not t or not e or first is None or abs(first) < 0.05:
+            continue
+        adds = e.endswith("adds")
+        if (first > 0) != adds:
+            assert "later" in t, t
+        else:
+            assert "later" not in t, t

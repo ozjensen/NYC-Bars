@@ -1401,7 +1401,8 @@ def _p_last(D):
 def _p_plain(D):
     if D.kind != "fa":
         return None
-    return {"text": f"He is paid like {an(w1(float(D.g.extra['paid_wins'])))}-win player each year."}
+    each = " each year" if int(D.g.extra["years"]) > 1 else ""      # a one-year deal has no "each year"
+    return {"text": f"He is paid like {an(w1(float(D.g.extra['paid_wins'])))}-win player{each}."}
 
 
 @tpl("length.years", "length", "a signing: the length (contract block) and the age the deal runs to (contract block)")
@@ -1548,7 +1549,10 @@ def card_noun(av, short: bool = False) -> str | None:
         what = PROSPECT_NOUN.get(pos) or (pos if short else noun(pos))
         lvl = prospect_level(ps) if ps.era == "stats" else None
         if lvl:
-            return f"{LEVEL_SHORT[lvl] if short == 2 else LEVEL_WORD[lvl]} {what}"
+            ab = LEVEL_SHORT[lvl] if short == 2 else LEVEL_WORD[lvl]
+            if ab == "A":           # "the A pitcher" reads as an article (pass 4 check): Single-A in full
+                ab = LEVEL_WORD[lvl]
+            return f"{ab} {what}"
         return f"{what} prospect" if what in ("pitcher", "hitter") else f"{what} prospect"
     if av.kind == "ptbnl":
         return "player to be named"
@@ -1887,9 +1891,10 @@ def _tm_one(D):
             r = _named_forms(D, p, lambda who: f"{who} is {ph}.", lambda who: f"{who}: {ph}.",
                              lambda who: f"{who}: {short}.")
         else:
-            r = None
-        if r:
-            return r
+            continue                      # his pay is not on record: the next man of the pair
+        # his pay is on record: the sentence is about him or about no one at this line limit (pass 4 check: a
+        # one-line sentence about the second man beat a two-line sentence about the top man)
+        return r
     return None
 
 
@@ -2520,14 +2525,29 @@ def _tail(g, k: str, short: bool = False) -> str:
     return "that is the biggest point against the call" if pulls_against(g, k) else "that is the biggest reason"
 
 
-def _with_tail(g, k, fact):
-    if not fact:
+def argues_against(g, k: str) -> bool:
+    """The key's sentence, read alone, argues against the call: its ending is 'keeps this from being' or 'the
+    biggest point against the call'."""
+    t = tail_kind(g, k)
+    return t == "against" or (t == "biggest" and pulls_against(g, k))
+
+
+def _with_tail(g, k, fact, alts=()):
+    """The key's sentence with its ending. The fact is tried first, then each shorter wording in `alts`, each with
+    the long ending and then the short one. Only when none fits may the ending be left off, and never when the
+    key pulls against the call: a lone sentence would then argue for the other side (pass 4 check: 17 scored
+    summaries); the next template in the chain is tried instead (the generic line always carries its ending)."""
+    facts = [f for f in (fact, *alts) if f]
+    if not facts:
         return None
-    for short in (False, True):
-        s = f"{fact}; {_tail(g, k, short)}."
-        if len(s) <= SUMMARY_MAX:
-            return s
-    return fact + "." if len(fact) < SUMMARY_MAX else None
+    for f in facts:
+        for short in (False, True):
+            s = f"{f}; {_tail(g, k, short)}."
+            if len(s) <= SUMMARY_MAX:
+                return s
+    if argues_against(g, k):
+        return None
+    return fact + "." if fact and len(fact) < SUMMARY_MAX else None
 
 
 @mtpl("sum.age.trade", "trade: ages on both sides; 'younger' when the mean age coming in is lower and the age "
@@ -2704,8 +2724,7 @@ def _s_race(g, consts):
     more, adds = e.split("+")
     w = "counted for more than usual" if more == "more" else "counted for little"
     tail = f"this deal adds wins {when}" if adds == "adds" else f"this deal gives up wins {when}"
-    s = f"{lead}: a win {when} {w}, and {tail}."
-    return s if len(s) <= SUMMARY_MAX else None
+    return _with_tail(g, "race", f"{lead}: a win {when} {w}, and {tail}")
 
 
 @mtpl("sum.need.weak", "need is the key or a hinge; the main man coming in starts at a spot flagged weak")
@@ -2784,12 +2803,19 @@ def price_face(g, consts):
     return float(g.extra["paid_wins"]), float(face)
 
 
-def price_words(paid: float, face: float) -> str:
+def price_words(paid: float, face: float, seasons: list | None = None) -> str:
     """The price sentence (pass 4, 3c: the shortest true wording, 22 words at most). `face` is his rate as it
     stands, no aging and no pull toward average, times the playing time the projection expects for one season
     (price_face): a per-season win figure, so it is said as the kind of player he plays like, never as an average
-    of his seasons."""
-    return f"Paid like {an(w1(paid))}-win player; on his record as it stands, he plays like {an(w1(face))}-win one"
+    of his seasons. `seasons` are the WAR figures printed on his card for past seasons he played. The short form
+    ("on his record as it stands") is used only when the figure lies within them; otherwise the playing time is
+    said, because then it is the playing time that moves the figure off his card (pass 4 check: day 81 "plays like
+    a 3.8-win one" beside 4.5, 5.2 and 6.6 on the card)."""
+    xs = [round(float(x) * 10) for x in (seasons or []) if x is not None]
+    if xs and min(xs) <= round(face * 10) <= max(xs):
+        return f"Paid like {an(w1(paid))}-win player; on his record as it stands, he plays like {an(w1(face))}-win one"
+    return (f"Paid like {an(w1(paid))}-win player; on his record, in the playing time he can expect, he plays like "
+            f"{an(w1(face))}-win one")
 
 
 @mtpl("sum.price", "a signing: his record at face value is worth more than the pay and the price input pushed "
@@ -2804,7 +2830,7 @@ def _s_price(g, consts):
     p, x = pf
     if round(x, 1) == round(p, 1) or (x > p) != (d > 0):
         return None
-    return _with_tail(g, "price", price_words(p, x))
+    return _with_tail(g, "price", price_words(p, x, last_wars(g.gets[0].state)))
 
 
 @mtpl("sum.length", "a signing of two or more years: the sign of the length input says whether the years after "
@@ -3113,7 +3139,7 @@ def _b_price(g, consts):
     p, x = pf
     if round(x, 1) == round(p, 1) or (x > p) != (d > 0):
         return None
-    return price_words(p, x) + "."
+    return price_words(p, x, last_wars(g.gets[0].state)) + "."
 
 
 @mtpl("b.length", "a signing: one year, or the sign of the length input for the years after the first")
@@ -3215,7 +3241,7 @@ def bullets(g, consts: dict) -> tuple:
 SUFFIXES = ("Jr", "Sr", "II", "III", "IV")
 
 
-SURNAME_PARTICLES = {"de", "del", "della", "la", "las", "los", "le", "van", "von", "der", "den", "da", "di", "du",
+SURNAME_PARTICLES = {"de", "del", "della", "la", "las", "los", "le", "lo", "van", "von", "der", "den", "da", "di", "du",
                      "st.", "mac"}
 
 
@@ -3346,11 +3372,19 @@ def _story_talent(g, consts) -> str | None:
         who = "big leaguer" if len(mlbs) < len(g.gets) + len(g.gives) else "player"
         if better and x > max(others) and round(x, 1) > round(max(others), 1):
             return f"{verb} the best {who} in the deal: {mname(g, av)}, {w1(x)} WAR projected {when_word(av)}"
-        if not better and x < min(others) and round(x, 1) < round(min(others), 1):
-            # the man carrying talent is the deal's weakest big leaguer: say what he is in plain words (pass 4)
+        side_avs = g.gets if p.side == "in" else g.gives
+        biggest = max(side_avs, key=lambda o: abs(worth_typical(o)) if o.kind == "mlb" else 0.0)
+        if (not better and x < min(others) and round(x, 1) < round(min(others), 1) and round(x, 1) < LITTLE_WAR
+                and biggest is not av):
+            # the man carrying talent is the deal's weakest big leaguer: say what he is in plain words (pass 4);
+            # only for a man projected under LITTLE_WAR who is not the biggest line of his side in the table
+            # (pass 4 check: "little in Kotchman: 2.7 WAR", the costliest line of the table)
             return f"{verb} little in {mname(g, av)}: {w1(x)} WAR projected {when_word(av)}"
     return (f"{verb} {mname(g, av)}, projected for {w1(x)} WAR {when_word(av)}, "
             f"{'above' if better else 'below'} {what} {w1(yard)}")
+
+
+LITTLE_WAR = 1.0      # "You get / give up little in X" only below this many WAR over a full season (as printed)
 
 
 RISK_LEAD = {("out", False): "Do not sell low", ("in", False): "Do not pay for the past",
@@ -3367,7 +3401,10 @@ def _story_risk(g, consts) -> str | None:
     if av.kind == "minor" and av.rating is not None:
         odds = one_in(float(av.rating.p_reach))
         if (p.side == "in") == (p.c < 0):
-            return f"{mname(g, av)} may never arrive: {odds} like him reach the majors, by his record"
+            if float(av.rating.p_reach) < 0.5:
+                return f"{mname(g, av)} may never arrive: {odds} like him reach the majors, by his record"
+            # "may never arrive" of a man 8 in 10 like whom arrive read as doubt the numbers do not carry
+            return f"{mname(g, av)} is no sure thing: {odds} like him reach the majors, by his record"
         return f"{mname(g, av)} was no sure thing: {odds} like him reach the majors, by his record"
     if av.kind != "mlb":
         return None
@@ -3544,7 +3581,8 @@ def odds_band(p: float) -> str:
     return "long shots" if p < 0.2 else "favourites" if p >= 0.5 else "in the hunt"
 
 
-def _story_race(g, consts) -> str | None:
+def _story_race(g, consts, short: bool = False) -> str | None:
+    """short: the same sentence without the playoff odds in brackets (used only so the summary's ending fits)."""
     e = race_effect(g)
     c = g.club
     if not e:
@@ -3555,20 +3593,47 @@ def _story_race(g, consts) -> str | None:
     if p > 0.9 and more == "more" and adds == "adds":
         return f"You were all but in; what he adds counts in October ({round(p * 100)}% playoff odds)"
     if c.in_season and c.sit is not None:
-        lead = f"{_sit_text(c)} (playoff odds {_odds_words(c)})"
+        lead = _sit_text(c) if short else f"{_sit_text(c)} (playoff odds {_odds_words(c)})"
     else:
         band = odds_band(p)
         # the band word must agree with 'more' or 'less than usual' (a long shot whose wins count for MORE read
         # as a contradiction): where it would not, give the odds alone
         if (band == "long shots" and more == "more") or (band == "in the hunt" and more == "less"):
             lead = f"Your playoff odds for {when} were {_odds_words(c)}"
+        elif short:
+            lead = f"You were {band} for {when}"
         else:
             lead = f"You were {band} for {when} (playoff odds {_odds_words(c)})"
+    # The lead names one season's race (this one in season, the next in winter). When the deal's wins in that
+    # season point the other way from the race input over the whole deal (pass 4 check, day 23: "2 games up ...
+    # the wins this deal costs you hurt more" on a deal that adds a 2.9-WAR man for the stretch), say both.
+    first = first_season_change(g)
+    if first is not None and abs(first) >= 0.05 and (first > 0) != (adds == "adds"):
+        if more == "more":
+            if first > 0:
+                return f"{lead}: the deal adds wins {when}, but the wins it gives up later count extra too, and weigh more"
+            return f"{lead}: the deal costs wins {when}, but the wins it adds later count extra too, and weigh more"
+        if first > 0:
+            return f"{lead}: the deal adds wins {when} but gives up more later, and your wins count for less than usual"
+        return f"{lead}: the deal costs wins {when} but adds more later, and your wins count for less than usual"
     if adds == "adds":
         tail = f"the wins this deal adds count for {'more' if more == 'more' else 'less'} than usual"
     else:
         tail = f"the wins this deal costs you hurt {'more' if more == 'more' else 'less'} than usual"
     return f"{lead}, so {tail}"
+
+
+def first_season_change(g) -> float | None:
+    """Projected WAR coming in less going out in the first season of the deal (this season in season, the
+    next in winter), summed over every man with a projection; None when no one has one."""
+    tot, seen = 0.0, False
+    for side, sign in ((g.gets, 1.0), (g.gives, -1.0)):
+        for a in side:
+            pr = getattr(a, "proj", None)
+            if pr:
+                tot += sign * float(pr[0])
+                seen = True
+    return tot if seen else None
 
 
 def _story_need(g, consts) -> str | None:
@@ -3591,7 +3656,7 @@ def story(g, f: str, consts) -> str | None:
 STORY_NOTE = {
     "talent": "the man (or two) carrying the talent input (Grade.parts): his full-season projection against the "
               "deal's average (basis 'deal') or an average regular's 2.0 (basis 'regular'), on the side his piece "
-              "says; 'best' only when he is strictly top of the deal's big leaguers, 'little in X' when strictly bottom; "
+              "says; 'best' only when he is strictly top of the deal's big leaguers, 'little in X' when strictly bottom, under LITTLE_WAR (1.0) and not his side's biggest line in the table; "
               "a one-for-one of big leaguers always as a comparison of the two projections; two men "
               "on different sides only when the better projection is on the side the input favours; a minor "
               "leaguer: better or lesser than the usual traded prospect, from his piece's sign",
@@ -3606,15 +3671,17 @@ STORY_NOTE = {
     "money": "the man carrying the most of the money input: his pay in wins a season at the going rate over the "
              "seasons held, and his projection a season (as a memo point only when he is a big leaguer projected "
              "for less than 0.5 wins a season above his pay)",
-    "race": "the club's win value this season and the sign of the race input (race_effect), with its playoff odds",
+    "race": "the club's win value this season and the sign of the race input (race_effect), with its playoff odds; "
+            "when the deal's projected WAR change in the first season (first_season_change) points the other way, "
+            "both are said: the first season one way, the later seasons the other",
     "need": "the roster-fit sentence (need_sentence) when the fit story may be shown",
 }
 
 
 def _pay_point_misleads(g) -> bool:
     """A separate pay point would read wrong: the man carrying the money input is a minor leaguer ('You shed his
-    pay, near the minimum' as the case for trading a prospect), or a big leaguer projected to be worth at least
-    0.5 wins a season more than his pay (his pay is then a bargain, whichever side he is on; his control sentence
+    pay, near the minimum' as the case for trading a prospect), or a big leaguer projected to be worth more
+    than his pay (as printed) (his pay is then a bargain, whichever side he is on; his control sentence
     and the ledger carry it). 15 December check."""
     p = top_man(g, "money")
     if p is None:
@@ -3625,7 +3692,9 @@ def _pay_point_misleads(g) -> bool:
     if av.kind != "mlb" or not av.proj:
         return False
     n = len(av.proj)
-    return round(sum(av.proj[:n]) / n, 1) - round(sum(av.cost[:n]) / n, 1) >= 0.5 - 1e-9   # as printed
+    # pass 4 check: "You take on Lindblom's pay, about 0.1 wins a season ..., for 0.5 WAR a season projected"
+    # filed under Against; any man projected above his pay as printed is a bargain
+    return round(sum(av.proj[:n]) / n, 1) > round(sum(av.cost[:n]) / n, 1)   # as printed
 
 
 def _register_trade_memo():
@@ -3633,7 +3702,8 @@ def _register_trade_memo():
         def summ(g, consts, f=f):
             if (g.kind != "trade" and f not in ("race", "need")) or g.key[0] != f:
                 return None
-            return _with_tail(g, f, story(g, f, consts))
+            alts = (_story_race(g, consts, short=True),) if f == "race" else ()
+            return _with_tail(g, f, story(g, f, consts), alts)
 
         def bull(g, consts, f=f):
             if g.kind != "trade" and f not in ("race", "need"):

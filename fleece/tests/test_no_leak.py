@@ -44,8 +44,10 @@ Two independent checks.
        * a not-yet-debuted player's position;
        * constants fitted on league-wide history (aging curve, price of a win, ...).
 
-By default a sample of dates is tested (about a minute). Set FLEECED_LEAK_FULL=1 to run
-every season and every in-season trading day in the question pool (about half an hour).
+By default a sample of dates is tested (about a minute). Every decision day in the question pool
+(1,076 of them, about 12 seconds each, so hours on one core) is run by research/no_leak_full.py, which
+cuts the job into pieces that can run side by side and be picked up again. FLEECED_LEAK_FULL=1 makes
+this file do the same in one go; it does not finish inside a two-hour limit.
 """
 import ast
 import json

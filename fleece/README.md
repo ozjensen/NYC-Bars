@@ -118,8 +118,9 @@ Nothing in `data/` is committed to the repository (see the licences below).
 | `node tests/e2e/play_day.cjs 1 mixed shots/ nightgame` | Plays a whole day in a phone-sized browser (any day, including today's), checks the screen against the rules at every step, and saves screenshots |
 | `node tests/e2e/render_check.cjs` | Draws every question and reveal at 360, 390 and 430 pixels wide in each look and fails on anything cut off, too wide or over the reading budgets (run by `validate --deep`) |
 
-The quick no-leak run samples seasons; `FLEECED_LEAK_FULL=1 python -m pytest tests/test_no_leak.py`
-checks every question (slow).
+The quick no-leak run samples seasons. To check every decision day in the question pool (about 1,076
+days at 12 seconds each, so hours on one core), run `research/no_leak_full.py` as several pieces side
+by side; it logs each day and picks up where it stopped. Its top comment has the commands.
 
 ## Deploy on Netlify
 

@@ -26,6 +26,7 @@ table { border-collapse: collapse; width: 100%; }
 .card { display: flex; flex-direction: column; gap: .35rem; padding: .75rem; min-width: 0; }
 .card-title { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
 .stats th, .stats td { text-align: right; padding: .2rem .35rem; white-space: nowrap; }
+.stats tr.idle td[colspan] { white-space: normal; }   /* "no big-league games yet" may wrap in a narrow card (cardboard at 360) */
 .stats .when { text-align: left; padding-inline-start: 0; white-space: normal; }
 .stats .idle td { text-align: center; }
 

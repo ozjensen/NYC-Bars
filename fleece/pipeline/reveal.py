@@ -160,6 +160,17 @@ def _minor_label(av, consts: dict) -> str:
     return ", ".join(bits)
 
 
+def pay_words(av, pay: float) -> str:
+    """'pay 1.2 wins'; under the reserve clause, where the grade charges no pay, say so rather than print 'pay 0.0
+    wins' as if he played for nothing (15 December check)."""
+    if explain.is_reserve(av) and explain.w1(pay) == explain.w1(0.0):
+        return RESERVE_PAY
+    return f"pay {explain.w1(pay)} wins"
+
+
+RESERVE_PAY = "pay not counted (no free agency yet)"
+
+
 def _ledger_row(av, row: dict, res: dict, consts: dict, years: int | None = None) -> dict:
     """One man's two lines: his name, what he is ('CF, 29'), his worth; then where the worth comes from and
     what he went on to do."""
@@ -169,7 +180,7 @@ def _ledger_row(av, row: dict, res: dict, consts: dict, years: int | None = None
         out["name"] = a.name
         out["label"] = f"{av.state.pos}, {int(av.state.age)}"
         span = (f"Over the {years}-year deal" if years else _span(row["seasons"], row["in_season"]))
-        out["detail"] = (f"{span}: projected {explain.w1(row['war'])} WAR, pay {explain.w1(row['pay'])} wins; "
+        out["detail"] = (f"{span}: projected {explain.w1(row['war'])} WAR, {pay_words(av, row['pay'])}; "
                          f"produced {explain.w1(res['war_window'])}.")
     elif av.kind == "minor" and row.get("reach"):
         out["name"] = a.name

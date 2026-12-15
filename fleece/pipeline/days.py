@@ -53,7 +53,7 @@ WINDOW = 140                 # how far down each kind's queue a day may reach
 TRIES_SCORED, TRIES_EXTRA = 700, 400
 LAZY_TARGET = 50.0           # aim under the validator's 55 with room to spare
 READ_GAP_TARGET = 1.0
-W_LAZY, W_GAP = 200, 3000
+W_LAZY, W_GAP = 200, 2000
 SWAPS = 400                  # hill-climbing swaps after the random search
 STOP: dict = {}             # why the last build stopped dealing (for the report)
 SCORED_LABEL, EXTRA_LABEL = "Today's five", "Extra innings"
@@ -385,8 +385,8 @@ def _sample(rng, cands: list, m: int, must=None) -> list:
 
 NOT_HINGE = 0.05            # how strongly the scoreable choice drops a question whose key does not flip the call
 SCOREABLE_SHARE = 0.50      # with five scored a day, the share of the scoreable questions kept for Today's five
-LAZY_AIM, GAP_AIM = 5.1, 0.1  # per-question aims (points of 10) for that choice
-SIDE_AIM = 4.6              # the side model (lazy.SideModel) is held to a lower aim: tested held out, it gains a
+LAZY_AIM, GAP_AIM = 5.1, 0.0  # per-question aims (points of 10) for that choice
+SIDE_AIM = 4.7              # the side model (lazy.SideModel) is held to a lower aim: tested held out, it gains a
                             # few points over its fit on the pool (15 December check)
 
 

@@ -989,9 +989,9 @@ def in_record_range(av, f: float) -> bool:
     w = _three(av)
     if not w:
         return False
-    w = [round(x, 1) for x in w]
-    f = round(f, 1)
-    return min(w) - RECORD_SLACK - 1e-9 <= f <= max(w) + RECORD_SLACK + 1e-9
+    w = [round(round(x, 1) * 10) for x in w]
+    t, sl = round(round(f, 1) * 10), round(RECORD_SLACK * 10)
+    return min(w) - sl < t < max(w) + sl              # off by 0.5 or more (in printed tenths): not in it
 
 
 def thin_record(av) -> bool:
@@ -1675,7 +1675,8 @@ def _tt_prospect(D):
 
 
 @tpl("t.talent.two", "talent", "no man carries 60% of the talent input: the top two (big leaguers who played last "
-     "season), each one's printed WAR last season")
+     "season), each one's printed WAR last season; when the risk reason quotes one of them, their career WAR, or "
+     "(a career of three seasons or fewer) the other man's last season alone")
 def _tt_two(D):
     F = focus(D.g, "talent") if D.kind == "trade" else None
     if not F or F["kind"] not in ("two", "side"):
@@ -1687,7 +1688,13 @@ def _tt_two(D):
         # the risk reason quotes one of these men's last season (or his length of service): give the two men's
         # career totals instead, unless one man's career is only the seasons the risk reason prints
         if any(p.av.state.career_war is None or int(p.av.state.mlb_seasons) <= 3 for p in P):
-            return None
+            # the other of the two men, his last season: still a fact about a man who carries the input
+            o = next((p for p in P if not (_risk_same_man(D, p.av) or _risk_thin_same_man(D, p.av))), None)
+            if o is None:
+                return None
+            x = w1(D.last_war(o.av))
+            return _named_forms(D, o, lambda who: f"{who} had {x} WAR last season.",
+                                lambda who: f"{who}: {x} WAR last year.")
         cs = [w1(p.av.state.career_war) for p in P]
         return _fit_first([f"Career WAR: {a} {cs[0]}, {b} {cs[1]}." for a, b in pub_two(D, P)])
     xs = [w1(D.last_war(p.av)) for p in P]
@@ -3365,10 +3372,28 @@ STORY_NOTE = {
     "control": "the man carrying the most of the control input: his seasons of control as on his card and his pay; "
                "'get / give up' when his real seasons add to his value against two, 'take on / shed' when they cost",
     "money": "the man carrying the most of the money input: his pay in wins a season at the going rate over the "
-             "seasons held, and his projection a season",
+             "seasons held, and his projection a season (as a memo point only when he is a big leaguer projected "
+             "for less than 0.5 wins a season above his pay)",
     "race": "the club's win value this season and the sign of the race input (race_effect), with its playoff odds",
     "need": "the roster-fit sentence (need_sentence) when the fit story may be shown",
 }
+
+
+def _pay_point_misleads(g) -> bool:
+    """A separate pay point would read wrong: the man carrying the money input is a minor leaguer ('You shed his
+    pay, near the minimum' as the case for trading a prospect), or a big leaguer projected to be worth at least
+    0.5 wins a season more than his pay (his pay is then a bargain, whichever side he is on; his control sentence
+    and the ledger carry it). 15 December check."""
+    p = top_man(g, "money")
+    if p is None:
+        return False
+    av = p.av
+    if av.kind == "minor":
+        return True
+    if av.kind != "mlb" or not av.proj:
+        return False
+    n = len(av.proj)
+    return round(sum(av.proj[:n]) / n, 1) - round(sum(av.cost[:n]) / n, 1) >= 0.5 - 1e-9   # as printed
 
 
 def _register_trade_memo():
@@ -3380,6 +3405,8 @@ def _register_trade_memo():
 
         def bull(g, consts, f=f):
             if g.kind != "trade" and f not in ("race", "need"):
+                return None
+            if f == "money" and _pay_point_misleads(g):
                 return None
             t = story(g, f, consts)
             return t + "." if t else None

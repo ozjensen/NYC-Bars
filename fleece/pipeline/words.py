@@ -239,6 +239,12 @@ _POINTS = re.compile(r"record \((-?\d+\.\d), (-?\d+\.\d), then (-?\d+\.\d) WAR\)
 _SAYS = re.compile(r"Allowing for his age, [^;]*? record says (-?\d+\.\d) WAR")
 
 
+def _within(f: float, xs: list) -> bool:
+    """f is less than RECORD_SLACK outside the range of xs (counted in printed tenths, so no rounding slips)."""
+    t, lo, hi, sl = round(f * 10), round(min(xs) * 10), round(max(xs) * 10), round(RECORD_SLACK * 10)
+    return lo - sl < t < hi + sl
+
+
 def _answer_texts(a: dict) -> list:
     m = a.get("memo", {}) or {}
     out = [m.get("summary") or "", m.get("hinge") or ""]
@@ -260,10 +266,10 @@ def record_claims(q: dict, a: dict) -> list:
                 bad.append(f"claims an average it does not compute ({b!r}): {t!r}")
         for m in _POINTS.finditer(t):
             xs, f = [float(m.group(i)) for i in (1, 2, 3)], float(m.group(4))
-            if not (min(xs) - RECORD_SLACK - 1e-9 <= f <= max(xs) + RECORD_SLACK + 1e-9):
+            if not _within(f, xs):
                 bad.append(f"says his record points to {f} WAR, outside his printed seasons {xs}: {t!r}")
         for m in _SAYS.finditer(t):
             f = float(m.group(1))
-            if not any(min(x) - RECORD_SLACK - 1e-9 <= f <= max(x) + RECORD_SLACK + 1e-9 for x in trios):
+            if not any(_within(f, x) for x in trios):
                 bad.append(f"says his record says {f} WAR, outside the seasons on his card: {t!r}")
     return bad

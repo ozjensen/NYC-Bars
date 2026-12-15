@@ -689,7 +689,9 @@ def check_ledger(g, consts: dict, a: dict, bad) -> int:
             k += 3
             if got.get("label") != f"{av.state.pos}, {int(av.state.age)}":
                 bad(f"ledger label for {got.get('name')!r} is not his position and age on the day")
-            if f"projected {explain.w1(want['war'])} WAR, pay {explain.w1(want['pay'])} wins;" not in det:
+            pay_ok = f"pay {explain.w1(want['pay'])} wins;" in det or (
+                f"{reveal.RESERVE_PAY};" in det and explain.is_reserve(av) and explain.w1(want["pay"]) == explain.w1(0.0))
+            if f"projected {explain.w1(want['war'])} WAR, " not in det or not pay_ok:
                 bad(f"ledger line for {got.get('name')!r} does not quote the grade's WAR and pay")
             nums = _re.match(r"(Next season|Next (\d+) seasons|Rest of that season|That season and (\d+) more|Over the (\d+)-year deal):", det)
             if not nums:
@@ -736,7 +738,7 @@ def check_render(P: Problems, days_dir: Path = DAYS) -> dict:
     except Exception as exc:
         P.add(0, None, f"the render check could not run: {exc}", "render")
         return {}
-    lines = [ln for ln in r.stdout.splitlines() if ln.startswith(("==", "   question", "   with", "   reasons"))]
+    lines = [ln for ln in r.stdout.splitlines() if ln.startswith(("==", "   question", "   with", "   reasons", "   reason text"))]
     if r.returncode != 0:
         for ln in r.stdout.splitlines():
             if "FAIL" in ln or "ERROR" in ln:

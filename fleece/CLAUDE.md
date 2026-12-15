@@ -245,8 +245,8 @@ Decisions:
   | Standings and playoff odds | Built, reviewed, fixed. Done. |
   | Prospect records (`pipeline/prospects.py`) | Built, reviewed, fixed. Done. Interface: `research/briefs/prospects_data_api.md`. |
   | Club depth charts (`pipeline/roster.py`) | Built, reviewed, fixed. Done. Interface and rulings: `research/briefs/roster_api.md`. |
-  | Prospect rating (`pipeline/prospect_value.py`) | Draft nearly complete (cut off). Being finished, then reviewed. |
-  | New grade (`pipeline/grade.py`) | Not built. Brief ready; needs the three above. |
+  | Prospect rating (`pipeline/prospect_value.py`) | Built and calibrated. **Independent review running** (it may refit numbers; the interface is fixed). Hand-off: `research/briefs/prospects_api.md`. |
+  | New grade (`pipeline/grade.py`) | **Build running** (script `research/briefs/wf_grade_v2.js`; progress note in the scratch folder `grade_v2/PROGRESS.md`). |
   | New reasons, write-up, cards, screens; days rebuilt | Not built. Brief ready. |
   | Two visual directions, redone on the new screens | Held until the screens exist. |
 
@@ -291,8 +291,16 @@ Decisions:
     a move gains 0.75 wins, in-season share 0.50 (stated, not fitted). Injuries stay invisible
     until a man has missed 20 games. **Run `python -m pipeline.roster_fit` after any
     `python -m pipeline.fit`.**
-  - The rating draft overshoots at the top (its twenty highest averaged 4.1 WAR against a
-    rating of 9.6): being recalibrated by band before review.
+  - *Prospect rating as built (15 December):* chance of arriving x value if he does, fitted on
+    every minor leaguer 1990-2013 and tested out of sample by cohort (top 1% rated 5.78 WAR
+    over six seasons against 5.90 delivered). **Traded prospects deliver less than their
+    league-wide rating** (top 1%: 7.14 rated against 3.68 delivered), so a trade is read with
+    numbers fitted on all 1,784 stats-era trades and capped at 3.22 WAR, what the best tenth of
+    traded prospects delivered. No era term (1990-94 rated about 31% high, 2010-13 about 23%
+    low): the review is checking whether that matters.
+  - **Two limits, not one.** Besides the 5-hour limit there is a model-specific limit that
+    stops the whole session until 02:00 UTC. Builder and fixer jobs therefore run on Opus
+    (`model: 'opus'` in the job scripts); reviews and the lead stay on the session model.
 - Two visual directions exist as theme stylesheets (`site/css/theme-cardboard.css`,
   `theme-nightgame.css`, chosen with `#cardboard` / `#nightgame` or `?theme=`); the owner has
   not yet seen them side by side.

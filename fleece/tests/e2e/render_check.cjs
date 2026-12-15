@@ -9,9 +9,12 @@
 // Budgets (P1, P2 and the 15 December review):
 //   question screen: page no wider than the window; no element past the window's edge; no table or text cut
 //     off or scrolling sideways; the club panel not collapsed; at most 120 words of prose outside stat cells
-//     (stat tables, the strip's cells and screen-reader-only text do not count); at most 4 player cards open;
-//     the GET / GIVE row above the call buttons; every reason on one line at 390 wide.
-//   reveal: at most 90 words before any tap; at most 160 words behind "Read the memo"; nothing past the edge.
+//     for a deal of up to two men, 12 more for each further man, never above 168 (stat tables, the strip's cells
+//     and screen-reader-only text do not count); at most 4 player cards open; the GET / GIVE row above the call
+//     buttons; every reason on at most two lines at 390 and 430 wide, three at 360.
+//   reveal: at most 95 words before any tap, 5 more for each man past two, never above 115; at most 160 words
+//     behind "Read the memo", not counting the per-man table; the table at most 8 men, each row on its two
+//     lines (name line, detail line) at 390 and 430 wide; nothing past the edge.
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
@@ -19,7 +22,9 @@ const path = require('path');
 
 const SITE = path.resolve(__dirname, '..', '..', 'site');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
-const BUDGET = { prose: 120, cards: 4, reveal: 90, memo: 160, reasonLines: 1, clubMin: 60 };
+// the reading limits (pipeline/words.py LIMITS; tests/test_words.py checks the copies agree)
+const LIMITS = { prose: [120, 12, 168], reveal: [95, 5, 115], memo: 160, tableMen: 8, reasonLines: { 360: 3, 390: 2, 430: 2 } };
+const BUDGET = { ...LIMITS, cards: 4, clubMin: 60 };
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt; };
 const widths = arg('widths', '360,390,430').split(',').map(Number);
@@ -88,6 +93,16 @@ async function measureInPage({ days, budget }) {
     const a = lum(fg), b = lum(bg);
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   };
+  // lines of a box whose pieces differ in size (the table's name line): pieces that overlap in height share a line
+  const rowsOf = (el) => {
+    const rg = document.createRange(); rg.selectNodeContents(el);
+    const rs = [...rg.getClientRects()].filter((x) => x.width > 1).sort((x, y) => x.top - y.top);
+    let n = 0; let bottom = -Infinity;
+    for (const r of rs) { if (r.top >= bottom - 2) { n += 1; bottom = r.bottom; } else bottom = Math.max(bottom, r.bottom); }
+    return n;
+  };
+  const scaled = (b, men) => Math.min(b[2], b[0] + b[1] * Math.max(0, men - 2));
+  const menIn = (q) => (q.kind === 'trade' ? q.get.length + q.give.length : 1);
   const lines = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); return new Set([...rg.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top))).size; };
 
   const res = [];
@@ -115,7 +130,9 @@ async function measureInPage({ days, budget }) {
         reasonBlock);
       app.replaceChildren(sec);
       window.scrollTo(0, 0);
-      const R = { d, n: q.n, kind: q.kind, scored: q.scored, fails: [] };
+      const R = { d, n: q.n, kind: q.kind, scored: q.scored, men: menIn(q), fails: [] };
+      const proseMax = scaled(budget.prose, R.men); const revealMax = scaled(budget.reveal, R.men);
+      const reasonMax = budget.reasonLines[iw] || (iw < 390 ? budget.reasonLines[360] : budget.reasonLines[390]);
       R.prose = proseWords(sec);
       R.parts = {};
       for (const [k, sel] of [['head', '.q-head'], ['sum', '.sum'], ['club', '.club'], ['ask', '.ask'], ['cards', '.card'], ['terms', '.terms'], ['eyebrows', '.side > .eyebrow'], ['more', '.more-cards > summary'], ['calls', '.call-block']]) {
@@ -142,10 +159,20 @@ async function measureInPage({ days, budget }) {
       if (R.cut.length) R.fails.push(`cut off: ${R.cut[0]}`);
       if (R.overOpen > 0 || R.wideOpen.length || R.cutOpen.length) R.fails.push(`record opened: ${[...R.wideOpen, ...R.cutOpen][0] || R.overOpen + 'px over'}`);
       if (R.clubH !== null && R.clubH < budget.clubMin) R.fails.push(`club panel ${R.clubH}px high`);
-      if (R.prose > budget.prose) R.fails.push(`${R.prose} words of prose`);
+      if (R.prose > proseMax) R.fails.push(`${R.prose} words of prose (limit ${proseMax})`);
       if (R.cards > budget.cards) R.fails.push(`${R.cards} cards open`);
       if (!R.sumAbove) R.fails.push('GET / GIVE row not above the calls');
-      if (iw === 390 && R.reasonLines.some((x) => x > budget.reasonLines)) R.fails.push(`reason on ${Math.max(...R.reasonLines)} lines: ${R.reasonTexts[R.reasonLines.findIndex((x) => x > 1)]}`);
+      if (R.reasonLines.some((x) => x > reasonMax)) R.fails.push(`reason on ${Math.max(...R.reasonLines)} lines: ${R.reasonTexts[R.reasonLines.findIndex((x) => x > reasonMax)]}`);
+      // a two-line reason still has a tap target of at least 44 px, its number on the first line
+      for (const b of reasonBlock.querySelectorAll('.reason')) {
+        const bh = b.getBoundingClientRect().height;
+        if (bh < 44) R.fails.push(`reason button ${Math.round(bh)}px high`);
+        const k = b.querySelector('.reason-key'); const t = b.querySelector('.reason-text');
+        if (k && shown(k) && t && lines(t) > 1) {
+          const kt = k.getBoundingClientRect().top; const first = Math.min(...[...(() => { const rg = document.createRange(); rg.selectNodeContents(t); return rg.getClientRects(); })()].map((x) => x.top));
+          if (kt > first + 12) R.fails.push('reason number not on the first line');
+        }
+      }
 
       // the reveal, worst case for length: a wrong call and a missed reason (adds the "You picked" line)
       const ans = core.unseal(q.sealed, `fleeced/${day.day}/${q.n}`);
@@ -166,9 +193,10 @@ async function measureInPage({ days, budget }) {
       const re = edges(rsec);
       memo.open = true;
       const memoAll = proseWords(memo); const memoSummary = W(memo.querySelector('summary').innerText);
-      R.memo = memoAll - memoSummary;
+      const lgEl = memo.querySelector('.ledger');
+      R.memo = memoAll - memoSummary - (lgEl ? proseWords(lgEl) : 0);
       const me = edges(rsec);
-      if (R.reveal > budget.reveal) R.fails.push(`reveal ${R.reveal} words before a tap`);
+      if (R.reveal > revealMax) R.fails.push(`reveal ${R.reveal} words before a tap (limit ${revealMax})`);
       if (R.memo > budget.memo) R.fails.push(`memo ${R.memo} words`);
       if (R.headlineBottom > 844) R.fails.push(`headline ends at ${R.headlineBottom}px`);
       // the ledger (pass 3): drawn for every trade and signing, one row per man, the worth on the name line
@@ -177,6 +205,12 @@ async function measureInPage({ days, budget }) {
         const rows = lg ? lg.querySelectorAll('.lg-row').length : 0;
         if (!lg || !ans.ledger || rows !== ans.ledger.rows.length) R.fails.push(`ledger missing or short (${rows} rows)`);
         else {
+          if (rows > budget.tableMen) R.fails.push(`table of ${rows} men (limit ${budget.tableMen})`);
+          if (iw >= 390) {
+            for (const li of lg.querySelectorAll('.lg-row')) {
+              for (const part of li.querySelectorAll('.lg-line, .lg-detail')) if (rowsOf(part) > 1) R.fails.push(`table row runs past its two lines: ${part.innerText.slice(0, 50)}`);
+            }
+          }
           for (const li of lg.querySelectorAll('.lg-row, .lg-foot')) {
             const line = li.querySelector('.lg-line'); const w = li.querySelector('.lg-worth');
             if (!w || !line || w.getBoundingClientRect().right > line.getBoundingClientRect().right + 1) R.fails.push('ledger worth spills past its line');
@@ -233,7 +267,7 @@ function dist(v) {
       console.log(`   with the reasons open ${dist(rows.map((r) => r.proseWithReasons))} | cards open ${dist(rows.map((r) => r.cards))} | club panel px ${dist(rows.map((r) => r.clubH || 0))}`);
       console.log(`   reason text contrast (to 1) ${dist(rows.map((r) => Math.round(r.reasonContrast * 10) / 10))}`);
       const rl = rows.flatMap((r) => r.reasonLines);
-      console.log(`   reasons on one line ${rl.filter((x) => x <= 1).length} of ${rl.length} | reveal before a tap ${dist(rows.map((r) => r.reveal))} | memo ${dist(rows.map((r) => r.memo))} | headline bottom ${dist(rows.map((r) => r.headlineBottom))}`);
+      console.log(`   reasons on one line ${rl.filter((x) => x <= 1).length}, two ${rl.filter((x) => x === 2).length}, more ${rl.filter((x) => x > 2).length} of ${rl.length} | reveal before a tap ${dist(rows.map((r) => r.reveal))} | memo ${dist(rows.map((r) => r.memo))} | headline bottom ${dist(rows.map((r) => r.headlineBottom))}`);
       for (const r of bad.slice(0, 6)) console.log(`   FAIL day ${r.d} q${r.n} ${r.kind}: ${r.fails.join('; ')}`);
       for (const e of errors.slice(0, 3)) console.log(`   PAGE ERROR ${e}`);
     }

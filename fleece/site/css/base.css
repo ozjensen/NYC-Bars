@@ -33,9 +33,15 @@ table { border-collapse: collapse; width: 100%; }
 .call-block { display: flex; flex-direction: column; gap: .5rem; }
 .calls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; }
 .call { min-height: 3rem; padding: .25rem; min-width: 0; overflow-wrap: anywhere; }
+/* the call locks when tapped (config lock_call): the three not chosen are disabled and plainly dimmed in every look */
+.call:disabled { opacity: .45; pointer-events: none; cursor: default; }
 .reasons { display: flex; flex-direction: column; gap: .5rem; }
 .reason-list { display: flex; flex-direction: column; gap: .45rem; }
 .reason { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 3rem; padding: .45rem .7rem; text-align: left; }
+/* pass 4: a reason may take two lines. The text stays one block, centred in the button; the number (or the box,
+   or the bulb) sits level with its first line, so a two-line reason reads as one item, not as a broken one. */
+.reason { flex-wrap: wrap; align-content: center; align-items: flex-start; }
+.reason-text { flex: 1 1 0; }
 .reason-key { flex: none; width: 1.5rem; text-align: center; }
 .reason-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 

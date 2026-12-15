@@ -190,7 +190,7 @@ Decisions:
   appear only in Extra innings, at most one a day.
 - **A day is five scored questions ("Today's five") plus five optional "Extra innings"**
   (`scored_per_day` in `site/config.json`; 10 means no extras). Decided from the playtest
-  (`research/playtest.md`); the owner was asked and may switch it back to ten.
+  (`research/playtest.md`); **the owner confirmed five plus five on 15 December.**
 - **Reasons are facts about this deal, not labels.** Each of the three or four choices is one
   true statement built from what is on the screen ("Shortstop is your weakest spot", "2 games
   back with 58 to play", "He is a free agent this autumn"), one per input. The validator checks
@@ -299,7 +299,7 @@ Decisions:
   | New reasons, write-up, cards, screens; days rebuilt | Built, reviewed ("unsound": a collapsing club panel in one look, memo sentences that contradicted their own numbers, phone budgets missed on the rendered page), fixed: 118 days, 295 tests, `validate --deep` clean with a browser render check of every question at 360 / 390 / 430 px. Reports: `research/briefs/words_v2_{build_report,review,fix_report}.json`. |
   | Reasons pass 3 (15 December) | Built, reviewed ("unsound" on two faults that reached a player: a signing sentence that called a figure "recent seasons, weighted toward the last" when it also cut for playing time, 189 of 501; the four reasons cream on tan in Cardboard, contrast 1.4 to 1), fixed: 100 days, 304 tests, `validate --deep` clean. Every trade reason is about the man `Grade.parts` says carries it (the reviewer recomputed all 4,080: 0 wrong man, 0 false facts), the answer names him with his numbers and a what-if ("Make the players on both sides equally good and this is a Lean no"), and the memo holds a per-man table that adds up to the printed net. New checks that read only the printed text (`words.record_claims`, `words.same_fact_twins`), a contrast measurement in `render_check.cjs`, and a "which side do the reasons talk about" lazy player. Hand-off `research/briefs/reasons_v3_handoff.md`; reports `research/briefs/reasons_v3_{build_report,review,fix_report}.json`. |
   | Pass 4 (planned 15 December) | See "What pass 3 left" below. |
-  | Two visual directions | Both work on the new screens and are in the owner's private preview with a switch at the foot of the page (`js/preview.js` exists only in the preview copy, not in `site/`). The owner has not chosen. Polish the chosen one at checkpoint 4, not both. |
+  | Two visual directions | **The owner chose Night game (15 December).** Polish Nightgame only, at checkpoint 4. Cardboard stays in the files as a hidden alternative (`?theme=cardboard`) while it costs nothing; drop it from the checks the first time it holds anything up. The private preview still carries both with a switch at the foot of the page (`js/preview.js` exists only in the preview copy, not in `site/`). |
 
   **What pass 3 left (measured by the lead on 15 December; pass 4 is to deal with it):**
   - *The call can be changed after the reasons appear* (`app.js` `choose()`), so the reasons act as a
@@ -411,7 +411,7 @@ Decisions:
   and mirror that folder to `fleece` `main` with `git subtree split --prefix=fleece`.
   Netlify should be connected to `ozjensen/fleece`.
 - Owner decisions still open (none block building): WAR licence; MLB stats-service terms;
-  which visual direction; whether to keep the "deep-run" term in the win multiplier
+  how team need should count for more (see "Grade v2"); whether to keep the "deep-run" term in the win multiplier
   (`context.DEEP_RUN`); a paid contract-length source; a source for minor-league seasons
   before 1990 (would let earlier trades with minor leaguers back in).
 

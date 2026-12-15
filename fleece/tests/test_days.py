@@ -57,17 +57,26 @@ def test_the_mix_changes_from_day_to_day():
 
 
 def test_lazy_strategies_do_not_earn_a_good_title(real):
-    """No shortcut may look like skill: none averages above 55 on the scored sets, and reading the reasons
-    beats always answering Lean yes by at most 5."""
+    """No shortcut may look like skill (pass 4: the call locks when tapped, so a lazy player is a call rule that
+    sees only the question screen, paired with a rule for the reason): no pairing averages above 55 on the scored
+    sets, and the held-out reason model stays at or under 55 on every split of the days it never saw."""
     from pipeline import lazy
     _, info = real
     cfg = scoring.load_config()
+    assert info["lazy_scores"], "no pairings measured"
     for name, score in info["lazy_scores"].items():
-        if name.startswith("read gap"):
-            assert score <= lazy.READ_GAP_LIMIT, f"{name} = {score}"
-            continue
         assert score <= lazy.LIMIT, f"{name} averages {score}"
         assert scoring.gm_title(score, cfg) in ("Fired", "Intern", "Scout"), f"{name} averages {score}"
+    for name, res in info["lazy_heldout"].items():
+        for split, score in res.items():
+            assert score <= lazy.LIMIT, f"{name} ({split}) = {score}"
+    # every call rule is paired with every reason rule
+    calls = list(lazy.CALL_RULES) + [lazy.RANDOM]
+    for cn in calls:
+        for rn in ("first reason", "commonest-key order", "the reason about the side the call favours",
+                   "the reason with the biggest number"):
+            assert lazy.pair_name(cn, rn) in info["lazy_scores"]
+        assert lazy.pair_name(cn, lazy.MODEL_REASON) in info["lazy_heldout"]
 
 
 # ------------------------------------------------------------------ planted damage

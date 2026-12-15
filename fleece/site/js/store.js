@@ -24,7 +24,8 @@ function write(key, value) {
 export const store = {
   stats: () => read('stats', emptyStats()),
   saveStats: (s) => write('stats', s),
-  // progress through one day: { answers: [{ call, factor }], done: bool, extras: bool }
+  // progress through one day: { answers: [{ call, factor }], done: bool, extras: bool, pending?: { i, call } }
+  // (pending: a call tapped and locked whose reason is not picked yet; app.js restores it after a reload)
   // (sets of version 2 onwards: Today's five plus Extra innings; older progress is not carried over)
   day: (n) => read(`day2:${n}`, { answers: [], done: false, extras: false }),
   saveDay: (n, progress) => write(`day2:${n}`, progress),

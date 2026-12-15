@@ -86,7 +86,9 @@ function intro() {
     h('h1', { class: 'intro-title' }, 'Five real decisions. No names. No hindsight.'),
     h('ol', { class: 'how' },
       h('li', null, h('strong', null, 'Read the cards.'), ' Every deal here really happened. You see only what the front office knew that day.'),
-      h('li', null, h('strong', null, 'Make the call.'), ' Do it, lean yes, lean no, or walk away. Then pick the fact that decides it.'),
+      h('li', null, h('strong', null, 'Make the call.'), S.cfg.lock_call !== false
+        ? ' Do it, lean yes, lean no, or walk away. It locks when you tap. Then pick the fact that decides it.'
+        : ' Do it, lean yes, lean no, or walk away. Then pick the fact that decides it.'),
       h('li', null, h('strong', null, 'Get graded on the thinking.'), ' The real names come after. Good calls sometimes lose. That is baseball.')),
     h('button', { class: 'btn btn-primary', 'data-focus': true, onclick: () => { store.setSeenIntro(); next(); } }, 'Start today’s five')));
 }
@@ -114,17 +116,34 @@ function question(i) {
     class: `call call-${c}`, type: 'button', 'aria-pressed': 'false', dataset: { call: c },
     onclick: () => choose(c),
   }, label));
+  const locks = S.cfg.lock_call !== false;
+  const callGroup = h('div', { class: 'calls', role: 'group', 'aria-label': 'Your call' }, callButtons);
+  const lockNote = h('p', { class: 'sr-only', role: 'status' }, '');
 
-  function choose(c) {
+  // With lock_call on (site/config.json), the first tap sets the call for good: the other three buttons are
+  // disabled, the call is saved at once (so a reload cannot reopen it) and only then do the reasons appear.
+  function choose(c, restoring = false) {
+    if (locks && call !== null) return;
     call = c;
     callButtons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === c)));
+    if (locks) {
+      callButtons.forEach((b, k) => { if (k !== c) b.disabled = true; });
+      callGroup.classList.add('is-locked');
+      callGroup.setAttribute('aria-label', `Your call: ${S.cfg.calls[c]}, locked`);
+      lockNote.textContent = `Call locked: ${S.cfg.calls[c]}.`;
+      if (!restoring) {
+        S.progress.pending = { i, call: c };
+        store.saveDay(S.dayNo, S.progress);
+      }
+    }
     reasonBlock.hidden = false;
-    reasonBlock.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (!restoring) reasonBlock.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   function commit(factor) {
     if (call === null) return;
     S.progress.answers[i] = { call, factor };
+    delete S.progress.pending;
     store.saveDay(S.dayNo, S.progress);
     reveal(i, false);
   }
@@ -137,8 +156,12 @@ function question(i) {
     decision(q, null),
     h('section', { class: 'call-block' },
       h('h3', { class: 'prompt' }, 'Your call'),
-      h('div', { class: 'calls', role: 'group', 'aria-label': 'Your call' }, callButtons)),
+      callGroup, lockNote),
     reasonBlock));
+  const pend = S.progress.pending;
+  if (locks && pend && pend.i === i && Number.isInteger(pend.call) && pend.call >= 0 && pend.call < callButtons.length) {
+    choose(pend.call, true);       // a call already tapped (before a reload) stays locked
+  }
   keys((n) => {
     if (reasonBlock.hidden) { if (n <= S.cfg.calls.length) choose(n - 1); } else if (n <= q.reasons.length) commit(q.reasons[n - 1].f);
   });
@@ -325,6 +348,7 @@ function fillAbout(index) {
   const fp = core.displayPoints(S.cfg.factor_points, S.nScored, S.cfg);
   set('about-call', `For the call: ${cp[0]} points if it matches, ${cp[1]} if you are one step off, ${cp[2]} if two off, ${cp[3]} if three off.`);
   set('about-reason', `${fp} more for picking the fact that decides it (two are accepted when they are close).`);
+  if (S.cfg.lock_call === false) set('about-lock', '');
   set('about-total', `${S.nScored === 5 ? 'Five' : S.nScored} questions, 100 points. Results never count: a good call that lost is still a good call.`);
 }
 

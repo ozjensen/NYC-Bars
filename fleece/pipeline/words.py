@@ -9,7 +9,43 @@ from __future__ import annotations
 
 import re
 
-PROSE_MAX, REVEAL_MAX, MEMO_MAX = 120, 90, 160
+# ------------------------------------------------------------------ the reading limits (pass 4: one rule, used by
+# pipeline.days, pipeline.validate, pipeline.cards and the browser checks; tests/test_words.py proves the copies in
+# tests/e2e/render_check.cjs and play_day.cjs agree with this one). `men` = players in the deal, a player to be
+# named counted; a signing or a Rule 5 pick is one man.
+LIMITS = {
+    "prose": (120, 12, 168),      # question screen before any tap: 120 words up to two men, 12 more a man, at most 168
+    "reveal": (95, 5, 115),       # reveal before any tap: 95 words up to two men, 5 more a man, at most 115
+    "memo": 160,                  # memo prose behind "Read the memo", the per-man table NOT counted
+    "table_men": 8,               # the per-man table holds at most 8 men (a bigger deal is left out)
+    "reason_lines": {360: 3, 390: 2, 430: 2},   # a reason: at most two lines at 390 and 430 px, three at 360
+}
+PROSE_MAX, REVEAL_MAX, MEMO_MAX = LIMITS["prose"][0], LIMITS["reveal"][0], LIMITS["memo"]
+TABLE_MEN_MAX = LIMITS["table_men"]
+REASON_LINES_MAX = LIMITS["reason_lines"][390]
+
+
+def _scaled(rule: tuple, men: int) -> int:
+    base, step, cap = rule
+    return min(cap, base + step * max(0, int(men) - 2))
+
+
+def prose_max(men: int) -> int:
+    """Words on the question screen before any tap, for a deal of `men` players."""
+    return _scaled(LIMITS["prose"], men)
+
+
+def reveal_max(men: int) -> int:
+    """Words on the reveal before any tap, for a deal of `men` players."""
+    return _scaled(LIMITS["reveal"], men)
+
+
+def men_in(q: dict) -> int:
+    """Players in the deal as the public question shows them (a player to be named counts; a signing or a Rule 5
+    pick is one man)."""
+    if (q or {}).get("kind") == "trade":
+        return len(q.get("get", [])) + len(q.get("give", []))
+    return 1
 CALL_LINE_WORDS = 12          # the reveal's first line ("You: Lean yes", "Sharp: Do it", the points)
 _TOKEN = re.compile(r"[A-Za-z0-9$%½.,'’-]+")
 
@@ -39,6 +75,23 @@ LINE_WIDTH_MAX = 21300
 def line_width(s: str) -> int:
     """Estimated width of a reason's text (see LINE_WIDTH_MAX); other capitals 667, digits and the rest 556."""
     return sum(_CW.get(c, 667 if c.isupper() else 556) for c in s or "")
+
+
+def reason_lines(s: str | None) -> int:
+    """Lines a reason takes on its button at 390 px: its words wrapped greedily at LINE_WIDTH_MAX (a browser
+    breaks at spaces the same way; the widths run at or above the browser's, so this never says fewer lines than
+    the page draws; tests/e2e/render_check.cjs measures the page itself)."""
+    ws = (s or "").split()
+    if not ws:
+        return 0
+    n, cur = 1, line_width(ws[0])
+    for w in ws[1:]:
+        add = _CW[" "] + line_width(w)
+        if cur + add <= LINE_WIDTH_MAX:
+            cur += add
+        else:
+            n, cur = n + 1, line_width(w)
+    return n
 
 
 KIND_LABEL = {"trade": "Trade", "fa": "Free agent", "rule5": "Rule 5 draft"}
@@ -158,7 +211,7 @@ def memo_words(a: dict, q: dict | None = None) -> int:
         n += H["after"] + _words(ca.get("caption") or "") + _words(ca.get("note") or "")
     n += H["happened"] + _words(a.get("result_text", "")) + _words(a.get("club_after") or "")
     if a.get("ledger"):
-        return n + ledger_words(a["ledger"])
+        return n                  # the per-man table is a table, not prose (pass 4): ledger_words counts it apart
     men = a.get("get", []) + a.get("give", []) + ([a["player"]] if a.get("player") else [])
     for x in men:
         n += _words(x.get("name", "")) + _words(x.get("card", "")) + _words(x.get("text", "")) + _words(x.get("odds") or "")
@@ -272,4 +325,33 @@ def record_claims(q: dict, a: dict) -> list:
             f = float(m.group(1))
             if not any(_within(f, x) for x in trios):
                 bad.append(f"says his record says {f} WAR, outside the seasons on his card: {t!r}")
+    return bad
+
+
+# ------------------------------------------------------------------ the ending of the key's sentence (pass 4, 3c)
+# Read from the printed memo alone: "that decides it" may be said only when the what-if (the hinge line) lands on
+# the other side of yes and no from the call; "that is what makes this a Walk away, not a Lean no" only when the
+# what-if is the second call and on the same side.
+CALLS = ("Do it", "Lean yes", "Lean no", "Walk away")
+_CALL = "(Do it|Lean yes|Lean no|Walk away)"
+_DECIDES = re.compile(r"\bdecides? it\b")
+_MAKES = re.compile(r"\bmakes? (?:this|it) an? " + _CALL + r", not an? " + _CALL)
+_HINGE = re.compile(r"this is an? " + _CALL + r"\.?$")
+
+
+def ending_claims(a: dict) -> list:
+    """Problems with what the summary's ending claims, against the call and the printed what-if: [why]."""
+    m = a.get("memo", {}) or {}
+    s, h, v = m.get("summary") or "", m.get("hinge") or "", m.get("verdict")
+    if v not in CALLS:
+        return []
+    hm = _HINGE.search(h)
+    w = hm.group(1) if hm else None
+    yes = lambda c: CALLS.index(c) <= 1       # noqa: E731
+    bad = []
+    if _DECIDES.search(s) and (w is None or yes(w) == yes(v)):
+        bad.append(f"says it decides the call, but the what-if ({w}) stays on the same side as {v}: {s!r}")
+    mk = _MAKES.search(s)
+    if mk and (mk.group(1) != v or w != mk.group(2) or yes(mk.group(2)) != yes(v)):
+        bad.append(f"says what makes this a {mk.group(1)}, not a {mk.group(2)}, against the call {v} and what-if {w}: {s!r}")
     return bad

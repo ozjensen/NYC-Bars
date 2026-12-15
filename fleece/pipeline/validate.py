@@ -18,11 +18,16 @@ Day rules  Today's five: a yes and a no (never all one way), at least two kinds 
 Blind      nothing shown before the answer carries a player name, a club name or city, a league name, a
            ballpark, a four-digit year, a source id, or the club's stance (buyer or seller).
 Words      every number in a reason is on the question screen; no banned word ("delta", "factor", ...) and no
-           verdict word anywhere a player reads; reasons at most 60 characters, hinge at most 80, summary at
-           most 140; question prose at most 120 words; reveal words before any tap at most 90; memo at most 160.
+           verdict word anywhere a player reads; a reason on at most two lines at 390 px (words.reason_lines),
+           hinge and summary at most 140 characters; the reading limits of pipeline/words.py LIMITS, scaled to
+           the size of the deal (question prose 120 words up to two men, 12 more a man, at most 168; reveal 95,
+           5 more a man, at most 115; memo prose 160, the per-man table not counted; at most 8 men in the table).
+           "decides it" only where switching the key off carries the call across yes and no.
 No repeats no decision appears twice anywhere; no player twice in one day; days run 1..N; ledger and index agree.
-Lazy       shortcut players (pipeline/lazy.py) on the scored questions: none may average above 55 of 100,
-           and "read the reasons" may not beat always answering Lean yes by more than 5.
+Lazy       lazy pairings (pipeline/lazy.py) on the scored questions: a call rule that sees only the question
+           screen (the call locks when tapped) with a reason rule that sees everything; none may average above
+           55 of 100, the held-out reason model on any of its four splits included. For information only: the
+           card model, and the players that would read the reasons first if the call could be changed.
 Deep       (with --deep) each question is rebuilt from the graded pool and must match the file; each reason
            is re-derived through its template's truth function; the memo's hinge, need and deep-run wording
            are checked against the grade; every big-league stat line against the season tables; the P7
@@ -40,8 +45,9 @@ from collections import Counter
 from pathlib import Path
 
 from . import lazy, scoring
-from .words import (CALL_LINE_WORDS, LINE_WIDTH_MAX, MEMO_MAX, PROSE_MAX, REVEAL_MAX, card_words,  # noqa: F401
-                    keep_counts, line_width, memo_words, prose_words, reveal_words, words)
+from .words import (CALL_LINE_WORDS, LINE_WIDTH_MAX, MEMO_MAX, PROSE_MAX, REASON_LINES_MAX, REVEAL_MAX,  # noqa: F401
+                    TABLE_MEN_MAX, card_words, keep_counts, line_width, memo_words, men_in, prose_max, prose_words,
+                    reason_lines, reveal_max, reveal_words, words)
 
 ROOT = Path(__file__).resolve().parent.parent
 DAYS = ROOT / "site" / "days"
@@ -56,7 +62,7 @@ STRIP_POS = ("C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "DH", "SP", "RP")
 BANDS = {"strong", "fine", "weak"}
 SCORED_LABEL, EXTRA_LABEL, CLOSER, TWIST = "Today's five", "Extra innings", "The closer", "The twist"
 REASON_MAX, HINGE_MAX, SUMMARY_MAX = 48, 140, 140   # REASON_MAX: explain.REASON_MAX
-MAX_CARDS_SCORED, MAX_CARDS_EXTRA, MAX_CARDS_FIRST = 4, 6, 2
+MAX_CARDS_SCORED, MAX_CARDS_EXTRA, MAX_CARDS_FIRST = 4, 8, 2
 BANNED = ("neutralis", "neutraliz", "delta", "factor", "token", "multiplier", "surplus", "in a vacuum",
           "face value", "regression")
 VERDICT_WORDS = ("cheap", "overpa", "worth it", "too old", "steal", "bargain", "rip-off", "fleece")
@@ -452,10 +458,8 @@ def check_words(days: list, answers: dict, P: Problems) -> dict:
             seen = screen_numbers(q)
             for r in q.get("reasons", []):
                 t = r.get("text", "")
-                if len(t) > REASON_MAX:
-                    P.add(n, qn, f"reason over {REASON_MAX} characters: {t!r}", "length")
-                elif line_width(t) > LINE_WIDTH_MAX:
-                    P.add(n, qn, f"reason too wide for one line at 390 px: {t!r}", "length")
+                if reason_lines(t) > REASON_LINES_MAX:
+                    P.add(n, qn, f"reason on {reason_lines(t)} lines at 390 px (at most {REASON_LINES_MAX}): {t!r}", "length")
                 for x in NUM.findall(t):
                     if _canon(x) not in seen:
                         P.add(n, qn, f"the reason's number {x} is not on the question screen: {t!r}", "truth")
@@ -476,16 +480,21 @@ def check_words(days: list, answers: dict, P: Problems) -> dict:
             if len(m.get("hinge", "")) > HINGE_MAX:
                 P.add(n, qn, f"hinge over {HINGE_MAX} characters: {m.get('hinge')!r}", "length")
             pw, rw, mw = prose_words(q), reveal_words(a, q), memo_words(a, q)
-            worst = {"prose": max(worst["prose"], pw if q.get("scored") else 0), "reveal": max(worst["reveal"], rw), "memo": max(worst["memo"], mw)}
-            if pw > PROSE_MAX and q.get("scored"):
-                P.add(n, qn, f"{pw} words of question prose (at most {PROSE_MAX})", "budget")
-            if rw > REVEAL_MAX:
-                P.add(n, qn, f"{rw} words on the reveal before any tap (at most {REVEAL_MAX})", "budget")
+            men = men_in(q)
+            pmax, rmax = prose_max(men), reveal_max(men)
+            worst = {"prose": max(worst["prose"], pw - pmax), "reveal": max(worst["reveal"], rw - rmax),
+                     "memo": max(worst["memo"], mw - MEMO_MAX)}
+            if pw > pmax:
+                P.add(n, qn, f"{pw} words of question prose (at most {pmax} for {men} men)", "budget")
+            if rw > rmax:
+                P.add(n, qn, f"{rw} words on the reveal before any tap (at most {rmax} for {men} men)", "budget")
             if mw > MEMO_MAX:
-                P.add(n, qn, f"{mw} words in the memo (at most {MEMO_MAX})", "budget")
+                P.add(n, qn, f"{mw} words of memo prose (at most {MEMO_MAX}, the table not counted)", "budget")
+            if a.get("ledger") and len(a["ledger"].get("rows", [])) > TABLE_MEN_MAX:
+                P.add(n, qn, f"{len(a['ledger']['rows'])} men in the table (at most {TABLE_MEN_MAX})", "budget")
             if not q.get("sum", {}).get("get") or not q.get("sum", {}).get("give"):
                 P.add(n, qn, "the GET/GIVE row is missing", "budget")
-    return {"most_words": worst}
+    return {"words_under_limit_closest": worst}
 
 
 # ------------------------------------------------------------------ repeats
@@ -530,7 +539,7 @@ def check_text(days: list, answers: dict, P: Problems) -> dict:
     that wrote a sentence, so it cannot see a template that is wrong in itself): no two reasons on a question
     are one fact (words.same_fact_twins), and no sentence says a figure comes from a man's record when it is
     not within reach of the seasons printed on his card (words.record_claims)."""
-    from .words import record_claims, same_fact_twins
+    from .words import ending_claims, record_claims, same_fact_twins
     n_q = 0
     for _f, day in days:
         n = day["day"]
@@ -543,6 +552,8 @@ def check_text(days: list, answers: dict, P: Problems) -> dict:
                 P.add(n, q["n"], f"reasons {i + 1} and {j + 1} are the same fact ({why})", "same fact")
             for why in record_claims(q, a):
                 P.add(n, q["n"], why, "record claim")
+            for why in ending_claims(a):
+                P.add(n, q["n"], why, "ending")
     return {"text_checked": n_q}
 
 
@@ -558,35 +569,36 @@ def scored_views(days: list, answers: dict, kinds=("trade", "fa")) -> list:
 
 
 def check_lazy(days: list, answers: dict, P: Problems) -> dict:
+    """Pass 4: every pairing of a card-only call rule with a reason rule (lazy.py) on the scored sets, none above
+    lazy.LIMIT; the held-out reason model on each of its four splits too. For information only, no limit: the
+    card model (how much of the sharp call the question screen gives away), and the players that read the reasons
+    to choose the call (possible only with lock_call false)."""
     views = scored_views(days, answers)
     tb = lazy.table(views)
     if not tb:
         return {}
     for k, v in tb.items():
-        if k == "read gap vs always Lean yes":
-            if v > lazy.READ_GAP_LIMIT:
-                P.add(0, None, f"'read the reasons' beats always Lean yes by {v} (limit {lazy.READ_GAP_LIMIT})", "lazy")
-        elif v > lazy.LIMIT:
-            P.add(0, None, f"lazy player '{k}' averages {v} of 100 on the scored sets (limit {lazy.LIMIT})", "lazy")
+        if v > lazy.LIMIT:
+            P.add(0, None, f"lazy pairing '{k}' averages {v} of 100 on the scored sets (limit {lazy.LIMIT})", "lazy")
     by_day = {}
     for _f, day in days:
         for q in day.get("questions", []):
             a = answers.get((day["day"], q["n"]))
             if isinstance(a, dict) and q.get("scored") and q.get("kind") in ("trade", "fa"):
                 by_day.setdefault(day["day"], []).append(lazy.view_of(q, a))
-    held = lazy.heldout(by_day)
-    for k, v in held.items():
-        if k != "average" and v > lazy.LIMIT:
-            P.add(0, None, f"the wording model ({k}) scores {v} of 100 on days it never saw (limit {lazy.LIMIT})", "lazy")
-    side = lazy.heldout(by_day, lazy.SideModel)
-    for k, v in side.items():
-        if k != "average" and v > lazy.LIMIT:
-            P.add(0, None, f"the side model ({k}) scores {v} of 100 on days it never saw (limit {lazy.LIMIT})", "lazy")
-    tb = {**tb, **{f"(m) wording model, {k}": v for k, v in held.items()},
-          **{f"{lazy.SIDE_MODEL_NAME}, {k}": v for k, v in side.items()}}
+    held = lazy.heldout_pairs(by_day)
+    for k, res in held.items():
+        for split, v in res.items():
+            if split != "worst" and v > lazy.LIMIT:
+                P.add(0, None, f"lazy pairing '{k}' ({split}) scores {v} of 100 on days it never saw (limit {lazy.LIMIT})", "lazy")
+    scores = {**tb, **{k: res["worst"] for k, res in held.items() if "worst" in res}}
     r5 = [lazy.view_of(q, answers[(d["day"], q["n"])]) for _f, d in days for q in d["questions"]
           if q.get("kind") == "rule5" and isinstance(answers.get((d["day"], q["n"])), dict)]
-    return {"lazy_scores": tb, "lazy_rule5_unscored": lazy.table(r5)}
+    return {"lazy_scores": scores, "lazy_heldout": held,
+            "lazy_top": dict(sorted(scores.items(), key=lambda kv: -kv[1])[:8]),
+            "for_information_card_model": lazy.card_model_heldout(by_day),
+            "for_information_only_if_the_call_could_be_changed": lazy.readers_table(views, by_day),
+            "lazy_rule5_unscored": dict(sorted(lazy.table(r5).items(), key=lambda kv: -kv[1])[:3])}
 
 
 # ------------------------------------------------------------------ truth (needs the graded pool, not the raw data)
@@ -689,22 +701,23 @@ def check_ledger(g, consts: dict, a: dict, bad) -> int:
             k += 3
             if got.get("label") != f"{av.state.pos}, {int(av.state.age)}":
                 bad(f"ledger label for {got.get('name')!r} is not his position and age on the day")
-            pay_ok = f"pay {explain.w1(want['pay'])} wins;" in det or (
-                f"{reveal.RESERVE_PAY};" in det and explain.is_reserve(av) and explain.w1(want["pay"]) == explain.w1(0.0))
-            if f"projected {explain.w1(want['war'])} WAR, " not in det or not pay_ok:
+            reserve = (f"{reveal.RESERVE_ROW};" in det and explain.is_reserve(av)
+                       and explain.w1(want["pay"]) == explain.w1(0.0))
+            pay_ok = f"pay {explain.w1(want['pay'])} wins;" in det or reserve
+            if reserve and S.get("note") != reveal.RESERVE_NOTE:
+                bad(f"ledger line for {got.get('name')!r} says pay is not counted, but the table does not say why")
+            if f": {explain.w1(want['war'])} WAR, " not in det or not pay_ok:
                 bad(f"ledger line for {got.get('name')!r} does not quote the grade's WAR and pay")
-            nums = _re.match(r"(Next season|Next (\d+) seasons|Rest of that season|That season and (\d+) more|Over the (\d+)-year deal):", det)
+            nums = _re.match(r"(Next season|This season|(\d+) seasons|(\d+)-year deal):", det)
             if not nums:
                 bad(f"ledger line for {got.get('name')!r} does not say how many seasons")
             else:
-                n_said = 1 if nums.group(1) in ("Next season", "Rest of that season") else \
-                    int(nums.group(2) or 0) or (int(nums.group(3)) + 1 if nums.group(3) else int(nums.group(4) or 0))
+                n_said = 1 if nums.group(1) in ("Next season", "This season") else int(nums.group(2) or nums.group(3))
                 if n_said != want["seasons"]:
                     bad(f"ledger line for {got.get('name')!r} says {n_said} seasons, the grade holds him {want['seasons']}")
         elif want.get("reach"):
             k += 1
-            if not (det.lower().startswith(f"{want['reach']} reach the majors.") and
-                    str(got.get("label", "")).endswith(f", {want['band']}")):
+            if not (det.lower().startswith(f"{want['reach']} reach the majors;") and got.get("band") == want["band"]):
                 bad(f"ledger line for {got.get('name')!r} does not quote his rating and chance of arriving")
         elif "the usual" not in det:
             bad(f"ledger line for {got.get('name')!r} should say he counts as the usual one")

@@ -40,13 +40,41 @@ TAGS = {(True, 1): "good call that worked", (True, -1): "good call, bad beat",
         (True, 0): "good call, roughly a wash", (False, 0): "bad call, roughly a wash"}
 
 REASON_MAX = 48          # characters: one line at 390 pixels in every look (measured; playtest P6)
+FIT_LINES = 1            # lines a reason may take while templates are tried: reason_for tries 1, then 2 (pass 4)
 
 
-def fits(t: str | None) -> bool:
-    """A reason fits one line of its button at 390 px in every look: at most REASON_MAX characters and no wider
-    than words.LINE_WIDTH_MAX (measured in a browser, pass 3)."""
-    from .words import LINE_WIDTH_MAX, line_width
-    return bool(t) and len(t) <= REASON_MAX and line_width(t) <= LINE_WIDTH_MAX
+class NoReason(ValueError):
+    """No true sentence about the right man fits two lines: the question is left out (pipeline.days counts it)."""
+
+
+def fits(t: str | None, lines: int | None = None) -> bool:
+    """A reason fits its button at 390 px in every look. One line (the first try, and the one preferred): at most
+    REASON_MAX characters and no wider than words.LINE_WIDTH_MAX (measured in a browser, pass 3). Two lines (the
+    second try, pass 4): its words wrapped at that width take at most two lines (words.reason_lines)."""
+    from .words import LINE_WIDTH_MAX, line_width, reason_lines
+    lines = FIT_LINES if lines is None else lines
+    if not t:
+        return False
+    if lines <= 1:
+        return len(t) <= REASON_MAX and line_width(t) <= LINE_WIDTH_MAX
+    return reason_lines(t) <= lines
+
+
+class _Lines:
+    """with _Lines(2): templates are tried as if a reason may take two lines."""
+
+    def __init__(self, n: int):
+        self.n = n
+
+    def __enter__(self):
+        global FIT_LINES
+        self.old, FIT_LINES = FIT_LINES, self.n
+        return self
+
+    def __exit__(self, *exc):
+        global FIT_LINES
+        FIT_LINES = self.old
+        return False
 SUMMARY_MAX = 140
 BANNED = ("neutralis", "neutraliz", "delta", "factor", "token", "multiplier", "surplus", "in a vacuum",
           "face value", "regression")
@@ -1894,6 +1922,127 @@ def _tt_top(D):
     return _named_forms(D, p, *forms) if forms else None
 
 
+def _card_row(av, which: str = "last") -> dict | None:
+    """A big leaguer's stat row exactly as his card prints it (cards._line): 'last' season or 'now' (this season so
+    far, in season). None when the card has no such row."""
+    from . import cards
+    st = av.state
+    if which == "now":
+        if not (st.in_season and st.current is not None):
+            return None
+        return cards._line("This season so far", st.current, st.kind)
+    if not st.past:
+        return None
+    return cards._line("Last season", st.past[0], st.kind)
+
+
+@tpl("t.talent.card", "talent", "pass 4: the man carrying the most of the talent input is a big leaguer the same-fact "
+     "guards leave bare (no last-season WAR to quote, or his record and service are the risk reason's facts): "
+     "another fact printed on his card, the first that holds: his WAR this season so far (in season); his OPS+ "
+     "or ERA+ last season; his plate appearances or innings last season; his career WAR (no count of seasons, so "
+     "it never repeats a length of service)")
+def _tt_card(D):
+    p = top_man(D.g, "talent") if D.kind == "trade" else None
+    if p is None or p.av.kind != "mlb":
+        return None
+    st = p.av.state
+    forms = []
+    now = _card_row(p.av, "now")
+    if now and now.get("played") and now.get("war") is not None:
+        x = w1(now["war"])
+        forms += [lambda who: f"{who}: {x} WAR so far this season.", lambda who: f"{who}: {x} WAR this season."]
+    last = _card_row(p.av, "last")
+    if last and last.get("played") and not _risk_same_man(D, p.av):
+        lab = "OPS+" if st.kind == "H" else "ERA+"
+        if last.get("rate") is not None:
+            r = int(last["rate"])
+            forms += [lambda who: f"{who} had {an(str(r))} {lab} last season.", lambda who: f"{who}: {r} {lab} last year."]
+        if last.get("pt"):
+            pt = last["pt"]
+            if st.kind == "H":
+                forms += [lambda who: f"{who} had {pt} plate appearances last season.", lambda who: f"{who}: {pt} PA last year."]
+            else:
+                forms += [lambda who: f"{who} threw {pt} innings last season.", lambda who: f"{who}: {pt} innings last year."]
+    if st.career_war is not None and int(st.mlb_seasons) >= 1 and not _risk_same_man(D, p.av):
+        cw = w1(round(float(st.career_war), 1) + 0.0)
+        forms += [lambda who: f"{who}: {cw} WAR in his career.", lambda who: f"{who}: career WAR {cw}."]
+    return _named_forms(D, p, *forms) if forms else None
+
+
+def prospect_perf(ps, pitcher: bool) -> str | None:
+    """'hit 30% better than his league last season': his latest minor-league line with real playing time, as the
+    headline of his card prints it (pipeline.cards uses this one function)."""
+    from . import prospects
+    cands = []
+    if ps.current is not None and getattr(ps, "todate_ok", False) and ps.current.games > 0:
+        cands.append((ps.current, True))
+    cands += [(l, False) for l in ps.lines]
+    for sl, now in cands:
+        t = sl.total
+        real = (t.outs >= prospects.REAL_OUTS) if pitcher else (t.pa >= prospects.REAL_PA)
+        if not real:
+            continue
+        idx = t.ra_index if pitcher else t.ops_index
+        if idx is None:
+            continue
+        when = " so far" if now else (" last season" if sl.seasons_ago == 1 else f" {number_word(sl.seasons_ago)} seasons ago")
+        if pitcher:
+            if idx >= 105:
+                s = f"allowed {round(100 - 10000 / idx)}% fewer runs than his league"
+            elif idx <= 95:
+                s = f"allowed {round(10000 / idx - 100)}% more runs than his league"
+            else:
+                s = "allowed about as many runs as his league"
+        else:
+            if idx >= 105:
+                s = f"hit {round(idx - 100)}% better than his league"
+            elif idx <= 95:
+                s = f"hit {round(100 - idx)}% worse than his league"
+            else:
+                s = "hit about as well as his league"
+        if now:
+            s = s.replace("allowed", "allowing").replace("hit ", "hitting ", 1)
+        return s + when
+    return None
+
+
+@tpl("t.risk.prospect_line", "risk", "pass 4: the man carrying the most of the risk input is a minor leaguer whose band "
+     "the talent reason already gives and who has played no higher than his level now: how he did against his "
+     "league in his latest real line, as the headline of his card prints it")
+def _tr_prospect_line(D):
+    p = top_man(D.g, "risk") if D.kind == "trade" else None
+    if p is None or p.av.kind != "minor" or p.av.prospect is None or p.av.prospect.era != "stats":
+        return None
+    ps = p.av.prospect
+    perf = prospect_perf(ps, ps.role == "pitcher")
+    if not perf:
+        return None
+    if perf.startswith(("hitting", "allowing")):
+        perf = "is " + perf
+    return _named_forms(D, p, lambda who: f"{who} {perf}.")
+
+
+def key_man_has_record(g) -> bool:
+    """The man the key sentence is about shows a record on his card (pass 4, 3c: a soft preference when the scored
+    five are chosen): a big leaguer with a season played among the lines his card prints, or a minor leaguer whose
+    card says how he did against his league. True when no man carries the key (the race, the roster)."""
+    k = g.key[0]
+    if g.kind == "trade":
+        p = top_man(g, k)
+        if p is None:
+            return True
+        av = p.av
+    else:
+        av = g.gets[0]
+    if av.kind == "mlb":
+        st = av.state
+        now = st.in_season and st.current is not None and getattr(st.current, "played", False)
+        return bool(now or any(getattr(ln, "played", False) for ln in st.past))
+    if av.kind == "minor" and av.prospect is not None and av.prospect.era == "stats":
+        return prospect_perf(av.prospect, av.prospect.role == "pitcher") is not None
+    return False
+
+
 @tpl("t.age.top", "age", "no sentence about the top two fits: the age of the man carrying the most of the age input")
 def _ta_top(D):
     p = top_man(D.g, "age") if D.kind == "trade" else None
@@ -1922,8 +2071,8 @@ def _tc_top(D):
 
 
 TRADE_ORDER = {
-    "talent": ("t.talent.two", "t.talent.one", "t.talent.career", "t.talent.prospect", "t.talent.top"),
-    "risk": ("t.risk.three", "t.risk.thin", "t.risk.prospect"),
+    "talent": ("t.talent.two", "t.talent.one", "t.talent.career", "t.talent.prospect", "t.talent.top", "t.talent.card"),
+    "risk": ("t.risk.three", "t.risk.thin", "t.risk.prospect", "t.risk.prospect_line"),
     "age": ("t.age.one", "t.age.two", "t.age.side", "t.age.top"),
     "control": ("control.reserve", "t.control.one", "t.control.two", "t.control.top"),
     "money": ("t.money.one",),
@@ -1979,9 +2128,13 @@ def _ordered(D, f: str) -> list:
     """The templates of input f in the order that best describes what moved it in this deal."""
     names = list(ORDER.get(f, ()))
     if D.kind == "trade" and f in TRADE_ORDER:
-        # the man (or men) the input is really about first (Grade.parts); the older side-based templates only as
-        # a fallback when no sentence about him fits (reasons() marks which, days.py counts it)
-        return list(TRADE_ORDER[f]) + [n for n in names if n not in TRADE_ORDER[f]]
+        # the man (or men) the input is really about (Grade.parts). Pass 4: the older side-based templates are
+        # retired as a fallback; they are used only when no man moved the input (focus is None: then every
+        # sentence is about the right man). No true sentence about him in two lines: NoReason, and the question
+        # is left out and counted (pipeline.days).
+        if focus(D.g, f) is not None:
+            return list(TRADE_ORDER[f])
+        return [n for n in names if n not in TRADE_ORDER[f]]
     side = _side_of_push(D, f)
     if D.kind == "trade" and f in ("talent", "control", "money"):
         two = [n for n in names if n in ("talent.pair", "talent.mains", "money.both")]
@@ -2031,15 +2184,31 @@ def _final(name: str, text: str) -> str:
     return text if name.startswith("t.") else shorten(text)
 
 
-def reason_for(D, f: str) -> tuple:
-    """(template id, sentence) for input f in this deal."""
-    for name in _ordered(D, f):
+def _render(D, name: str, lines: int) -> str | None:
+    """The template's sentence when it holds and fits `lines` lines, tried as if a reason may take that many."""
+    with _Lines(lines):
         facts = TEMPLATES[name].when(D)
         if facts:
             t = _final(name, facts["text"])
             if fits(t):
+                return t
+    return None
+
+
+def reason_for(D, f: str) -> tuple:
+    """(template id, sentence) for input f in this deal: every template in order at one line first (one line is
+    preferred), then every template again at two lines (pass 4: a true sentence about the right man always beats a
+    shorter one about the wrong man)."""
+    names = _ordered(D, f)
+    for lines in (1, REASON_LINES):
+        for name in names:
+            t = _render(D, name, lines)
+            if t:
                 return name, t
-    raise ValueError(f"no reason template holds for {f} in {D.g.extra.get('tid')}")
+    raise NoReason(f"no reason template holds for {f} in {D.g.extra.get('tid')}")
+
+
+REASON_LINES = 2          # words.REASON_LINES_MAX
 
 
 def reasons(g, consts: dict) -> list:
@@ -2069,11 +2238,13 @@ def check_template(g, consts: dict, tpl_id: str, text: str) -> str | None:
     t = TEMPLATES.get(tpl_id)
     if t is None:
         return f"unknown template {tpl_id}"
-    facts = t.when(Deal(g, consts))
-    if not facts:
+    D = Deal(g, consts)
+    # as reason_for tries it: at one line, and at two only when it does not hold or fit at one
+    now = _render(D, tpl_id, 1) or _render(D, tpl_id, REASON_LINES)
+    if not now:
         return f"template {tpl_id} is not true for this deal"
-    if _final(tpl_id, facts["text"]) != text:
-        return f"template {tpl_id} now says {_final(tpl_id, facts['text'])!r}, the file says {text!r}"
+    if now != text:
+        return f"template {tpl_id} now says {now!r}, the file says {text!r}"
     return None
 
 
@@ -2316,21 +2487,47 @@ def _age_lists(D):
 
 
 # ---------------------------------------------------------------- summary: the fact behind the key
-def _tail(g, k: str) -> str:
+def crosses(g, k: str) -> bool:
+    """Switching input k off carries the call across the line between yes and no (Grade.what_if)."""
+    return k in g.hinges and (int(g.verdict) <= 1) != (int(g.what_if[k]) <= 1)
+
+
+def tail_kind(g, k: str) -> str:
+    """Which ending the key's sentence takes (pass 4, 3c): 'decides' (switching it off crosses yes and no),
+    'strength' (it only moves the strength on the same side: Walk away to Lean no), 'against' (it pulls against the
+    call), 'biggest' (switching it off changes nothing)."""
     if k in g.hinges:
         if pulls_against(g, k):
-            # it pulls against the call: without it the call would be stronger, so say which call it keeps away
-            # (a bare 'holds it back' read as the reason for a no; 15 December check)
-            return f"that is what keeps this from being a {VERDICTS[g.what_if[k]]}"
+            return "against"
+        return "decides" if crosses(g, k) else "strength"
+    return "biggest"
+
+
+def _tail(g, k: str, short: bool = False) -> str:
+    t = tail_kind(g, k)
+    if short and t == "strength":
+        return f"that makes it a {VERDICTS[g.verdict]}, not a {VERDICTS[g.what_if[k]]}"
+    if short and t == "against":
+        return f"that keeps it from being a {VERDICTS[g.what_if[k]]}"
+    if t == "against":
+        # it pulls against the call: without it the call would be stronger, so say which call it keeps away
+        # (a bare 'holds it back' read as the reason for a no; 15 December check)
+        return f"that is what keeps this from being a {VERDICTS[g.what_if[k]]}"
+    if t == "decides":
         return "that decides it"
+    if t == "strength":
+        return f"that is what makes this a {VERDICTS[g.verdict]}, not a {VERDICTS[g.what_if[k]]}"
     return "that is the biggest point against the call" if pulls_against(g, k) else "that is the biggest reason"
 
 
 def _with_tail(g, k, fact):
     if not fact:
         return None
-    s = f"{fact}; {_tail(g, k)}."
-    return s if len(s) <= SUMMARY_MAX else (fact + "." if len(fact) < SUMMARY_MAX else None)
+    for short in (False, True):
+        s = f"{fact}; {_tail(g, k, short)}."
+        if len(s) <= SUMMARY_MAX:
+            return s
+    return fact + "." if len(fact) < SUMMARY_MAX else None
 
 
 @mtpl("sum.age.trade", "trade: ages on both sides; 'younger' when the mean age coming in is lower and the age "
@@ -2587,6 +2784,14 @@ def price_face(g, consts):
     return float(g.extra["paid_wins"]), float(face)
 
 
+def price_words(paid: float, face: float) -> str:
+    """The price sentence (pass 4, 3c: the shortest true wording, 22 words at most). `face` is his rate as it
+    stands, no aging and no pull toward average, times the playing time the projection expects for one season
+    (price_face): a per-season win figure, so it is said as the kind of player he plays like, never as an average
+    of his seasons."""
+    return f"Paid like {an(w1(paid))}-win player; on his record as it stands, he plays like {an(w1(face))}-win one"
+
+
 @mtpl("sum.price", "a signing: his record at face value is worth more than the pay and the price input pushed "
       "toward yes, or less and toward no")
 def _s_price(g, consts):
@@ -2599,8 +2804,7 @@ def _s_price(g, consts):
     p, x = pf
     if round(x, 1) == round(p, 1) or (x > p) != (d > 0):
         return None
-    return _with_tail(g, "price", f"Paid like {an(w1(p))}-win player, while {_poss(mname(g, g.gets[0]))} record as it "
-                                  f"stands, before aging, is worth about {w1(x)} WAR in the playing time he can expect")
+    return _with_tail(g, "price", price_words(p, x))
 
 
 @mtpl("sum.length", "a signing of two or more years: the sign of the length input says whether the years after "
@@ -2646,10 +2850,13 @@ def _s_generic(g, consts):
     words, pl = GENERIC[k]
     if g.kind != "trade" and k == "risk":
         words = f"How far to trust {_poss(mname(g, g.gets[0]))} record"
-    if k in g.hinges:
-        verb = ((f"keep this from being a {VERDICTS[g.what_if[k]]}" if pl else
-                 f"keeps this from being a {VERDICTS[g.what_if[k]]}") if pulls_against(g, k)
-                else ("decide it" if pl else "decides it"))
+    t = tail_kind(g, k)
+    if t == "against":
+        verb = f"{'keep' if pl else 'keeps'} this from being a {VERDICTS[g.what_if[k]]}"
+    elif t == "decides":
+        verb = "decide it" if pl else "decides it"
+    elif t == "strength":
+        verb = f"{'make' if pl else 'makes'} this a {VERDICTS[g.verdict]}, not a {VERDICTS[g.what_if[k]]}"
     else:
         verb = ("are" if pl else "is") + (" the biggest point against the call" if pulls_against(g, k) else " the biggest reason")
     return f"{words} {verb}."
@@ -2906,8 +3113,7 @@ def _b_price(g, consts):
     p, x = pf
     if round(x, 1) == round(p, 1) or (x > p) != (d > 0):
         return None
-    return (f"Paid like {an(w1(p))}-win player; {_poss(mname(g, g.gets[0]))} record as it stands, before aging, is "
-            f"worth about {w1(x)} WAR in the playing time he can expect.")
+    return price_words(p, x) + "."
 
 
 @mtpl("b.length", "a signing: one year, or the sign of the length input for the years after the first")
@@ -3080,6 +3286,19 @@ def _story_talent(g, consts) -> str | None:
     basis = g.extra.get("talent_basis")
     L = float(g.extra.get("talent_level", grade.REGULAR_WAR))
     P = F["pieces"]
+    if len(g.gets) == 1 and len(g.gives) == 1 and g.gets[0].kind == "mlb" and g.gives[0].kind == "mlb":
+        # pass 4, 3c: a one-for-one of big leaguers is always a comparison, both projections given; never 'the
+        # weakest player in the deal'. Said only when the better man is on the side the input favours.
+        a, b = g.gets[0], g.gives[0]
+        x, y = full_war(a), full_war(b)
+        d = float(g.deltas.get("talent", 0.0))
+        if round(x, 1) == round(y, 1) or (x > y) != (d > 0):
+            return None
+        if x > y:
+            return (f"You get the better player: {mname(g, a)}, {w1(x)} WAR projected {when_word(a)}, "
+                    f"against {w1(y)} for {mname(g, b)}")
+        return (f"You give up the better player: {mname(g, b)}, {w1(y)} WAR projected {when_word(b)}, "
+                f"against {w1(x)} for {mname(g, a)}")
     if F["kind"] == "two" and all(p.av.kind == "mlb" for p in P):
         a, b = (P[0], P[1]) if P[0].side == "in" else (P[1], P[0])
         x, y = full_war(a.av), full_war(b.av)
@@ -3117,7 +3336,8 @@ def _story_talent(g, consts) -> str | None:
         if better and x > max(others) and round(x, 1) > round(max(others), 1):
             return f"{verb} the best {who} in the deal: {mname(g, av)}, {w1(x)} WAR projected {when_word(av)}"
         if not better and x < min(others) and round(x, 1) < round(min(others), 1):
-            return f"{verb} the weakest {who} in the deal: {mname(g, av)}, {w1(x)} WAR projected {when_word(av)}"
+            # the man carrying talent is the deal's weakest big leaguer: say what he is in plain words (pass 4)
+            return f"{verb} little in {mname(g, av)}: {w1(x)} WAR projected {when_word(av)}"
     return (f"{verb} {mname(g, av)}, projected for {w1(x)} WAR {when_word(av)}, "
             f"{'above' if better else 'below'} {what} {w1(yard)}")
 
@@ -3360,7 +3580,8 @@ def story(g, f: str, consts) -> str | None:
 STORY_NOTE = {
     "talent": "the man (or two) carrying the talent input (Grade.parts): his full-season projection against the "
               "deal's average (basis 'deal') or an average regular's 2.0 (basis 'regular'), on the side his piece "
-              "says; 'best' / 'weakest' only when he is strictly top / bottom of the deal's big leaguers; two men "
+              "says; 'best' only when he is strictly top of the deal's big leaguers, 'little in X' when strictly bottom; "
+              "a one-for-one of big leaguers always as a comparison of the two projections; two men "
               "on different sides only when the better projection is on the side the input favours; a minor "
               "leaguer: better or lesser than the usual traded prospect, from his piece's sign",
     "risk": "the man carrying the most of the risk input: his projection against his record as it stands (both "

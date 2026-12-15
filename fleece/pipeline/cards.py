@@ -212,38 +212,9 @@ def _pline(label: str, sl, pitcher: bool) -> dict:
 
 
 def _perf(ps, pitcher: bool) -> str | None:
-    """'hit 30% better than his league' from his latest line with real playing time."""
-    cands = []
-    if ps.current is not None and ps.todate_ok and ps.current.games > 0:
-        cands.append((ps.current, True))
-    cands += [(l, False) for l in ps.lines]
-    for sl, now in cands:
-        t = sl.total
-        real = (t.outs >= prospects.REAL_OUTS) if pitcher else (t.pa >= prospects.REAL_PA)
-        if not real:
-            continue
-        idx = t.ra_index if pitcher else t.ops_index
-        if idx is None:
-            continue
-        when = " so far" if now else (" last season" if sl.seasons_ago == 1 else f" {explain.number_word(sl.seasons_ago)} seasons ago")
-        if pitcher:
-            if idx >= 105:
-                s = f"allowed {round(100 - 10000 / idx)}% fewer runs than his league"
-            elif idx <= 95:
-                s = f"allowed {round(10000 / idx - 100)}% more runs than his league"
-            else:
-                s = "allowed about as many runs as his league"
-        else:
-            if idx >= 105:
-                s = f"hit {round(idx - 100)}% better than his league"
-            elif idx <= 95:
-                s = f"hit {round(100 - idx)}% worse than his league"
-            else:
-                s = "hit about as well as his league"
-        if now:
-            s = s.replace("allowed", "allowing").replace("hit ", "hitting ", 1)
-        return s + when
-    return None
+    """'hit 30% better than his league' from his latest line with real playing time (explain.prospect_perf: one
+    function, so a reason quoting it says exactly what the card says)."""
+    return explain.prospect_perf(ps, pitcher)
 
 
 def prospect_card(av, consts: dict) -> dict:
@@ -416,14 +387,14 @@ def rule5_question(d, consts: dict) -> dict:
 
 
 def fold_cards(q: dict) -> dict:
-    """P2: a question screen shows at most 120 words before the reasons. On a big trade the GET / GIVE row
+    """P2: a question screen shows at most words.prose_max(men) words before the reasons. On a big trade the GET / GIVE row
     already names every man, so the last cards of the longer side fold behind one tap ("2 more players")
     until the open screen fits, keeping at least one card a side open. q["open"] = [cards open on GET, on GIVE]
     is written only when something folds (site/js/view.js reads it)."""
-    from .words import PROSE_MAX, keep_counts, prose_words
+    from .words import keep_counts, men_in, prose_max, prose_words
     n_get, n_give = len(q["get"]), len(q["give"])
     kg, kv = keep_counts(n_get, n_give)
-    room = PROSE_MAX - 2                     # the day may add a two-word label ("The closer")
+    room = prose_max(men_in(q)) - 2          # the day may add a two-word label ("The closer"); pass 4: scaled to the deal
     while prose_words({**q, "open": [kg, kv]}) > room and (kg > 1 or kv > 1):
         if kv > 1 and (kv >= kg or kg <= 1):
             kv -= 1

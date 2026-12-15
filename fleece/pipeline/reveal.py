@@ -140,6 +140,28 @@ def signed(x: float) -> str:
     return f"{v:+.1f}"
 
 
+def ledger_span(n: int, in_season: bool, years: int | None = None) -> str:
+    """The table's short span (pass 4: each row on its two lines at 390 px): '3-year deal', 'This season',
+    'Next season', '7 seasons' (in season the first of them is what is left of it)."""
+    if years:
+        return f"{years}-year deal"
+    if n == 1:
+        return "This season" if in_season else "Next season"
+    return f"{n} seasons"
+
+
+def _fate_short(av, res: dict, after_reach: bool = True) -> str:
+    """What a minor leaguer or a player to be named went on to do, for the table's detail line (after 'About 1 in
+    2 reach the majors;' when `after_reach`)."""
+    a = av.asset
+    pid = realized.career_pid(a) if av.kind == "minor" else a.pid
+    if res["seasons"] == 0:
+        if pid is None:
+            return "he never did" if after_reach else "never in the majors"
+        return "not in his next 8 seasons" if after_reach else "no big-league games in 8 seasons"
+    return f"then {explain.w1(res['war_window'])} WAR"
+
+
 def _fate(av, res: dict) -> str:
     """What a minor leaguer or a player to be named went on to do (outcome side), short."""
     a = av.asset
@@ -153,7 +175,7 @@ def _fate(av, res: dict) -> str:
 
 
 def _minor_label(av, consts: dict) -> str:
-    """'LHP, 26, High-A': his card's position, age and level (the scout's band goes on the second line)."""
+    """'LHP, 26, High-A': his card's position, age and level."""
     c = cards.prospect_card(av, consts)
     lvl = c["head"].split(":")[0].rstrip(".")
     bits = [c["pos"]] + ([str(c["age"])] if c.get("age") is not None else []) + ([lvl] if not lvl.startswith(("Age ", "Minor")) else [])
@@ -169,6 +191,8 @@ def pay_words(av, pay: float) -> str:
 
 
 RESERVE_PAY = "pay not counted (no free agency yet)"
+RESERVE_ROW = "pay not counted"            # the table's row; the reason goes once under the table (RESERVE_NOTE)
+RESERVE_NOTE = "Pay is not counted for a man with no free agency yet."
 
 
 def _ledger_row(av, row: dict, res: dict, consts: dict, years: int | None = None) -> dict:
@@ -179,18 +203,23 @@ def _ledger_row(av, row: dict, res: dict, consts: dict, years: int | None = None
     if av.kind == "mlb":
         out["name"] = a.name
         out["label"] = f"{av.state.pos}, {int(av.state.age)}"
-        span = (f"Over the {years}-year deal" if years else _span(row["seasons"], row["in_season"]))
-        out["detail"] = (f"{span}: projected {explain.w1(row['war'])} WAR, {pay_words(av, row['pay'])}; "
-                         f"produced {explain.w1(res['war_window'])}.")
+        span = ledger_span(row["seasons"], row["in_season"], years)
+        pay = pay_words(av, row["pay"])
+        if pay == RESERVE_PAY:
+            pay = RESERVE_ROW
+            out["reserve"] = True
+        out["detail"] = f"{span}: {explain.w1(row['war'])} WAR, {pay}; made {explain.w1(res['war_window'])}."
     elif av.kind == "minor" and row.get("reach"):
+        # pass 4: each row on its two lines at 390 px. The scout's band was on his card before the answer; the table
+        # keeps the chance of arriving it stands for (the band is kept in the data for the validator, not shown)
         out["name"] = a.name
-        out["label"] = f"{_minor_label(av, consts)}, {row['band']}"
-        out["detail"] = f"{row['reach'][0].upper()}{row['reach'][1:]} reach the majors. {_fate(av, res)}"
+        out["label"] = _minor_label(av, consts)
+        out["band"] = row["band"]
+        out["detail"] = f"{row['reach'][0].upper()}{row['reach'][1:]} reach the majors; {_fate_short(av, res)}."
     else:
         out["name"] = (a.name if a.name and a.name != "PTBNL" else "Player to be named")
         out["label"] = "player to be named" if av.kind == "ptbnl" else "minor leaguer"
-        what = "the usual player to be named" if av.kind == "ptbnl" else "the usual minor leaguer traded"
-        out["detail"] = f"Counted as {what}. {_fate(av, res)}"
+        out["detail"] = f"Counted as the usual one; {_fate_short(av, res, False)}."
     return out
 
 
@@ -210,6 +239,8 @@ def ledger(g, res: dict, consts: dict) -> dict | None:
     foot.append({"k": "race", "label": FOOT_LABEL["race"], "w": L["race"], "worth": signed(L["race"])})
     foot.append({"k": "net", "label": f"Net: {L['verdict']}", "w": L["net"], "worth": signed(L["net"])})
     out = {"caption": LEDGER_CAPTION, "rows": rows, "foot": foot}
+    if any(r.get("reserve") for r in rows):
+        out["note"] = RESERVE_NOTE
     if g.kind == "trade":
         out["heads"] = dict(LEDGER_HEADS)
     return out

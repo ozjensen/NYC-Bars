@@ -895,6 +895,8 @@ dialog li + li { margin-top: .35rem; }
 /* reasons on one line at 390: the tick box stays, the keyboard number goes (as in Nightgame); keys 1-4 still work */
 .reason .reason-key { display: none; }
 .reason { gap: .45rem; font-size: .85rem; }
+/* pass 4: a reason may take two lines; the tick box sits level with the first (base.css centres the block) */
+.chip.reason::before { margin-top: calc((1.15em - .9rem) / 2); }
 
 /* The ledger (pass 3) */
 .ledger .lg-name { font-weight: 700; }
@@ -910,3 +912,5 @@ dialog li + li { margin-top: .35rem; }
 .chip::before { border-color: var(--navy); }
 @media (hover: hover) { .chip:hover, .reason:hover { background: rgba(26, 33, 66, .08); } }
 .chip:active, .reason:active { background: var(--pink); border-color: var(--navy); color: var(--navy); }
+/* pass 4: the note under the table (why pay is not counted for some men) */
+.ledger .lg-note { margin: .35rem 0 0; color: var(--navy-soft); font-size: var(--t-label); }

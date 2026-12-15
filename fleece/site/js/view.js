@@ -239,7 +239,7 @@ function menLines(ans) {
 }
 
 // The ledger (pass 3): man by man, what he is worth to a typical club after pay, then the roster fit, the
-// club's place in the race and the net. Two lines a man so it fits a 360px screen; the numbers add up.
+// club's place in the race and the net. Two lines a man (pass 4: each on one line at 390 px); the numbers add up.
 function ledgerView(L) {
   const row = (r) => h('li', { class: `lg-row lg-${r.side}` },
     h('p', { class: 'lg-line' }, h('span', { class: 'lg-name' }, r.name), ' ', h('span', { class: 'lg-label' }, r.label),
@@ -258,7 +258,8 @@ function ledgerView(L) {
     items.push(row(r));
   }
   return h('section', { class: 'ledger' }, h('h4', { class: 'eyebrow' }, L.caption),
-    h('ul', { class: 'lg-list' }, items, L.foot.map(foot)));
+    h('ul', { class: 'lg-list' }, items, L.foot.map(foot)),
+    L.note ? h('p', { class: 'lg-note' }, L.note) : null);
 }
 
 // The reveal (playtest P1): the call line, the real names, the summary and the what-if, then the memo

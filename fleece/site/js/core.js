@@ -9,6 +9,7 @@ export const DEFAULT_CONFIG = {
   shot_clock_seconds: 0,
   questions_per_day: 10,
   scored_per_day: 5,
+  lock_call: true,
   titles: [
     { min: 90, title: 'Executive of the Year' },
     { min: 78, title: 'GM' },

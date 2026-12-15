@@ -149,3 +149,6 @@ dialog h3 { font-size: 1rem; margin-top: 1rem; }
 .ledger .lg-foot { border-top: 1px solid var(--line); padding-top: .3rem; }
 .ledger .lg-net .lg-name, .ledger .lg-net .lg-worth { font-size: 1.05rem; }
 .ledger .lg-head { color: #333; font-weight: 700; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; margin-top: .2rem; }
+/* pass 4: each table row on its two lines at 390 px (name line, detail line) */
+.ledger .lg-label, .ledger .lg-detail { font-size: .8125rem; }
+.ledger .lg-note { margin: .35rem 0 0; color: #555; font-size: .8125rem; }

@@ -39,6 +39,10 @@ function serve() {
 
 function assert(cond, msg) { if (!cond) { throw new Error('CHECK FAILED: ' + msg); } }
 const words = (s) => (s.match(/[A-Za-z0-9$%½.,'’-]+/g) || []).filter((w) => /[A-Za-z0-9]/.test(w)).length;
+// the reading limits (pipeline/words.py LIMITS; tests/test_words.py checks the two copies agree)
+const LIMITS = { prose: [120, 12, 168], reveal: [95, 5, 115], memo: 160, tableMen: 8, reasonLines: { 360: 3, 390: 2, 430: 2 } };
+const scaled = (b, men) => Math.min(b[2], b[0] + b[1] * Math.max(0, men - 2));
+const menIn = (q) => (q.kind === 'trade' ? q.get.length + q.give.length : 1);
 const COACH = ['Do it = clearly worth it. Lean yes = a small win.',
   'The reason that counts is the one that would flip the answer if you took it away.'];
 
@@ -117,11 +121,34 @@ const COACH = ['Do it = clearly worth it. Lean yes = a small win.',
     if (strategy === 'perfect') { call = a.verdict; factor = a.key[0]; } else if (strategy === 'lazy') { call = 1; factor = fs_[0]; } else { call = (a.verdict + [0, 1, 0, 2, 0, 3, 1, 0, 2, 0][i]) % 4; factor = i % 3 === 0 ? fs_.find((c) => !a.key.includes(c)) || fs_[0] : a.key[0]; }
     const kindShot = qd.kind;
     if (!shotKind[kindShot]) { await snap(`01-question-${kindShot}`); }
-    // keys 1-4 make the call; changing your mind before the second tap is allowed
-    await page.keyboard.press(String(((call + 1) % 4) + 1));
+    const locked = cfg.lock_call !== false;
+    // keys 1-4 make the call; with lock_call off, changing your mind before the second tap is allowed
+    if (!locked) await page.keyboard.press(String(((call + 1) % 4) + 1));
     await page.click(`.call[data-call="${call}"]`);
     assert(await page.$eval(`.call[data-call="${call}"]`, (el) => el.getAttribute('aria-pressed') === 'true'), 'chosen call is marked');
     assert((await page.$$('.call[aria-pressed="true"]')).length === 1, 'only one call is marked');
+    if (locked) {
+      // the call locks on the first tap: the other three are disabled and a tap on one changes nothing
+      const lockState = () => page.$$eval('.call', (els) => els.map((e) => ({ c: Number(e.dataset.call), on: e.getAttribute('aria-pressed') === 'true', off: e.disabled, tab: e.tabIndex, op: Number(getComputedStyle(e).opacity) })));
+      let st = await lockState();
+      assert(st.filter((b) => b.off).length === 3 && !st[call].off, `q${qd.n}: the three calls not chosen are disabled`);
+      assert(st.filter((b) => b.off).every((b) => b.op < 0.7), `q${qd.n}: the disabled calls are dimmed`);
+      if (i === 0) {
+        const other = (call + 2) % 4;
+        await page.$eval(`.call[data-call="${other}"]`, (el) => el.click());
+        await page.click(`.call[data-call="${other}"]`, { force: true });
+        st = await lockState();
+        assert(st[call].on && !st[other].on, `q${qd.n}: a tap on another call changed a locked call`);
+        assert((await page.$eval('.calls', (el) => el.getAttribute('aria-label'))).includes('locked'), 'the call group says the call is locked');
+        // a reload keeps the call locked and the reasons showing
+        await page.reload();
+        await page.waitForSelector(`.screen-question[data-n="${i + 1}"]`);
+        st = await lockState();
+        assert(st[call].on && st.filter((b) => b.off).length === 3, `q${qd.n}: after a reload the call is still locked`);
+        assert(!(await page.$eval('.reasons', (el) => el.hidden)), `q${qd.n}: after a reload the reasons still show`);
+        await snap('01b-call-locked', false);
+      }
+    }
     const shown = await page.$$eval('.reason', (els) => els.map((e) => ({ f: e.dataset.factor, t: e.querySelector('.reason-text').textContent, w: e.getBoundingClientRect().width })));
     assert(JSON.stringify(shown.map((r) => r.f)) === JSON.stringify(fs_), 'reasons match the day file');
     assert(shown.every((r, k) => r.t === qd.reasons[k].text), 'reason wording matches the day file');
@@ -156,7 +183,9 @@ const COACH = ['Do it = clearly worth it. Lean yes = a small win.',
     assert(await page.$eval('details.memo', (el) => !el.open), 'the memo is closed by default');
     const revealText = await page.innerText('.reveal-top');
     const rl = revealText.toLowerCase();       // a look may print some parts in capitals
-    assert(words(revealText) <= 90, `q${qd.n}: ${words(revealText)} words on the reveal before any tap`);
+    const revMax = scaled(LIMITS.reveal, menIn(qd));
+    assert(words(revealText) <= revMax, `q${qd.n}: ${words(revealText)} words on the reveal before any tap (at most ${revMax})`);
+    assert(rl.includes(`you: ${cfg.calls[call].toLowerCase()}`), `q${qd.n}: the call shown is the one tapped`);
     assert(rl.includes(a.headline.toLowerCase()), `q${qd.n}: headline with real names is shown`);
     assert(rl.includes(a.memo.summary.toLowerCase()) && rl.includes(a.memo.hinge.toLowerCase()), 'summary and hinge are shown');
     assert(rl.includes(core.TAG_TEXT[core.outcomeTag(call, a.verdict, a.result)].toLowerCase()), 'the outcome tag is shown');
@@ -167,9 +196,10 @@ const COACH = ['Do it = clearly worth it. Lean yes = a small win.',
     const memoText = await page.innerText('details.memo');
     for (const n of names) assert(memoText.toLowerCase().includes(n.toLowerCase()), `q${qd.n}: ${n} is named in the memo`);
     // prose only, as tests/e2e/render_check.cjs counts it: not the strip's cells nor its screen-reader line
-    const skipText = await page.$$eval('details.memo .strip-cells, details.memo .sr-only, details.memo table', (els) => els.map((e) => e.innerText).join(' '));
+    // the per-man table (the ledger) is a table: not counted as memo prose (pass 4)
+    const skipText = await page.$$eval('details.memo .strip-cells, details.memo .sr-only, details.memo table, details.memo .ledger', (els) => els.map((e) => e.innerText).join(' '));
     const memoWords = words(memoText) - words(skipText) - words('Read the memo');
-    assert(memoWords <= 160, `q${qd.n}: ${memoWords} words in the memo`);
+    assert(memoWords <= LIMITS.memo, `q${qd.n}: ${memoWords} words in the memo`);
     assert((await page.$$('details.memo .card')).length === 0, 'the full cards are not repeated in the reveal');
     if (qd.kind !== 'rule5') {   // the ledger: one row per man, and its lines add up to its net
       const rows = await page.$$eval('details.memo .ledger .lg-row', (els) => els.length);
@@ -267,7 +297,27 @@ const COACH = ['Do it = clearly worth it. Lean yes = a small win.',
   assert(foot.includes('Chadwick Baseball Bureau'), 'Chadwick credit in the footer');
   assert(errors.length === 0, 'browser errors: ' + errors.join(' | '));
 
-  console.log(JSON.stringify({ day, strategy, look: look || 'nightgame (default)', score, title, points, errors: errors.length }));
+  // with lock_call false in the config (served patched here) the call can still be changed before the reason
+  let unlockedOk = null;
+  if (cfg.lock_call !== false) {
+    const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    await ctx2.route('**/config.json', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(SITE, 'config.json'), 'utf8')), lock_call: false }) }));
+    const p2 = await ctx2.newPage();
+    await p2.goto(`${base}?day=${day}${q}`);
+    await p2.waitForSelector('.screen');
+    if (await p2.$('.screen-intro')) await p2.click('.screen-intro .btn');
+    await p2.waitForSelector('.screen-question[data-n="1"]');
+    await p2.click('.call[data-call="0"]');
+    assert((await p2.$$eval('.call', (els) => els.filter((e) => e.disabled).length)) === 0, 'with lock_call false no call is disabled');
+    await p2.click('.call[data-call="3"]');
+    const on = await p2.$$eval('.call', (els) => els.filter((e) => e.getAttribute('aria-pressed') === 'true').map((e) => Number(e.dataset.call)));
+    assert(JSON.stringify(on) === '[3]', `with lock_call false the call can be changed, saw ${JSON.stringify(on)}`);
+    assert(!(await p2.$eval('#about-lock', (el) => el.textContent)), 'with lock_call false How it works does not say the call locks');
+    unlockedOk = true;
+    await ctx2.close();
+  }
+
+  console.log(JSON.stringify({ day, strategy, look: look || 'nightgame (default)', score, title, points, errors: errors.length, lockedCallChecked: cfg.lock_call !== false, unlockedOk }));
   await browser.close();
   server.close();
 })().catch((err) => { console.error(String(err.stack || err)); process.exit(1); });

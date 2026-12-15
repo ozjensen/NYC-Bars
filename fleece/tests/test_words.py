@@ -8,6 +8,7 @@ Two halves:
 from __future__ import annotations
 
 import json
+from collections import Counter
 import re
 import shutil
 from pathlib import Path
@@ -254,21 +255,50 @@ def test_lazy_player_check_fails_on_a_giveaway_set(sandbox):
             a["key"] = ["age"]
             _reseal(day, q, a)
         _save(d, n, day)
-    assert any("lazy player" in p for p in _found(sandbox, "lazy"))
+    assert any("lazy pairing" in p for p in _found(sandbox, "lazy"))
 
 
 # ------------------------------------------------------------------ lazy players and share text
+def _lazy_view():
+    card = {"month": "July", "in_season": True, "w": 50, "l": 40, "wpct": 50 / 90, "strong": 2, "weak": 1,
+            "n_in": 2, "mlb_in": 0, "pros_in": 2, "war_in": 0.0, "age_in": 22.0, "ctrl_in": 0, "pay_in": 0.0,
+            "career_in": 0.0, "n_out": 1, "mlb_out": 1, "pros_out": 0, "war_out": 2.5, "age_out": 33.0,
+            "ctrl_out": 1, "pay_out": 2.0, "career_out": 20.0, "years": 0, "paid_wins": 0.0}
+    return {"kind": "trade", "verdict": 1, "key": ["age"], "minors_in": 2, "minors_out": 0, "card": card,
+            "reasons": [{"f": "talent", "text": "The starter leaving had 2.5 WAR last season.", "dir": -1},
+                        {"f": "age", "text": "You get younger: 22 for 33.", "dir": 1},
+                        {"f": "risk", "text": "His best year stands alone.", "dir": -1},
+                        {"f": "money", "text": "The starter leaving is paid like a 2.0-win player.", "dir": 1}]}
+
+
 def test_lazy_players_score_as_the_game_does():
-    v = {"kind": "trade", "verdict": 1, "key": ["age"], "minors_in": 2, "minors_out": 0,
-         "reasons": [{"f": "age", "text": "You get younger: 24 for 33.", "dir": 1},
-                     {"f": "talent", "text": "He had 3.0 WAR last season.", "dir": -1},
-                     {"f": "risk", "text": "His best year stands alone.", "dir": -1}]}
-    p = lazy.players(v)
-    assert p["always Lean yes"] == 7 + 3
-    assert p["(c) Lean yes + age / Lean no + price"] == 10
-    assert p["(b) deal shape"] == 7 + 3
-    assert p["read the reasons"] == 4          # two of three point no: Lean no, one step off, first 'no' reason
-    assert lazy.read_gap(v) == 4 - 7
+    """Pass 4: a call rule that reads only the question screen, paired with a rule for the reason; points as the
+    game gives them (7/4/1/0 for the call, 3 for the key reason)."""
+    v = _lazy_view()
+    order = lazy.KeyOrder().fit([v])
+    p = lazy.players(v, order)
+    assert p[lazy.pair_name("always Lean yes", "first reason")] == 7            # right call, talent is not the key
+    assert p[lazy.pair_name("always Lean yes", "commonest-key order")] == 10    # age is the only key seen
+    assert p[lazy.pair_name("always Walk away", "first reason")] == 1
+    assert p[lazy.pair_name("deal shape (more prospects in, yes), lean", "first reason")] == 7
+    assert p[lazy.pair_name("the younger side, yes, strong", "first reason")] == 4
+    assert p[lazy.pair_name("more last-season WAR coming in, yes, lean", "first reason")] == 4     # says Lean no
+    # a yes call takes the reason about the man you get; a no call the one about a man leaving
+    assert lazy._side_reason(v, lazy.LEAN_YES, order) == "age"
+    assert lazy._side_reason(v, lazy.LEAN_NO, order) == "talent"
+    assert lazy._biggest(v, lazy.LEAN_YES) == "age"                             # 33 is the biggest number
+    # every pairing is measured; a random call averages the four calls
+    assert len(p) == (len(lazy.CALL_RULES) + 1) * 4
+    assert p[lazy.pair_name(lazy.RANDOM, "commonest-key order")] == (4 + 7 + 4 + 1) / 4 + 3
+
+
+def test_lazy_call_rules_read_only_the_question_screen():
+    """The call rules see the cards (view['card']), never the reasons or the answer: changing those leaves the
+    call the same."""
+    v = _lazy_view()
+    w = dict(v, verdict=3, key=["talent"], reasons=list(reversed(v["reasons"])))
+    for name, rule in lazy.CALL_RULES.items():
+        assert rule(v) == rule(w), name
 
 
 def test_share_string_v2():
@@ -297,11 +327,14 @@ def test_every_reason_is_true_short_and_clean(sample):
     consts, P = sample
     for d in P:
         g = d.grade
-        R = explain.reasons(g, consts)
+        try:
+            R = explain.reasons(g, consts)
+        except explain.NoReason:
+            continue        # pass 4: no right-man sentence fits two lines; the question is left out of the days
         assert [r["f"] for r in R] == list(g.chips)
         for r in R:
-            assert len(r["text"]) <= explain.REASON_MAX, r["text"]
-            assert explain.fits(r["text"]), r["text"]
+            # pass 4: one line preferred, two allowed (at 390 and 430 wide; three at 360)
+            assert explain.fits(r["text"], 2), r["text"]
             assert explain.check_template(g, consts, r["tpl"], r["text"]) is None
             assert explain.banned_in(r["text"]) is None, r["text"]
             assert not re.search(r"\b(19|20)\d\d\b", r["text"])
@@ -440,11 +473,97 @@ def test_shipped_days_pass_text_guards():
                 assert a["ledger"].get("heads") == {"in": "You get", "out": "You give up"}
 
 
-def test_side_players_scored():
-    v = {"kind": "trade", "verdict": 1, "key": ["talent"], "minors_in": 0, "minors_out": 0,
-         "reasons": [{"f": "age", "text": "Your new CF is 24.", "dir": 1},
-                     {"f": "talent", "text": "Your new CF had 3.0 WAR last season.", "dir": 1},
-                     {"f": "money", "text": "The starter leaving is paid like a 2.0-win player.", "dir": 1}]}
-    assert lazy.side_count(v) == (2, 1)
-    p = lazy.players(v)
-    assert "(s) side the reasons talk about" in p and "(s) side the reasons talk about, strong" in p
+def test_held_out_reason_model_learns_and_scores():
+    """The reason model learns which reason tends to be the key from other days, and is scored on days it never
+    saw; all four splits are reported with the worst."""
+    v = _lazy_view()
+    by_day = {d: [v] for d in range(1, 9)}
+    held = lazy.heldout_pairs(by_day)
+    r = held[lazy.pair_name("always Lean yes", lazy.MODEL_REASON)]
+    assert set(r) == {"fit odd, test even", "fit even, test odd", "fit first half, test second",
+                      "fit second half, test first", "worst"}
+    assert r["worst"] == 100.0                     # the same question every day: the model learns age at once
+
+
+# ------------------------------------------------------------------ pass 4: limits, endings, one-for-one, lock
+def test_limits_table_scales_with_the_men():
+    """Question prose 120 words up to two men, 12 more per further man, at most 168; the reveal 95, 5 more per man
+    past two, at most 115; the memo 160 without the table; the table at most 8 men."""
+    W = _words_mod
+    assert [W.prose_max(m) for m in (1, 2, 3, 4, 6, 8, 12)] == [120, 120, 132, 144, 168, 168, 168]
+    assert [W.reveal_max(m) for m in (1, 2, 4, 6, 8)] == [95, 95, 105, 115, 115]
+    assert W.MEMO_MAX == 160 and W.TABLE_MEN_MAX == 8
+    assert W.LIMITS["reason_lines"] == {360: 3, 390: 2, 430: 2}
+    assert W.men_in({"kind": "trade", "get": [{}, {}], "give": [{}, {}]}) == 4
+    assert W.men_in({"kind": "fa", "player": {}}) == 1
+
+
+def test_limits_copies_agree():
+    """The browser checks carry their own copy of the limits: it must be the same table as pipeline/words.py."""
+    L = _words_mod.LIMITS
+    want = (f"const LIMITS = {{ prose: [{', '.join(map(str, L['prose']))}], reveal: [{', '.join(map(str, L['reveal']))}], "
+            f"memo: {L['memo']}, tableMen: {L['table_men']}, reasonLines: {{ "
+            + ", ".join(f"{k}: {v}" for k, v in sorted(L['reason_lines'].items())) + " } };")
+    for f in ("play_day.cjs", "render_check.cjs"):
+        assert want in (ROOT / "tests" / "e2e" / f).read_text(), f
+
+
+def test_ending_rule():
+    """'decides it' only when switching the key off carries the call across yes and no; 'makes this a X, not a Y'
+    must match the call and the printed what-if."""
+    E = _words_mod.ending_claims
+    ok = {"memo": {"verdict": "Lean yes", "summary": "You get younger; that decides it.",
+                   "hinge": "Without his age, this is a Lean no."}}
+    assert not E(ok)
+    same = {"memo": {"verdict": "Walk away", "summary": "He is old; that decides it.",
+                     "hinge": "Without his age, this is a Lean no."}}
+    assert E(same)
+    strength = {"memo": {"verdict": "Walk away", "summary": "He is old; that is what makes this a Walk away, not a Lean no.",
+                         "hinge": "Without his age, this is a Lean no."}}
+    assert not E(strength)
+    wrong = dict(strength, memo=dict(strength["memo"], hinge="Without his age, this is a Lean yes."))
+    assert E(wrong)
+
+
+def test_tail_kinds_follow_the_what_if(sample):
+    consts, P = sample
+    seen = Counter()
+    for d in P:
+        g = d.grade
+        for k in g.key:
+            t = explain.tail_kind(g, k)
+            seen[t] += 1
+            if t == "decides":
+                assert (int(g.verdict) <= 1) != (int(g.what_if[k]) <= 1)
+            if t == "strength":
+                assert (int(g.verdict) <= 1) == (int(g.what_if[k]) <= 1) and g.what_if[k] != g.verdict
+            if t == "biggest":
+                assert k not in g.hinges
+    assert seen["decides"] and seen["strength"]
+
+
+def test_one_for_one_is_a_comparison(sample):
+    """A one-for-one of big leaguers keyed on talent: the summary compares both projections and never calls one
+    man 'little'."""
+    consts, P = sample
+    n = 0
+    for d in P:
+        g = d.grade
+        if not (len(g.gets) == 1 and len(g.gives) == 1 and g.gets[0].kind == "mlb" and g.gives[0].kind == "mlb"):
+            continue
+        s = explain._story_talent(g, consts)
+        if s is None:
+            continue
+        n += 1
+        assert s.startswith(("You get the better player: ", "You give up the better player: ")), s
+        assert s.count("WAR") == 1 and " against " in s and "little" not in s
+    assert n
+
+
+def test_lock_call_is_in_the_config():
+    cfg = json.loads((ROOT / "site" / "config.json").read_text())
+    assert cfg.get("lock_call") is True
+    core = (ROOT / "site" / "js" / "core.js").read_text()
+    assert "lock_call: true" in core
+    app = (ROOT / "site" / "js" / "app.js").read_text()
+    assert "lock_call" in app and "pending" in app

@@ -970,6 +970,17 @@ dialog strong { font-weight: 700; }
 .club-note { font-size: var(--fs-note); color: var(--paint-dim); }
 .reason { padding-left: 1.9rem; font-size: .875rem; }
 .chip.reason::before { left: .55rem; }
+/* pass 4: a reason may take two lines. The bulb becomes the reason's own number slot, so it sits level with the
+   first line whether the reason takes one line or two (base.css centres the text block in the button). */
+.chip.reason { padding-left: .55rem; gap: .55rem; }
+.chip.reason::before { display: none; }
+.chip.reason .reason-key {
+  display: block; flex: none; box-sizing: border-box; width: .8rem; height: .8rem;
+  margin-top: calc((1.15em - .8rem) / 2); overflow: hidden; color: transparent;
+  border: 2px solid var(--paint-dim); border-radius: 50%;
+}
+.chip.reason:active .reason-key { border-color: var(--lamp); background: var(--lamp); }
+@media (hover: hover) { .chip.reason:hover .reason-key { border-color: var(--lamp); } }
 .stats-minor { font-size: var(--fs-note); }
 .stats-minor thead th, .stats-minor thead th:not(.when) { width: auto; padding-inline: .15rem; }
 .stats-minor thead th.when, .stats-minor .when { width: 2.9rem; }
@@ -990,3 +1001,6 @@ dialog strong { font-weight: 700; }
 .ledger .lg-worth[data-sign="neg"] { color: var(--neg); }
 .ledger .lg-foot { border-top: 1px solid var(--rule); padding-top: .3rem; }
 .ledger .lg-head { color: var(--paint-dim); font-weight: 700; font-size: var(--fs-note); text-transform: uppercase; letter-spacing: .04em; margin-top: .2rem; }
+/* pass 4: each table row on its two lines at 390 px (name line, detail line) */
+.ledger .lg-label, .ledger .lg-detail { font-size: .8125rem; }
+.ledger .lg-note { margin: .35rem 0 0; color: var(--paint-dim); font-size: .8125rem; }

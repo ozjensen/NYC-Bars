@@ -1,33 +1,54 @@
 """Lazy players: shortcuts a player could use without thinking, scored the way the game scores.
 
 Used by pipeline.days (to pick scored sets that blunt them) and pipeline.validate (to measure them on the
-day files). Each player sees only what the screen shows before the answer (the reasons' words and the
-cards), plus, for "read the reasons", which way each reason points (a fair stand-in for a reader who
-takes each fact at its word).
+day files).
+
+The call locks when it is tapped (site/config.json "lock_call", pass 4), so a lazy player is a PAIR:
+  * a CALL RULE, which sees only what the question screen shows before the call: the club panel, the
+    GET / GIVE row, the cards, the contract, the month. Each rule is one cue, no weighing, used in a strong
+    form (Do it / Walk away) and a lean form (Lean yes / Lean no).
+  * a REASON RULE, which sees everything, the four reasons and the player's own call included.
+Every pairing of a call rule with a reason rule is scored on the scored sets, and none may average above
+LIMIT (55 of 100). One reason rule is a model (the key given the call and the reasons' wording), fitted on
+half of the days and scored on the other half, four ways.
+
+For information only, with no limit:
+  * a held-out model that WEIGHS the card (kind, month, men and prospects each way, ages, last-season WAR in
+    and out, control and pay, the club's record and strong / weak spots, contract years and pay-as-wins).
+    That is playing the game, not dodging it; its score says how much of the sharp call can be read off the
+    question screen before the reasons.
+  * "only if the call could be changed": the old players that read the reasons to choose the call (read the
+    reasons, the two side players, the side model, the wording model's call). With lock_call true none of
+    them is possible in the app.
 
 A question is described by a small dict ("view"):
   kind      "trade" | "fa" | "rule5"
   verdict   0..3 (Do it .. Walk away)
   key       accepted key inputs
   reasons   [{"f", "text", "dir"}] in screen order; dir +1 toward yes, -1 toward no, 0 neither
-  minors_in, minors_out   prospects on the GET and GIVE sides (trades)
+  card      what the question screen shows before the call (card_facts)
+  minors_in, minors_out, years   (kept for the older players)
 
 Points are on the game's scale for one question: 7 / 4 / 1 / 0 for the call, +3 for a key reason (10 max),
 so a player's average x 10 is his score out of 100.
 """
 from __future__ import annotations
 
+import math
 import re
 
 CALL_POINTS = (7, 4, 1, 0)
 KEY_POINTS = 3
-LEAN_YES, LEAN_NO = 1, 2
-ORDER_A = {"trade": ("age", "talent", "control", "risk", "money"),
-           "fa": ("price", "length", "risk", "age", "race"),
-           "rule5": ("risk", "age", "race", "roster")}
-COMMON_KEY = {"trade": "age", "fa": "price", "rule5": "risk"}
+DO_IT, LEAN_YES, LEAN_NO, WALK = 0, 1, 2, 3
+LIMIT = 55.0          # no pairing may average above this (out of 100) over the scored sets
+READ_GAP_LIMIT = 5.0  # kept for the information table only (the call is locked, so it is no longer a limit)
 _NUM = re.compile(r"-?\d+(?:\.\d+)?")
-_SCARY = re.compile(r"\b(best|worst|weakest|free agent)\b", re.I)
+_NEWMAN = re.compile(r"^(Your new|The two .* you get|Two of the .* you get|You get)|\bnew\b|\byou get\b|\bcoming in\b", re.I)
+_LEAVING = re.compile(r"\bleaving\b|\byou give\b|\bgoing out\b", re.I)
+_CTRL = re.compile(r"Yours for (\d+) seasons|Yours: this season \+ (\d+) more|Free agent after (?:next|this) season")
+_PAYW = re.compile(r"like an? (\d+(?:\.\d+)?)-win player")
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+          "November", "December")
 
 
 def points(view: dict, call: int, f: str | None) -> float:
@@ -38,62 +59,380 @@ def call_points(view: dict, call: int) -> float:
     return CALL_POINTS[abs(int(call) - int(view["verdict"]))]
 
 
+# ------------------------------------------------------------------ what the question screen shows
+def _ctrl(c: dict) -> int:
+    m = _CTRL.search(c.get("control") or "")
+    if not m:
+        return 0
+    if m.group(1):
+        return int(m.group(1))
+    if m.group(2):
+        return int(m.group(2)) + 1
+    return 1
+
+
+def _last_war(c: dict) -> float:
+    for ln in c.get("lines") or []:
+        if ln.get("label") == "Last season":
+            return float(ln["war"]) if ln.get("played") and ln.get("war") is not None else 0.0
+    return 0.0
+
+
+def _pay_wins(c: dict) -> float | None:
+    m = _PAYW.search(c.get("pay") or "")
+    if m:
+        return float(m.group(1))
+    p = (c.get("pay") or "").lower()
+    if "minimum" in p:
+        return 0.3
+    if "below market" in p:
+        return 0.6
+    return None
+
+
+def card_facts(q: dict) -> dict:
+    """The numbers a player can read off the question screen before the call (no reason text)."""
+    club = q.get("club") or {}
+    w, l = club.get("w"), club.get("l")
+    st = (club.get("strip") or {}).get("cells") or []
+    out = {"month": club.get("month") or "", "in_season": bool(club.get("in_season")),
+           "w": w, "l": l, "wpct": (w / (w + l)) if w is not None and l is not None and w + l else 0.5,
+           "strong": sum(1 for c in st if c.get("band") == "strong"),
+           "weak": sum(1 for c in st if c.get("band") == "weak")}
+    if q.get("kind") == "trade":
+        sides = {"in": q.get("get", []), "out": q.get("give", [])}
+    else:
+        sides = {"in": [q.get("player") or {}], "out": []}
+    for s, cs in sides.items():
+        mlb = [c for c in cs if c.get("type") == "mlb"]
+        ages = [c["age"] for c in cs if c.get("age") is not None]
+        out[f"n_{s}"] = len(cs)
+        out[f"mlb_{s}"] = len(mlb)
+        out[f"pros_{s}"] = sum(1 for c in cs if c.get("type") == "prospect")
+        out[f"war_{s}"] = sum(_last_war(c) for c in mlb)
+        out[f"age_{s}"] = sum(ages) / len(ages) if ages else None
+        out[f"ctrl_{s}"] = sum(_ctrl(c) for c in mlb)
+        pw = [_pay_wins(c) for c in mlb]
+        out[f"pay_{s}"] = sum(x for x in pw if x is not None)
+        out[f"career_{s}"] = sum(float(c.get("career_war") or 0.0) for c in mlb)
+    ct = q.get("contract") or {}
+    out["years"] = int(ct.get("years") or 0)
+    out["paid_wins"] = float(ct.get("paid_wins") or 0.0)
+    return out
+
+
+# ------------------------------------------------------------------ call rules: one cue each, question screen only
+def _cue_shape(v):
+    c = v["card"]
+    if v["kind"] != "trade":
+        return 1
+    return 1 if c["pros_in"] >= c["pros_out"] else -1
+
+
+def _cue_war(v):
+    c = v["card"]
+    if v["kind"] != "trade":
+        return 1
+    return 1 if c["war_in"] >= c["war_out"] else -1
+
+
+def _cue_younger(v):
+    c = v["card"]
+    if v["kind"] != "trade" or c["age_in"] is None or c["age_out"] is None:
+        return 1
+    return 1 if c["age_in"] <= c["age_out"] else -1
+
+
+def _cue_control(v):
+    c = v["card"]
+    if v["kind"] != "trade":
+        return 1
+    return 1 if c["ctrl_in"] >= c["ctrl_out"] else -1
+
+
+def _cue_winning(v):
+    c = v["card"]
+    return 1 if (c["w"] or 0) >= (c["l"] or 0) else -1
+
+
+def _cue_cheap(v):
+    c = v["card"]
+    if v["kind"] != "fa":
+        return 1
+    return 1 if c["paid_wins"] < c["war_in"] else -1
+
+
+CUES = {
+    "deal shape (more prospects in, yes)": _cue_shape,
+    "kind (yes to trades, no to signings)": lambda v: 1 if v["kind"] == "trade" else -1,
+    "kind (no to trades, yes to signings)": lambda v: -1 if v["kind"] == "trade" else 1,
+    "more last-season WAR coming in, yes": _cue_war,
+    "the younger side, yes": _cue_younger,
+    "more seasons of control coming in, yes": _cue_control,
+    "a winning club says yes": _cue_winning,
+    "a cheap signing says yes": _cue_cheap,
+}
+
+
+def call_rules() -> dict:
+    """{name: fn(view) -> call}. Strong form Do it / Walk away, lean form Lean yes / Lean no; a rule with no cue
+    on a kind (a trade-only cue on a signing) answers that kind as its yes."""
+    out = {"always Do it": lambda v: DO_IT, "always Lean yes": lambda v: LEAN_YES,
+           "always Lean no": lambda v: LEAN_NO, "always Walk away": lambda v: WALK}
+    for name, cue in CUES.items():
+        out[f"{name}, lean"] = (lambda cue: lambda v: LEAN_YES if cue(v) > 0 else LEAN_NO)(cue)
+        out[f"{name}, strong"] = (lambda cue: lambda v: DO_IT if cue(v) > 0 else WALK)(cue)
+    return out
+
+
+CALL_RULES = call_rules()
+RANDOM = "random call"
+
+
+# ------------------------------------------------------------------ reason rules: see everything, the call too
+class KeyOrder:
+    """Offered inputs ranked by how often each is a key when offered, per kind (fitted on the views it scores:
+    the hardest version of 'learn the commonest key')."""
+
+    def fit(self, views: list) -> "KeyOrder":
+        rate: dict = {}
+        for v in views:
+            for r in v["reasons"]:
+                k = (v["kind"], r["f"])
+                a = rate.setdefault(k, [0, 0])
+                a[0] += r["f"] in v["key"]
+                a[1] += 1
+        self.rate = {k: (a[0] + 0.5) / (a[1] + 1) for k, a in rate.items()}
+        return self
+
+    def pick(self, v: dict) -> str:
+        return max(v["reasons"], key=lambda r: self.rate.get((v["kind"], r["f"]), 0.0))["f"]
+
+
+def _biggest(v, call):
+    def big(r):
+        n = [abs(float(x)) for x in _NUM.findall(r["text"])]
+        return max(n) if n else -1.0
+    return max(v["reasons"], key=big)["f"]
+
+
+def _side_reason(v, call, order=None):
+    """The reason about the side the call favours: a yes names a man you get, a no a man leaving (a signing has
+    one man: the commonest key)."""
+    if v["kind"] == "trade":
+        want = _NEWMAN if call <= LEAN_YES else _LEAVING
+        other = _LEAVING if call <= LEAN_YES else _NEWMAN
+        for r in v["reasons"]:
+            if want.search(r["text"]) and not other.search(r["text"]):
+                return r["f"]
+    return order.pick(v) if order else v["reasons"][0]["f"]
+
+
+def reason_rules(order: KeyOrder) -> dict:
+    return {"first reason": lambda v, c: v["reasons"][0]["f"],
+            "commonest-key order": lambda v, c: order.pick(v),
+            "the reason about the side the call favours": lambda v, c: _side_reason(v, c, order),
+            "the reason with the biggest number": _biggest}
+
+
+def _random_points(v, f) -> float:
+    return sum(CALL_POINTS[abs(c - v["verdict"])] for c in range(4)) / 4 + (KEY_POINTS if f in v["key"] else 0)
+
+
+def pair_name(call_rule: str, reason_rule: str) -> str:
+    return f"{call_rule} + {reason_rule}"
+
+
+def players(view: dict, order: KeyOrder | None = None) -> dict:
+    """{pairing: points on this question} for every call rule with every reason rule (the model reason rule is
+    scored by heldout_pairs)."""
+    order = order or KeyOrder().fit([view])
+    R = reason_rules(order)
+    out = {}
+    for cn, cf in CALL_RULES.items():
+        c = cf(view)
+        for rn, rf in R.items():
+            out[pair_name(cn, rn)] = points(view, c, rf(view, c))
+    for rn, rf in R.items():
+        out[pair_name(RANDOM, rn)] = _random_points(view, rf(view, LEAN_YES))
+    return out
+
+
+# ------------------------------------------------------------------ the held-out reason model
+def _rtokens(v, r, call) -> list:
+    words = re.sub(r"-?\d+(?:\.\d+)?½?", "#", r["text"].lower()).split()
+    a, b = bool(_NEWMAN.search(r["text"])), bool(_LEAVING.search(r["text"]))
+    about = "both" if a and b else "in" if a else "out" if b else "none"
+    yes = "yes" if call <= LEAN_YES else "no"
+    base = [f"f={r['f']}", f"f={r['f']}|kind={v['kind']}", f"f={r['f']}|call={yes}",
+            f"f={r['f']}|about={about}|call={yes}", f"{r['f']}:{' '.join(words[:3])}",
+            f"{r['f']}:{' '.join(words[:3])}|call={yes}", f"n={len(v['reasons'])}|f={r['f']}"]
+    return base
+
+
+class ReasonModel:
+    """Naive Bayes on each offered reason: is it a key, given its input, its opening words, which side it names,
+    the kind and the player's own call (yes or no). Picks the offered reason most likely to be a key."""
+
+    def fit(self, views: list, call_of) -> "ReasonModel":
+        from collections import Counter, defaultdict
+        self.tok = defaultdict(Counter)
+        self.prior = Counter()
+        for v in views:
+            c = call_of(v)
+            for r in v["reasons"]:
+                y = int(r["f"] in v["key"])
+                self.prior[y] += 1
+                for t in _rtokens(v, r, c):
+                    self.tok[t][y] += 1
+        return self
+
+    def pick(self, v, call) -> str:
+        n = sum(self.prior.values()) or 1
+        best = None
+        for r in v["reasons"]:
+            lp = [math.log((self.prior[y] + 1) / (n + 2)) for y in (0, 1)]
+            for t in _rtokens(v, r, call):
+                cnt = self.tok.get(t)
+                if not cnt:
+                    continue
+                for y in (0, 1):
+                    lp[y] += math.log((cnt[y] + 1) / (self.prior[y] + 2))
+            s = lp[1] - lp[0]
+            if best is None or s > best[0]:
+                best = (s, r["f"])
+        return best[1]
+
+
+MODEL_REASON = "held-out reason model"
+
+
+def _splits(views_by_day: dict):
+    odd = [v for d, vs in views_by_day.items() if d % 2 for v in vs]
+    even = [v for d, vs in views_by_day.items() if not d % 2 for v in vs]
+    mid = sorted(views_by_day)[len(views_by_day) // 2] if views_by_day else 0
+    first = [v for d, vs in views_by_day.items() if d < mid for v in vs]
+    second = [v for d, vs in views_by_day.items() if d >= mid for v in vs]
+    return (("fit odd, test even", odd, even), ("fit even, test odd", even, odd),
+            ("fit first half, test second", first, second), ("fit second half, test first", second, first))
+
+
+def heldout_pairs(views_by_day: dict) -> dict:
+    """{pairing (call rule + held-out reason model): {split: score, 'worst': ...}}."""
+    out = {}
+    for cn, cf in list(CALL_RULES.items()) + [(RANDOM, None)]:
+        res = {}
+        for name, tr, te in _splits(views_by_day):
+            if not tr or not te:
+                continue
+            m = ReasonModel().fit(tr, cf or (lambda v: LEAN_YES))
+            if cf is None:
+                s = sum(_random_points(v, m.pick(v, LEAN_YES)) for v in te)
+            else:
+                s = sum(points(v, cf(v), m.pick(v, cf(v))) for v in te)
+            res[name] = round(10 * s / len(te), 1)
+        if res:
+            res["worst"] = max(res.values())
+        out[pair_name(cn, MODEL_REASON)] = res
+    return out
+
+
+def table(views: list) -> dict:
+    """{pairing: average out of 100} over a list of views (the reason rules' key order fitted on the same
+    views)."""
+    if not views:
+        return {}
+    order = KeyOrder().fit(views)
+    acc: dict = {}
+    for v in views:
+        for k, p in players(v, order).items():
+            acc[k] = acc.get(k, 0.0) + p
+    return {k: round(10 * s / len(views), 1) for k, s in acc.items()}
+
+
+def view_of(q: dict, ans: dict) -> dict:
+    """A view from a day file's public question and its opened answer."""
+    dirs = {r["f"]: r["dir"] for r in ans["reasons"]}
+    R = [{"f": r["f"], "text": r["text"], "dir": dirs.get(r["f"], 0)} for r in q["reasons"]]
+    v = {"kind": q["kind"], "verdict": ans["verdict"], "key": list(ans["key"]), "reasons": R, "card": card_facts(q)}
+    if q["kind"] == "fa":
+        v["years"] = int(q["contract"]["years"])
+    if q["kind"] == "trade":
+        v["minors_in"] = sum(1 for c in q["get"] if c.get("type") == "prospect")
+        v["minors_out"] = sum(1 for c in q["give"] if c.get("type") == "prospect")
+    return v
+
+
+# ------------------------------------------------------------------ for information: a model that weighs the card
+def card_vector(v: dict) -> list:
+    c = v["card"]
+    m = MONTHS.index(c["month"]) if c["month"] in MONTHS else 0
+    f = [v["kind"] == "trade", v["kind"] == "fa", c["in_season"], m in (6, 7), m in (10, 11, 0, 1),
+         c["wpct"], c["strong"], c["weak"]]
+    for s in ("in", "out"):
+        f += [c[f"n_{s}"], c[f"mlb_{s}"], c[f"pros_{s}"], c[f"war_{s}"], (c[f"age_{s}"] or 0.0) / 10,
+              c[f"ctrl_{s}"], c[f"pay_{s}"], c[f"career_{s}"] / 10]
+    f += [c["war_in"] - c["war_out"], c["ctrl_in"] - c["ctrl_out"], c["years"], c["paid_wins"],
+          c["war_in"] - c["paid_wins"] if v["kind"] == "fa" else 0.0]
+    return [float(x) for x in f]
+
+
+class CardModel:
+    """A four-call logistic regression on card_vector (numpy, L2); the call with the most expected points."""
+
+    def fit(self, views: list, l2: float = 1.0, steps: int = 500, lr: float = 0.5) -> "CardModel":
+        import numpy as np
+        X = np.array([card_vector(v) for v in views])
+        y = np.array([int(v["verdict"]) for v in views])
+        self.mu, self.sd = X.mean(0), X.std(0) + 1e-9
+        Z = np.hstack([(X - self.mu) / self.sd, np.ones((len(X), 1))])
+        W = np.zeros((Z.shape[1], 4))
+        Y = np.eye(4)[y]
+        for _ in range(steps):
+            L = Z @ W
+            L -= L.max(1, keepdims=True)
+            P = np.exp(L)
+            P /= P.sum(1, keepdims=True)
+            W -= lr * (Z.T @ (P - Y) / len(Z) + l2 * W / len(Z))
+        self.W = W
+        return self
+
+    def call(self, v: dict) -> int:
+        import numpy as np
+        z = np.append((np.array(card_vector(v)) - self.mu) / self.sd, 1.0)
+        L = z @ self.W
+        P = np.exp(L - L.max())
+        P /= P.sum()
+        e = [sum(P[t] * CALL_POINTS[abs(c - t)] for t in range(4)) for c in range(4)]
+        return int(np.argmax(e))
+
+
+def card_model_heldout(views_by_day: dict) -> dict:
+    """For information: the card model's call points (out of 70) per kind, and with the commonest-key reason
+    (out of 100), fitted on half the days and scored on the other half, four ways."""
+    out = {}
+    for name, tr, te in _splits(views_by_day):
+        if not tr or not te:
+            continue
+        m = CardModel().fit(tr)
+        order = KeyOrder().fit(tr)
+        for kind in ("trade", "fa", "all"):
+            T = [v for v in te if kind == "all" or v["kind"] == kind]
+            if not T:
+                continue
+            calls = [m.call(v) for v in T]
+            out.setdefault(kind, {})[name] = {
+                "call only (of 70)": round(10 * sum(call_points(v, c) for v, c in zip(T, calls)) / len(T), 1),
+                "with commonest-key reason (of 100)": round(10 * sum(points(v, c, order.pick(v)) for v, c in zip(T, calls)) / len(T), 1)}
+    return out
+
+
+# ------------------------------------------------------------------ for information: only if the call could be changed
 def _first_dir(R, want: int):
     for r in R:
         if r["dir"] == want:
             return r
     return R[0]
-
-
-def players(view: dict) -> dict:
-    """{player name: points on this question}."""
-    R = view["reasons"]
-    out = {}
-    for c, name in enumerate(("always Do it", "always Lean yes", "always Lean no", "always Walk away")):
-        out[name] = points(view, c, R[0]["f"])
-    out["random"] = (sum(CALL_POINTS[abs(c - view["verdict"])] for c in range(4)) / 4
-                     + KEY_POINTS * sum(1 for r in R if r["f"] in view["key"]) / len(R))
-    first = R[0]
-    out["first reason"] = points(view, LEAN_YES if first["dir"] >= 0 else LEAN_NO, first["f"])
-    s = sum(r["dir"] for r in R)
-    call = LEAN_YES if s >= 0 else LEAN_NO
-    out["read the reasons"] = points(view, call, _first_dir(R, 1 if call == LEAN_YES else -1)["f"])
-    mt = next((r for r in R if r["f"] in ("money", "talent", "price")), R[0])
-    out["money or talent"] = points(view, LEAN_YES if mt["dir"] >= 0 else LEAN_NO, mt["f"])
-
-    def biggest(r):
-        n = [abs(float(x)) for x in _NUM.findall(r["text"])]
-        return max(n) if n else -1.0
-    big = max(R, key=biggest)
-    out["biggest number"] = points(view, LEAN_YES if big["dir"] >= 0 else LEAN_NO, big["f"])
-    sc = next((r for r in R if _SCARY.search(r["text"])), R[0])
-    out["best/worst words"] = points(view, LEAN_NO if re.search(r"worst|weakest", sc["text"], re.I) else LEAN_YES,
-                                     sc["f"])
-    order = ORDER_A.get(view["kind"], ())
-    pick = next((r for o in order for r in R if r["f"] == o), R[0])
-    out["(a) commonest-key order"] = points(view, LEAN_YES if pick["dir"] >= 0 else LEAN_NO, pick["f"])
-    # the 15 December review's rule players: contract length and "yes to trades", then the opening words of
-    # the money and talent reasons (no cards read)
-    out["(r1) contract length / yes to trades"] = points(view, *_r1(view))
-    out["(r2) r1 + money and talent wording"] = points(view, *_r2(view))
-    out["(r3) r2 + 'You lost N games'"] = points(view, *_r3(view))
-    # the 15 December check's player: on a trade, do more of the reasons talk about the man you get or the man
-    # leaving? (each reason names the man its input turns on, so the count can track the call)
-    for strong in (False, True):
-        out[f"(s) side the reasons talk about{', strong' if strong else ''}"] = points(view, *_side_call(view, strong))
-    if view["kind"] == "trade":
-        mi, mo = view.get("minors_in", 0), view.get("minors_out", 0)
-        shape_call = LEAN_YES if mi > mo else LEAN_NO if mo > mi else LEAN_YES
-        out["(b) deal shape"] = points(view, shape_call, R[0]["f"])
-        out["(c) Lean yes + age / Lean no + price"] = points(view, LEAN_YES, "age")
-    else:
-        out["(b) deal shape"] = points(view, LEAN_YES, R[0]["f"])
-        out["(c) Lean yes + age / Lean no + price"] = points(view, LEAN_NO, "price")
-    return out
-
-
-_NEWMAN = re.compile(r"^(Your new|The two .* you get|Two of the .* you get|You get)|\bnew\b|\byou get\b|\bcoming in\b", re.I)
-_LEAVING = re.compile(r"\bleaving\b|\byou give\b|\bgoing out\b", re.I)
 
 
 def side_count(view) -> tuple:
@@ -106,258 +445,98 @@ def side_count(view) -> tuple:
     return n, o
 
 
-def _side_call(view, strong: bool):
-    if view["kind"] != "trade":
-        p, rc = _has(view, "price"), _has(view, "race")
-        call = LEAN_YES
-        if (p and "WAR last year" in p["text"]) or (rc and rc["text"].startswith("You lost")) \
-                or int(view.get("years") or 1) >= 4:
-            call = LEAN_NO
-        return call, _pick(view, "price", "length")
-    n, o = side_count(view)
-    if n > o:
-        call = 0 if strong and n - o >= 2 else LEAN_YES
-    elif o > n:
-        call = 3 if strong and o - n >= 2 else LEAN_NO
+def read_gap(view: dict) -> float:
+    """Call points of "read the reasons" minus call points of always Lean yes (game scale)."""
+    s = sum(r["dir"] for r in view["reasons"])
+    return call_points(view, LEAN_YES if s >= 0 else LEAN_NO) - call_points(view, LEAN_YES)
+
+
+def readers(view: dict) -> dict:
+    """The players that read the reasons before choosing the call: possible only when the call can be changed
+    after the reasons appear (lock_call false)."""
+    R = view["reasons"]
+    out = {}
+    s = sum(r["dir"] for r in R)
+    call = LEAN_YES if s >= 0 else LEAN_NO
+    out["read the reasons"] = points(view, call, _first_dir(R, 1 if call == LEAN_YES else -1)["f"])
+    first = R[0]
+    out["first reason, its way"] = points(view, LEAN_YES if first["dir"] >= 0 else LEAN_NO, first["f"])
+    if view["kind"] == "trade":
+        n, o = side_count(view)
+        for strong in (False, True):
+            if n > o:
+                c = DO_IT if strong and n - o >= 2 else LEAN_YES
+            elif o > n:
+                c = WALK if strong and o - n >= 2 else LEAN_NO
+            else:
+                c = LEAN_YES
+            out[f"side the reasons talk about{', strong' if strong else ''}"] = points(view, c, R[0]["f"])
     else:
-        call = LEAN_YES
-    t = _has(view, "talent")
-    return call, ("talent" if t and t["text"].startswith("WAR last year") else _pick(view, "talent", "age"))
+        out["side the reasons talk about"] = out["side the reasons talk about, strong"] = points(view, LEAN_YES, R[0]["f"])
+    return out
 
 
-def _has(view, f):
-    return next((r for r in view["reasons"] if r["f"] == f), None)
-
-
-def _pick(view, *order):
-    return next((o for o in order if _has(view, o)), view["reasons"][0]["f"])
-
-
-def _r1(view):
-    if view["kind"] == "fa":
-        yrs = int(view.get("years") or 1)
-        if yrs >= 3:
-            return 3, _pick(view, "length", "price")
-        if yrs == 2:
-            return 2, _pick(view, "price", "length")
-        return 1, _pick(view, "price", "risk")
-    return 1, _pick(view, "talent", "age")
-
-
-# the 15 December reviewer's R2, carried over to the shortened wording ("The man leaving", "The newcomer")
-_OUT_MONEY = re.compile(r"^(the man you give|the man leaving|the \w+ leaving|your man) is paid", re.I)
-_IN_MONEY = re.compile(r"paid (near|below)", re.I)
-
-
-def _r2(view):
-    if view["kind"] != "trade":
-        return _r1(view)
-    m, t = _has(view, "money"), _has(view, "talent")
-    if m and _OUT_MONEY.search(m["text"]):
-        return 2, _pick(view, "talent", "age")
-    if m and _IN_MONEY.search(m["text"]) and not re.match(r"^(the |pay:|both|everyone you get)", m["text"], re.I):
-        return 0, _pick(view, "talent", "age")
-    if m and m["text"].lower().startswith("everyone you give up is paid below"):
-        return 0, _pick(view, "talent", "age")
-    if t and t["text"].startswith("You get the deal's"):
-        return 0, "talent"
-    if t and t["text"].startswith("You give up the"):
-        return 2, "talent"
-    return 1, _pick(view, "talent", "age")
-
-
-def _r3(view):
-    """R2 plus: a one-year signing by a club whose race reason says it lost N games -> Lean no."""
-    c, f = _r2(view)
-    if view["kind"] == "fa" and int(view.get("years") or 1) == 1:
-        r = _has(view, "race")
-        if r and r["text"].startswith("You lost"):
-            return 2, f
-    return c, f
-
-
-# ------------------------------------------------------------------ a wording model, fitted on half the days
-def _tokens(view) -> list:
+def _wtokens(view) -> list:
     t = [f"kind={view['kind']}"]
     if view["kind"] == "fa":
         t.append(f"years={min(int(view.get('years') or 1), 4)}")
     if view["kind"] == "trade":
-        t.append(f"shape={'in' if view.get('minors_in', 0) > view.get('minors_out', 0) else 'out' if view.get('minors_out', 0) > view.get('minors_in', 0) else 'even'}")
-        n, o = side_count(view)                      # which side the reasons talk about (15 December check)
+        n, o = side_count(view)
         t.append(f"side={max(-2, min(2, n - o))}")
     for i, r in enumerate(view["reasons"]):
         words = re.sub(r"-?\d+(?:\.\d+)?½?", "#", r["text"].lower()).split()[:3]
-        t.append(f"offer={r['f']}")
-        t.append(f"pos{i}={r['f']}")
-        t.append(f"{r['f']}:{' '.join(words)}")
+        t += [f"offer={r['f']}", f"pos{i}={r['f']}", f"{r['f']}:{' '.join(words)}"]
         a, b = bool(_NEWMAN.search(r["text"])), bool(_LEAVING.search(r["text"]))
         t.append(f"{r['f']}:about={'both' if a and b else 'in' if a else 'out' if b else 'none'}")
     return t
 
 
 class WordModel:
-    """Naive Bayes over the four calls from the question's kind, contract length, deal shape, which inputs are
-    offered and in what order, and the first three words of each reason; the reason is the offered input most
-    often a key in training. A stand-in for a player who learns the game's tells without reading the cards."""
+    """Naive Bayes over the four calls from the reasons' wording (possible only if the call can be changed)."""
 
     def fit(self, views: list) -> "WordModel":
         from collections import Counter, defaultdict
         self.prior = Counter(int(v["verdict"]) for v in views)
         self.tok = defaultdict(Counter)
-        self.keyrate = defaultdict(lambda: [0, 0])
         for v in views:
-            for t in set(_tokens(v)):
+            for t in set(_wtokens(v)):
                 self.tok[t][int(v["verdict"])] += 1
-            for r in v["reasons"]:
-                kr = self.keyrate[(v["kind"], r["f"])]
-                kr[0] += r["f"] in v["key"]
-                kr[1] += 1
         self.n = len(views)
+        self.order = KeyOrder().fit(views)
         return self
 
     def predict(self, view: dict) -> tuple:
-        import math
-        best = None
         probs = []
         for c in range(4):
             lp = math.log((self.prior[c] + 1) / (self.n + 4))
-            for t in set(_tokens(view)):
+            for t in set(_wtokens(view)):
                 cnt = self.tok.get(t)
-                if not cnt:
-                    continue
-                lp += math.log((cnt[c] + 1) / (self.prior[c] + 2))
+                if cnt:
+                    lp += math.log((cnt[c] + 1) / (self.prior[c] + 2))
             probs.append(lp)
         m = max(probs)
         ps = [math.exp(x - m) for x in probs]
         z = sum(ps)
-        ps = [x / z for x in ps]
-        for call in range(4):        # the call with the most expected points
-            e = sum(ps[v] * CALL_POINTS[abs(call - v)] for v in range(4))
-            if best is None or e > best[0]:
-                best = (e, call)
-        f = max(view["reasons"], key=lambda r: (lambda kr: (kr[0] + 0.5) / (kr[1] + 1))(
-            self.keyrate.get((view["kind"], r["f"]), [0, 0])))["f"]
-        return best[1], f
+        e = [sum(ps[t] / z * CALL_POINTS[abs(c - t)] for t in range(4)) for c in range(4)]
+        return e.index(max(e)), self.order.pick(view)
 
 
-MODEL_NAME = "(m) wording model"
-SIDE_MODEL_NAME = "(l) side model"
-_INPUTS = ("talent", "need", "race", "control", "money", "age", "risk", "price", "length")
-
-
-def _side_features(view) -> list:
-    """The 15 December check's held-out player: for each input whether it is offered and whether its reason names
-    a man you get, a man leaving or both; the counts of each; the kind; for signings the years and two openings."""
-    R = view["reasons"]
-    f = [view["kind"] == "trade", view["kind"] == "fa"]
-    for inp in _INPUTS:
-        r = next((x for x in R if x["f"] == inp), None)
-        a = bool(r and _NEWMAN.search(r["text"]))
-        b = bool(r and _LEAVING.search(r["text"]))
-        f += [r is not None, a and not b, b and not a, a and b]
-    n, o = side_count(view)
-    f += [n, o, n - o]
-    if view["kind"] == "fa":
-        p, rc = _has(view, "price"), _has(view, "race")
-        f += [int(view.get("years") or 1), bool(p and "WAR last year" in p["text"]),
-              bool(rc and rc["text"].startswith("You lost")), bool(rc and "postseason" in rc["text"])]
-    else:
-        f += [0, 0, 0, 0]
-    return [float(x) for x in f]
-
-
-class SideModel:
-    """A four-call logistic regression on _side_features (numpy, L2), and the offered input most often a key in
-    training as its reason. The call is the one with the most expected points."""
-
-    def fit(self, views: list, l2: float = 1.0, steps: int = 400, lr: float = 0.5) -> "SideModel":
-        import numpy as np
-        from collections import Counter
-        X = np.array([_side_features(v) for v in views])
-        y = np.array([int(v["verdict"]) for v in views])
-        self.mu, self.sd = X.mean(0), X.std(0) + 1e-9
-        Z = np.hstack([(X - self.mu) / self.sd, np.ones((len(X), 1))])
-        W = np.zeros((Z.shape[1], 4))
-        Y = np.eye(4)[y]
-        for _ in range(steps):
-            L = Z @ W
-            L -= L.max(1, keepdims=True)
-            P = np.exp(L)
-            P /= P.sum(1, keepdims=True)
-            grad = Z.T @ (P - Y) / len(Z) + l2 * W / len(Z)
-            W -= lr * grad
-        self.W = W
-        self.order = {}
-        for kind in ("trade", "fa", "rule5"):
-            c = Counter(k for v in views if v["kind"] == kind for k in v["key"])
-            self.order[kind] = [k for k, _ in c.most_common()]
-        return self
-
-    def predict(self, view: dict) -> tuple:
-        import numpy as np
-        z = np.append((np.array(_side_features(view)) - self.mu) / self.sd, 1.0)
-        L = z @ self.W
-        P = np.exp(L - L.max())
-        P /= P.sum()
-        e = [sum(P[v] * CALL_POINTS[abs(c - v)] for v in range(4)) for c in range(4)]
-        call = int(np.argmax(e))
-        offered = {r["f"] for r in view["reasons"]}
-        f = next((k for k in self.order.get(view["kind"], []) if k in offered), view["reasons"][0]["f"])
-        return call, f
-
-
-def heldout(views_by_day: dict, model=None) -> dict:
-    """A model (the wording model unless given) fitted on one half of the days and scored on the other, four
-    ways: odd and even days, first and second half (out of 100)."""
-    model = model or WordModel
-    odd = [v for d, vs in views_by_day.items() if d % 2 for v in vs]
-    even = [v for d, vs in views_by_day.items() if not d % 2 for v in vs]
-    mid = sorted(views_by_day)[len(views_by_day) // 2] if views_by_day else 0
-    first = [v for d, vs in views_by_day.items() if d < mid for v in vs]
-    second = [v for d, vs in views_by_day.items() if d >= mid for v in vs]
-    out = {}
-    for name, tr, te in (("fit odd, test even", odd, even), ("fit even, test odd", even, odd),
-                         ("fit first half, test second", first, second), ("fit second half, test first", second, first)):
-        if not tr or not te:
-            continue
-        m = model().fit(tr)
-        out[name] = round(10 * sum(points(v, *m.predict(v)) for v in te) / len(te), 1)
-    if out:
-        out["average"] = round(sum(out.values()) / len(out), 1)
-    return out
-
-
-def read_gap(view: dict) -> float:
-    """Call points of "read the reasons" minus call points of always Lean yes (the +5 check, game scale)."""
-    s = sum(r["dir"] for r in view["reasons"])
-    return call_points(view, LEAN_YES if s >= 0 else LEAN_NO) - call_points(view, LEAN_YES)
-
-
-LIMIT = 55.0          # no lazy player may average above this (out of 100) over the scored sets
-READ_GAP_LIMIT = 5.0  # "read the reasons" may not beat always Lean yes by more than this (out of 100)
-
-
-def table(views: list) -> dict:
-    """{player: average out of 100} over a list of views, plus the read gap."""
+def readers_table(views: list, views_by_day: dict | None = None) -> dict:
+    """For information only, no limit: what the reason readers would score if the call could be changed."""
     if not views:
         return {}
     acc: dict = {}
     for v in views:
-        for k, p in players(v).items():
+        for k, p in readers(v).items():
             acc[k] = acc.get(k, 0.0) + p
     out = {k: round(10 * s / len(views), 1) for k, s in acc.items()}
     out["read gap vs always Lean yes"] = round(10 * sum(read_gap(v) for v in views) / len(views), 1)
+    if views_by_day:
+        res = []
+        for _name, tr, te in _splits(views_by_day):
+            if tr and te:
+                m = WordModel().fit(tr)
+                res.append(round(10 * sum(points(v, *m.predict(v)) for v in te) / len(te), 1))
+        if res:
+            out["wording model's call, held out (worst of four)"] = max(res)
     return out
-
-
-def view_of(q: dict, ans: dict) -> dict:
-    """A view from a day file's public question and its opened answer."""
-    dirs = {r["f"]: r["dir"] for r in ans["reasons"]}
-    R = [{"f": r["f"], "text": r["text"], "dir": dirs.get(r["f"], 0)} for r in q["reasons"]]
-    v = {"kind": q["kind"], "verdict": ans["verdict"], "key": list(ans["key"]), "reasons": R}
-    if q["kind"] == "fa":
-        v["years"] = int(q["contract"]["years"])
-    if q["kind"] == "trade":
-        v["minors_in"] = sum(1 for c in q["get"] if c.get("type") == "prospect")
-        v["minors_out"] = sum(1 for c in q["give"] if c.get("type") == "prospect")
-    return v

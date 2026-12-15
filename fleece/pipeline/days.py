@@ -15,13 +15,16 @@ Rules (the owner's, the grade hand-off's and the playtest's):
     where the race decides it or flips it, when the pool allows; a roster-need hinge about one day in five;
     at most one "twist" (a deal whose plain buyer/seller reading is three steps wrong).
   * Slot 1 is the shortest read (at most two cards); the last scored slot is "The closer" (a famous move,
-    else the move with the most career WAR in it). At most four cards in a scored question, six in extras.
+    else the move with the most career WAR in it). At most four cards in a scored question, eight in extras
+    (the per-man table's limit, words.TABLE_MEN_MAX).
   * Across all ten: at least three different keys, no input the key more than four times; at most one
     Rule 5 pick, only in Extra innings; never the same mix of kinds three days running; deadline deals
     spread out and dealt from both chairs (buyer and seller).
-  * The scored sets are chosen so that no lazy shortcut (pipeline/lazy.py) averages above 55 of 100 and
-    "read the reasons" stays within 5 points of always answering Lean yes; and so that, over any ten days,
-    the club getting the prospects and the club getting the veteran are each a yes about half the time.
+  * The scored sets are chosen so that no lazy pairing (pipeline/lazy.py: a call rule that sees only the
+    question screen, the call being locked when tapped, with a reason rule) averages above 55 of 100; and so
+    that, over any ten days, the club getting the prospects and the club getting the veteran are each a yes
+    about half the time.
+  * Reading limits scale with the size of the deal (pipeline/words.py LIMITS, the one rule).
   * The public half of each question carries no name, club or year; the answer is sealed.
 
 The build is deterministic: the same pool and ledger always give byte-identical files.
@@ -46,14 +49,13 @@ SEED = "fleeced-v2"
 VERSION = 2
 PER_DAY = 10
 RULE5_DAYS_PER_WEEK = 4
-MAX_CARDS_SCORED, MAX_CARDS_EXTRA, MAX_CARDS_FIRST = 4, 6, 2
-PROSE_MAX = 120             # words a player reads on a question screen before any tap (P2)
-REVEAL_MAX, MEMO_MAX = 90, 160   # words on a reveal before any tap, and behind "Read the memo" (P1)
+MAX_CARDS_SCORED, MAX_CARDS_EXTRA, MAX_CARDS_FIRST = 4, 8, 2
+# the reading limits: one rule for every screen, in pipeline/words.py (LIMITS, prose_max, reveal_max)
+from .words import MEMO_MAX, PROSE_MAX, REVEAL_MAX, TABLE_MEN_MAX, men_in, prose_max, reveal_max  # noqa: E402,F401
 WINDOW = 140                 # how far down each kind's queue a day may reach
 TRIES_SCORED, TRIES_EXTRA = 700, 400
 LAZY_TARGET = 50.0           # aim under the validator's 55 with room to spare
-READ_GAP_TARGET = 1.0
-W_LAZY, W_GAP = 200, 2000
+W_LAZY = 200
 SWAPS = 400                  # hill-climbing swaps after the random search
 STOP: dict = {}             # why the last build stopped dealing (for the report)
 SCORED_LABEL, EXTRA_LABEL = "Today's five", "Extra innings"
@@ -139,8 +141,9 @@ def _is_famous(d, keys: set) -> bool:
 # ------------------------------------------------------------------ what the builder knows about a question
 class Item:
     __slots__ = ("d", "q", "ans", "kind", "yes", "key0", "race", "needh", "twist", "cards", "pids", "shape",
-                 "deadline", "buyer", "famous", "career", "view", "lazy", "gap", "pos", "words", "ok",
-                 "reveal_words", "memo_words", "right", "khinge", "extra_ok", "twin", "claim")
+                 "deadline", "buyer", "famous", "career", "view", "lazy", "pos", "words", "ok",
+                 "reveal_words", "memo_words", "right", "khinge", "extra_ok", "twin", "claim", "men", "prose_max",
+                 "reveal_max", "seen")
 
     def __init__(self, d, consts, fam_keys, pos):
         g = d.grade
@@ -168,15 +171,18 @@ class Item:
         self.career = sum(x.get("career", 0.0) for x in a.get("get", []) + a.get("give", [])) \
             if "get" in a else a.get("player", {}).get("career", 0.0)
         self.view = lazy.view_of(self.q, self.ans)
-        self.lazy = lazy.players(self.view)
-        self.gap = lazy.read_gap(self.view)
+        self.lazy = {}                       # filled by prepare(), once the reason rules are fitted on the pool
         from .words import memo_words, prose_words, reveal_words
+        self.men = men_in(self.q)
+        self.prose_max, self.reveal_max = prose_max(self.men), reveal_max(self.men)
         self.words = prose_words(self.q)
         # the reveal counted as it would stand in Extra innings (points line '1 / 20 · not counted') and, two
         # words shorter, in Today's five ('1 / 20'), where the day may add a two-word label ("The closer")
         self.reveal_words = reveal_words(self.ans, self.q) + (2 if self.twist and not self.ans.get("label") else 0)
-        self.extra_ok = self.reveal_words <= REVEAL_MAX
+        self.extra_ok = self.reveal_words <= self.reveal_max
         self.memo_words = memo_words(self.ans, self.q)
+        # pass 4, 3c: the key sentence is about a man whose card shows a record (a soft preference for scoring)
+        self.seen = explain.key_man_has_record(g)
         # pass 3: every trade reason must be about the man its input turns on (explain.about_right_man); a question
         # where one cannot be is left out (counted in LEFT_OUT). The key being a hinge is preferred for scoring.
         self.right = all(explain.about_right_man(g, r["tpl"], r["f"]) for r in self.ans["reasons"])
@@ -187,8 +193,8 @@ class Item:
         self.claim = bool(record_claims(self.q, self.ans))
         self.khinge = g.key[0] in g.hinges
         # may be scored; two words spare for a label the day may add ("The closer")
-        self.ok = d.kind != "rule5" and self.cards <= MAX_CARDS_SCORED and self.words <= PROSE_MAX - 2 \
-            and self.reveal_words - 2 + 2 <= REVEAL_MAX
+        self.ok = d.kind != "rule5" and self.cards <= MAX_CARDS_SCORED and self.words <= self.prose_max - 2 \
+            and self.reveal_words - 2 + 2 <= self.reveal_max
 
 
 # ------------------------------------------------------------------ the dealer
@@ -196,7 +202,6 @@ class State:
     def __init__(self, n_scored: int):
         self.n_scored = n_scored
         self.lazy_tot: Counter = Counter()
-        self.gap_tot = 0.0
         self.count = 0
         self.recent_shape = deque(maxlen=10)    # per day: [(shape, yes)] of scored trades
         self.recent_chair = deque(maxlen=10)    # per day: [buyer] of deadline deals
@@ -214,9 +219,6 @@ class State:
             avg = 10 * (self.lazy_tot[k] + v) / n
             if avg > LAZY_TARGET:
                 pen += W_LAZY * (avg - LAZY_TARGET)
-        gap = 10 * (self.gap_tot + sum(it.gap for it in S)) / n
-        if gap > READ_GAP_TARGET:
-            pen += W_GAP * (gap - READ_GAP_TARGET)
         # chairs: over the last ten days, each shape a yes about half the time
         for shape in ("prospects", "veteran"):
             past = [y for day in self.recent_shape for s, y in day if s == shape]
@@ -234,7 +236,6 @@ class State:
     def commit(self, S: list) -> None:
         for it in S:
             self.lazy_tot.update(it.lazy)
-            self.gap_tot += it.gap
         self.count += len(S)
         self.recent_shape.append([(it.shape, it.yes) for it in S if it.shape])
         self.recent_chair.append([it.buyer for it in S if it.deadline])
@@ -257,7 +258,9 @@ def _scored_ok(S: list, n: int, avail_race: bool, want_need: bool, prev_splits) 
         return False
     if sum(it.twist for it in S) > 1:
         return False
-    if any(it.cards > MAX_CARDS_SCORED or it.words > PROSE_MAX for it in S):
+    if sum(it.deadline for it in S) > 2:          # the day's limit for all ten (_all_ok): extras could never mend it
+        return False
+    if any(it.cards > MAX_CARDS_SCORED or it.words > it.prose_max for it in S):
         return False
     if not any(it.cards <= MAX_CARDS_FIRST for it in S):
         return False
@@ -384,31 +387,38 @@ def _sample(rng, cands: list, m: int, must=None) -> list:
 
 
 NOT_HINGE = 0.05            # how strongly the scoreable choice drops a question whose key does not flip the call
+NO_RECORD = 0.05            # ... and one whose key sentence is about a man whose card shows no record (pass 4, 3c)
 SCOREABLE_SHARE = 0.50      # with five scored a day, the share of the scoreable questions kept for Today's five
-LAZY_AIM, GAP_AIM = 5.1, 0.0  # per-question aims (points of 10) for that choice
-SIDE_AIM = 4.7              # the side model (lazy.SideModel) is held to a lower aim: tested held out, it gains a
-                            # few points over its fit on the pool (15 December check)
+REFIT_EVERY = 20            # drops between refits of the reason rules in that choice
+LAZY_AIM = 5.2              # per-question aim (points of 10) for every lazy pairing in that choice
 
 
 def choose_scoreable(items: dict, share: float = SCOREABLE_SHARE) -> set:
     """Which questions may ever be scored, chosen once over the whole pool: drop, one at a time, the question
-    that most feeds whichever lazy shortcut is over its aim, until `share` of the candidates is left. The
-    rest still appear, as Extra innings. (Deciding this day by day cannot reach the limits: the shortcuts
-    are a property of the whole pool, not of one day.)"""
-    cand = [it for k in ("trade", "fa") for it in items[k] if it.ok]
+    that most feeds whichever lazy pairing is over its aim, until `share` of the candidates is left. The rest
+    still appear, as Extra innings. (Deciding this day by day cannot reach the limits: the shortcuts are a
+    property of the whole pool, not of one day.) Pass 4: the call is locked when tapped, so the pairings are
+    card-only call rules with reason rules (lazy.py); the side model and the read gap are gone."""
+    cand = [it for k in ("trade", "fa") for it in items[k] if it.ok and it.view["reasons"]]
     if not cand:
         return set()
-    names = sorted(cand[0].lazy)
-    M = np.array([[it.lazy[n] for n in names] + [it.gap] for it in cand], dtype=float)
-    lim = np.array([SIDE_AIM if n == lazy.SIDE_MODEL_NAME else LAZY_AIM for n in names] + [GAP_AIM])
     keep = np.ones(len(cand), bool)
     target = int(round(len(cand) * share))
-    soft = np.array([0.0 if it.khinge else NOT_HINGE for it in cand])   # prefer a key that flips the call
+    # soft preferences, after the hard rules: a key that flips the call, a key about a man with a visible record
+    soft = np.array([(0.0 if it.khinge else NOT_HINGE) + (0.0 if it.seen else NO_RECORD) for it in cand])
     while keep.sum() > target:
-        exc = np.maximum(0.0, M[keep].mean(0) - lim)
-        score = (M - lim) @ (exc + 1e-3) + soft
-        score[~keep] = -np.inf
-        keep[int(np.argmax(score))] = False
+        # the reason rules learn from what is kept: refit them on it now and then, so the choice chases the
+        # shortcuts the kept set itself would teach
+        score_lazy(cand, [cand[i] for i in np.flatnonzero(keep)])
+        names = sorted(cand[0].lazy)
+        M = np.array([[it.lazy[n] for n in names] for it in cand], dtype=float)
+        lim = np.full(len(names), LAZY_AIM)
+        for _ in range(min(REFIT_EVERY, int(keep.sum()) - target)):
+            exc = np.maximum(0.0, M[keep].mean(0) - lim)
+            score = (M - lim) @ (exc + 1e-3) + soft
+            score[~keep] = -np.inf
+            keep[int(np.argmax(score))] = False
+    score_lazy([it for q in items.values() for it in q], [cand[i] for i in np.flatnonzero(keep)])
     return {cand[i].d.id for i in np.flatnonzero(keep)}
 
 
@@ -439,7 +449,7 @@ def deal(items: dict, locked: dict, n_scored: int) -> dict:
         win = {k: [it for it in q if it.ok][:WINDOW] for k, q in queues.items()}
         pool_sc = win["trade"] + win["fa"]
         avail_race = any(it.race for it in pool_sc)
-        needs = [it for it in pool_sc if it.needh and it.words <= PROSE_MAX and it.cards <= MAX_CARDS_SCORED]
+        needs = [it for it in pool_sc if it.needh and it.words <= it.prose_max and it.cards <= MAX_CARDS_SCORED]
         want_need = bool(needs) and day % need_every == 0
         # deal scored trades and signings in proportion to what can still be scored, so neither runs out first
         left_t = sum(1 for it in queues["trade"] if it.ok)
@@ -585,6 +595,39 @@ def _write(path: Path, obj) -> None:
 
 
 LEFT_OUT: dict = {}         # kind -> {why: how many qualifying questions were left out of the days}
+LEFT_OUT_IDS: dict = {}     # kind -> {why: [ids]} for the causes the hand-off asks to list
+
+
+def _why_out(it) -> str | None:
+    """Why a built question cannot be dealt at all (None: it can)."""
+    if not it.right:
+        return "wrong man"
+    if it.twin:
+        return "same fact twice"
+    if it.claim:
+        return "record figure not in his seasons"
+    if it.men > TABLE_MEN_MAX:
+        return "more men than the table holds"
+    if it.words > it.prose_max - 2:
+        return "too many words: question"
+    if not (it.extra_ok or it.ok):
+        return "too many words: reveal"
+    if it.memo_words > MEMO_MAX:
+        return "too many words: memo"
+    return None
+
+
+def score_lazy(its: list, fit_on: list) -> None:
+    """Each question's points under every lazy pairing, the key order and the reason models fitted on `fit_on`."""
+    views = [it.view for it in fit_on]
+    order = lazy.KeyOrder().fit(views)
+    models = {cn: lazy.ReasonModel().fit(views, cf) for cn, cf in lazy.CALL_RULES.items()} if views else {}
+    for it in its:
+        it.lazy = lazy.players(it.view, order) if it.view["reasons"] else {}
+        if it.lazy:
+            for cn, m in models.items():
+                c = lazy.CALL_RULES[cn](it.view)
+                it.lazy[lazy.pair_name(cn, lazy.MODEL_REASON)] = lazy.points(it.view, c, m.pick(it.view, c))
 
 
 def prepare(consts: dict, qualifiers: list) -> dict:
@@ -592,28 +635,25 @@ def prepare(consts: dict, qualifiers: list) -> dict:
     items = {}
     for k in ("trade", "fa", "rule5"):
         ordered = _spread([d for d in qualifiers if d.kind == k], k)
-        built = [Item(d, consts, fam, pos) for pos, d in enumerate(ordered)]
-        # P2 holds for every question screen, Extra innings too: a deal whose screen cannot be brought under
-        # PROSE_MAX words even with all but one card a side folded is not dealt at all (reported as left over)
-        LEFT_OUT[k] = {"wrong man": sum(1 for it in built if not it.right),
-                       "same fact twice": sum(1 for it in built if it.right and it.twin),
-                       "record figure not in his seasons": sum(1 for it in built if it.right and not it.twin and it.claim),
-                       "too many words": sum(1 for it in built if it.right and not it.twin and not it.claim and not (
-                           it.words <= PROSE_MAX - 2 and (it.extra_ok or it.ok) and it.memo_words <= MEMO_MAX))}
-        items[k] = [it for it in built if it.words <= PROSE_MAX - 2 and (it.extra_ok or it.ok)
-                    and it.memo_words <= MEMO_MAX and it.right and not it.twin and not it.claim]
-    # the 15 December review's held-out wording model: a player who learns the game's tells (kind, contract
-    # length, deal shape, which inputs are offered and the opening words of each reason) without reading a
-    # card. Fitted here on every question that may be scored, so the dealer can keep its points down like any
-    # other shortcut; the validator measures the honest version (fitted on half the days, tested on the rest).
+        built, none = [], []
+        for pos, d in enumerate(ordered):
+            try:
+                built.append(Item(d, consts, fam, pos))
+            except explain.NoReason:
+                # pass 4: no true sentence about the right man fits two lines (the old side-based wording is retired)
+                none.append(d.id)
+        why = Counter(_why_out(it) for it in built)
+        LEFT_OUT[k] = {"no right-man sentence in two lines": len(none),
+                       **{w: why[w] for w in ("wrong man", "same fact twice", "record figure not in his seasons",
+                                              "more men than the table holds", "too many words: question",
+                                              "too many words: reveal", "too many words: memo")}}
+        LEFT_OUT_IDS[k] = {"no right-man sentence in two lines": none,
+                           "same fact twice": [it.d.id for it in built if _why_out(it) == "same fact twice"]}
+        items[k] = [it for it in built if _why_out(it) is None]
+    # the lazy pairings (pipeline/lazy.py), fitted here on every question that may be scored so the dealer can keep
+    # their points down; the validator measures them on the scored sets (the reason model held out by day)
     cand = [it for k in ("trade", "fa") for it in items[k] if it.ok]
-    if cand:
-        model = lazy.WordModel().fit([it.view for it in cand])
-        side = lazy.SideModel().fit([it.view for it in cand])      # the 15 December check's held-out player
-        for k in items:
-            for it in items[k]:
-                it.lazy[lazy.MODEL_NAME] = lazy.points(it.view, *model.predict(it.view))
-                it.lazy[lazy.SIDE_MODEL_NAME] = lazy.points(it.view, *side.predict(it.view))
+    score_lazy([it for q in items.values() for it in q], cand)
     return items
 
 
@@ -661,12 +701,15 @@ def build(out_dir: Path = OUT, ledger_path: Path = LEDGER, quiet: bool = False, 
         print(f"{len(days)} days written to {out_dir} ({locked_n} locked), {n_scored} scored a day")
         print("questions used:", dict(counts), "| left over:", left)
         print("left out before dealing:", LEFT_OUT, "| memo parts dropped to fit:", dict(reveal.DROPS))
-        for k, v in sorted(lazy.table(scored_views).items(), key=lambda kv: -kv[1]):
-            print(f"  {k:40s} {v:5.1f}")
+        print("no right-man sentence:", {k: v["no right-man sentence in two lines"] for k, v in LEFT_OUT_IDS.items()})
+        tb = lazy.table(scored_views)
+        for k, v in sorted(tb.items(), key=lambda kv: -kv[1])[:12]:
+            print(f"  {k:80s} {v:5.1f}")
         by_day = {day: [it.view for it in S] for day, (S, _E) in days.items()}
-        print("  wording model, held out:", lazy.heldout(by_day))
-        print("  side model, held out:", lazy.heldout(by_day, lazy.SideModel))
-    return {"days": len(days), "used": dict(counts), "left": left}
+        held = lazy.heldout_pairs(by_day)
+        for k, v in sorted(held.items(), key=lambda kv: -kv[1].get("worst", 0))[:5]:
+            print(f"  {k:80s} {v}")
+    return {"days": len(days), "used": dict(counts), "left": left, "left_out": LEFT_OUT, "left_out_ids": LEFT_OUT_IDS}
 
 
 def main() -> None:

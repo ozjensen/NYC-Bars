@@ -122,8 +122,9 @@ for every choice is research/roster.md, written by research/roster.py)
        squeeze   the share of the chart's cost of crowding that the record shows being
                  paid, counting both men (the newcomer and the man he pushes aside)
                  wherever they went on to play: an incumbent who is moved on is not
-                 lost wins. For hitters the sign is established and the size is not
-                 (research/roster.md gives the range); for pitchers it cannot be tested
+                 lost wins. For hitters every reading points the way the chart says and
+                 none is pinned down (research/roster.md gives the range, and says
+                 whether zero can be ruled out); for pitchers it cannot be tested
                  with this design, so pitchers are counted the old way;
        fade      how much of a chart's edge is still there one and two seasons on;
        in_season_share   one stated number (0.5: a judgment call, not fitted) that
@@ -1918,8 +1919,9 @@ def share_at(rc: dict, h: int, in_season: bool = False) -> dict:
     """The share of each unit's change that the blend takes from the chart, for the season h ahead:
     squeeze x fade, times in_season_share for a move made in season.
     squeeze: the share of the chart's cost of crowding that the acquisition test finds being paid, counting
-    both men wherever they played (research/roster.md, section 6). Hitters: the sign is established, the
-    size is not. Pitchers: it cannot be tested with this design, so pitchers are counted the old way (0).
+    both men wherever they played (research/roster.md, section 6). Hitters: every reading points the way the
+    chart says; the size is not pinned down. Pitchers: it cannot be tested with this design, so pitchers are
+    counted the old way (0).
     in_season_share: stated, not fitted (0.5). The test needs whole seasons and cannot be run for a move
     inside one, and an in-season chart cannot see injuries or how anybody is playing; half is a judgment
     call. Constants without a squeeze mean 1."""

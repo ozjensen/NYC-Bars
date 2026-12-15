@@ -17,13 +17,18 @@ players the game can ask about.
    the usual age for his level; an unidentified player gets the average traded minor leaguer.
 
 4. EVERY PLAYER. For every traded minor leaguer and Rule 5 pick in the universe: the outputs
-   are finite, the chance is a chance, nothing is negative, the value by season adds up, and
-   the same holds for the neutralised ratings and for the "read as traded" form.
+   are finite, the chance is a chance, nothing is negative, the value by season adds up, nobody
+   is rated above what the best band delivered, and the same holds for the neutralised ratings
+   and for both readings (traded, the default, and league-wide).
+
+5. SPEED AND REPEATABILITY. Thousands of ratings in seconds; the same record always gives the
+   same rating.
 """
 from __future__ import annotations
 
 import dataclasses
 import math
+import time
 
 import numpy as np
 import pandas as pd
@@ -76,8 +81,16 @@ def test_the_fit_is_on_the_other_side():
 
 def test_the_constants_are_there(consts):
     c = consts["prospects"]
-    for key in ("shape", "stats", "in_season", "spread", "comps", "usual", "pedigree", "unknown", "traded"):
+    for key in ("shape", "stats", "calibration", "in_season", "spread", "comps", "usual", "pedigree", "unknown", "traded"):
         assert key in c, key
+    for model in ("stats", "pedigree"):
+        cal = c["calibration"][model]
+        for raw, read in ((cal["chance"]["raw"], cal["chance"]["chance"]), (cal["value"]["raw"], cal["value"]["value"])):
+            assert np.all(np.diff(raw) > 0) and np.all(np.diff(read) > 0)      # a table never turns an order round
+        assert cal["chance"]["raw"][0] == 0.0 and cal["chance"]["raw"][-1] == 1.0
+        assert cal["value"]["cap"] == cal["value"]["value"][-1] and cal["value"]["cap_players"] >= 75
+        t = c["traded"][model]
+        assert t["reach"][1] > 0 and t["value"][1] > 0 and 0 < t["cap"] < cal["value"]["cap"]
     assert set(c["stats"]) == {"hitter", "pitcher"}
     for role, names in (("hitter", pv.HITTER_TERMS), ("pitcher", pv.PITCHER_TERMS)):
         for part in ("reach", "value", "years"):
@@ -202,7 +215,8 @@ def test_an_unidentified_player_is_the_average_traded_minor_leaguer(consts, univ
         assert v.comps["rule"] == "unknown" and v.model == "pedigree"
         assert v.p_reach == pytest.approx(unknown["p_reach"])
         assert v.war6 == pytest.approx(unknown["p_reach"] * unknown["war6_if_reached"])
-        assert pv.as_traded(v, consts) is v                # already the traded average: not read twice
+        assert pv.rate(s, consts, traded=False) == v       # already the traded average: one reading only
+        assert v.typical_war6 == pytest.approx(v.war6)
 
 
 def test_the_name_changes_nothing(consts, universe):
@@ -214,22 +228,30 @@ def test_the_name_changes_nothing(consts, universe):
 
 # ================================================================== 4. every player
 def _sound(v: pv.ProspectValue) -> None:
-    for x in (v.war6, v.p_reach, v.war6_if_reached, v.years_to, *v.by_year):
+    for x in (v.war6, v.p_reach, v.war6_if_reached, v.years_to, v.typical_war6, *v.by_year):
         assert isinstance(x, float) and math.isfinite(x) and x >= 0.0
     assert 0.0 <= v.p_reach <= 1.0
     assert v.war6 == pytest.approx(v.p_reach * v.war6_if_reached)
     assert len(v.by_year) == pv.SPREAD and sum(v.by_year) == pytest.approx(v.war6)
     assert v.model in ("stats", "pedigree")
-    assert v.war6 < 40.0                                  # nobody is rated a six-season inner-circle career
+    if v.comps["typical"] is not None:
+        assert v.comps["typical"]["war6"] == v.typical_war6 and v.typical_war6 > 0.0
 
 
 def test_every_player_in_the_universe_gets_a_sound_rating(consts, universe):
+    c = consts["prospects"]
     rules = {"stats": 0, "pedigree": 0, "unknown": 0}
     in_season = 0
     for s in universe:
         v = pv.rate(s, consts)
+        league = pv.rate(s, consts, traded=False)
         _sound(v)
-        _sound(pv.as_traded(v, consts))
+        _sound(league)
+        if v.comps["rule"] != "unknown":
+            # nobody is rated above what the best band of players like him really delivered
+            assert v.comps["reading"] == "traded" and league.comps["reading"] == "league"
+            assert v.war6_if_reached <= c["traded"][v.model]["cap"] + 1e-9
+            assert league.war6_if_reached <= c["calibration"][v.model]["value"]["cap"] + 1e-9
         rules[v.comps["rule"]] += 1
         assert (v.model == "stats") == (v.comps["rule"] == "stats")
         assert v.comps["in_season"] == (s.in_season and v.comps["rule"] == "stats")
@@ -247,19 +269,49 @@ def test_every_player_in_the_universe_gets_a_sound_rating(consts, universe):
 def test_the_neutralised_ratings_are_sound_too(consts, universe):
     for s in universe[::4]:
         for neutral in ({"age"}, {"risk"}, {"age", "risk"}):
-            _sound(pv.rate(s, consts, neutral=frozenset(neutral)))
+            for traded in (True, False):
+                _sound(pv.rate(s, consts, neutral=frozenset(neutral), traded=traded))
 
 
-def test_read_as_traded_keeps_the_order(consts, universe):
-    """as_traded() pulls ratings together; it must never turn the order of the chance or of the
-    value round (both of its slopes are positive)."""
-    t = consts["prospects"]["traded"]
-    assert all(t[m]["reach"][1] > 0 and t[m]["value"][1] > 0 for m in ("stats", "pedigree"))
-    vals = [pv.rate(s, consts) for s in universe[::10]]
-    vals = [v for v in vals if v.comps["rule"] == "stats"]
-    read = [pv.as_traded(v, consts) for v in vals]
-    by_p = np.argsort([v.p_reach for v in vals], kind="stable")
-    assert np.all(np.diff([read[i].p_reach for i in by_p]) >= -1e-12)
-    by_v = np.argsort([v.war6_if_reached for v in vals], kind="stable")
-    assert np.all(np.diff([read[i].war6_if_reached for i in by_v]) >= -1e-12)
-    assert all(r.comps["read_as_traded"] for r in read)
+def test_a_man_who_has_not_played_yet_is_rated_from_his_pedigree(consts, universe):
+    """"Has not played yet" is a complete record (the data layer says so): he gets a real rating
+    from age and draft slot, not the unknown player's average. And a to-date line marked
+    partial is left out: he is rated on his record through last season."""
+    waiting = [s for s in universe if getattr(s, "record_kind", "") == pv.NOT_PLAYED]
+    assert waiting, "the universe has no player who had not played yet"
+    for s in waiting:
+        v = pv.rate(s, consts)
+        _sound(v)
+        assert v.model == "pedigree" and v.comps["rule"] == "pedigree" and "not played" in v.comps["basis"]
+        if s.draft is not None and s.draft.pick > 1:
+            assert pv.rate(_better_pick(s, 1), consts).war6 >= v.war6
+    partial = [s for s in universe if s.resolved and s.todate_partial]
+    for s in partial:
+        record, folded = pv.as_rated(s)
+        assert record is s and not folded
+        assert "this season to date" not in pv.rate(s, consts).comps["basis"]
+
+
+def test_the_traded_reading_keeps_the_order(consts, universe):
+    """The traded reading pulls ratings together; it must never turn the order of the chance or
+    of the value round (both of its slopes are positive, and the cap only levels the top)."""
+    off = [s for s in universe[::10] if s.resolved and not s.in_season]     # one in-season move for all of them
+    pairs = [(pv.rate(s, consts, traded=False), pv.rate(s, consts)) for s in off]
+    pairs = [(a, b) for a, b in pairs if a.comps["rule"] == "stats"]
+    assert len(pairs) > 100
+    by_p = np.argsort([a.p_reach for a, _ in pairs], kind="stable")
+    assert np.all(np.diff([pairs[i][1].p_reach for i in by_p]) >= -1e-12)
+    by_v = np.argsort([a.war6_if_reached for a, _ in pairs], kind="stable")
+    assert np.all(np.diff([pairs[i][1].war6_if_reached for i in by_v]) >= -1e-12)
+    low = [b.p_reach - a.p_reach for a, b in pairs if a.p_reach < 0.10]
+    assert low and min(low) > 0            # a traded long shot arrives more often than his record says
+
+
+# ================================================================== 5. speed and repeatability
+def test_thousands_of_ratings_in_seconds_and_always_the_same(consts, universe):
+    sample = universe[:2000]
+    start = time.perf_counter()
+    first = [pv.rate(s, consts) for s in sample]
+    took = time.perf_counter() - start
+    assert took < 20.0, f"{len(sample)} ratings took {took:.1f} s"
+    assert [pv.rate(s, consts) for s in sample[::20]] == first[::20]

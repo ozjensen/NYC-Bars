@@ -345,7 +345,10 @@ def test_a_star_is_worth_less_where_the_club_is_strong(R):
 def test_a_blocked_star_is_a_backup(R):
     """St. Louis, February 2011 (chart: Albert Pujols first string at first base). A five-win first
     baseman who can play nowhere else has no place to start, a five-win third baseman does; the old
-    way gives both the same five wins."""
+    way gives both the same five wins. The chart charges the blocked man the difference between a
+    regular's place and a backup's (fitted weights), and the blend passes on exactly the fitted share
+    of that charge, so the sizes below move with constants.json; what must hold is the order, a gap
+    that is not small, and the arithmetic."""
     date = T("2011-02-10")
     c = R.chart("SLN", date)
     assert c.men("1B")[0][0].pid == "pujolal01" and c.men("1B")[0][0].proj[0] > 5.0
@@ -355,8 +358,14 @@ def test_a_blocked_star_is_a_backup(R):
     assert first.added[0]["slot"] == "1B backup" and not first.added[0]["regular"]
     assert third.added[0]["slot"] == "3B" and third.added[0]["regular"]
     assert first.old == third.old == star
-    assert first.chart[0] < third.chart[0] - 1.0
-    assert first.blend[0] < third.blend[0] - 1.0
+    gap_chart = third.chart[0] - first.chart[0]
+    gap_blend = third.blend[0] - first.blend[0]
+    assert gap_chart > 0.5                                   # blocked: well over half a win, this season
+    share = first.share[0]["lineup"]
+    assert share == third.share[0]["lineup"] and 0.0 < share <= 1.0
+    assert gap_blend == pytest.approx(share * gap_chart)     # the blend is the fitted share of the chart
+    assert first.blend[0] < third.blend[0] < star[0] and gap_blend > 0.25
+    assert first.units["lineup"]["fit"] < third.units["lineup"]["fit"] < 0
 
 
 def test_before_and_after_are_ranked_against_the_league(R):

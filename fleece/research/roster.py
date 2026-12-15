@@ -1299,28 +1299,43 @@ def s_acquire(fitted: dict, acq: dict) -> tuple:
     L += ["And without any regression, by the size of the cost the chart predicted:", ""]
     L += table(["cost predicted", "cases", "average cost", "newcomer: projected", "delivered for the club", "delivered anywhere",
                 "incumbent: projected", "delivered for the club", "delivered anywhere"], brow)
+    held_t = kh["report"]["pair_with_incumbent_projection_held"]
+    same_way = max(kh["g"][0], kh["g_any"][0], kh["x"][0]) < 0
+    if kh["g"][3] < 0:
+        hit_head = "**Hitters: the cost is found; its size is not pinned down.**"
+        hit_sign = ("The first interval lies wholly below zero"
+                    + (", and it stays below zero" if held_t["hi"] < 0 else ", though it no longer does")
+                    + f" with the incumbent's own projection held fixed ({ci_rep(held_t)}).")
+        hit_sum = "An honest summary is 'between a fraction of the chart's cost and all of it, and possibly more'."
+    else:
+        hit_head = ("**Hitters: every reading points the way the chart says, and none is pinned down.**" if same_way
+                    else "**Hitters: the cost is not found.**")
+        hit_sign = ("Neither interval lies wholly below zero (the first misses by a little), and with the incumbent's own "
+                    f"projection held fixed the club reading is {ci_rep(held_t)}. On the chart as it now stands the cost "
+                    "it predicts is small and varies little from move to move, which leaves the test little to work "
+                    "with.")
+        hit_sum = ("An honest summary is 'probably part of the chart's cost, possibly all of it, and none of it "
+                   "cannot be ruled out'.")
     L += [f"(First-string men at the other positions of the same charts delivered {f(kh['ctl'])} of their projection for "
           f"the club and {f(kh['ctl_any'])} for any club: that is what 'normal' means for the incumbent.)", "",
-          f"**Hitters: the cost is found; its size is not pinned down.** The club reading is {ci(kh['g'])}, the "
-          f"wherever-they-played reading {ci(kh['g_any'])}. The first interval lies wholly below zero, and it stays "
-          f"below zero with the incumbent's own projection held fixed ({ci_rep(kh['report']['pair_with_incumbent_projection_held'])}), "
-          "so this is not just good clubs having good incumbents. But look at the parts: on thirds of the seasons the "
+          hit_head + f" The club reading is {ci(kh['g'])}, the "
+          f"wherever-they-played reading {ci(kh['g_any'])}. " + hit_sign + " Look at the parts too: on thirds of the seasons the "
           f"club reading runs from {sg(max(spread_club))} to {sg(min(spread_club))} and the other from {sg(max(spread_any))} to "
-          f"{sg(min(spread_any))}. An honest summary is 'between a fraction of the chart's cost and all of it, and "
-          "possibly more'. The table by size of cost shows where it comes from: newcomers deliver about the same "
-          "whatever the cost; it is the incumbents with a lot to lose who lose it. And the cost is small: "
+          f"{sg(min(spread_any))}. " + hit_sum + " The table by size of cost above is the same evidence without a "
+          "regression. And the cost is small: "
           f"{f(kh['cost'])} wins on an average projection of {f(kh['p'])}, above {f(kh['cost_p75'])} for a quarter of these "
           f"moves and above {f(kh['cost_p90'])} for a tenth.", "",
-          f"**Starters and relievers: this design cannot test it.** For a starter the cost the chart predicts is "
-          "little more than a restatement of how good the club's fifth starter is (the correlation column: "
+          f"**Starters and relievers: this design cannot test it.** For a pitcher the cost the chart predicts is "
+          "tied up with how good the man at the end of the staff already is (the correlation column: "
           f"{f(ks['report']['cost_follows_incumbent_projection'])} for starters, "
           f"{f(kr['report']['cost_follows_incumbent_projection'])} for relievers, against "
           f"{f(kh['report']['cost_follows_incumbent_projection'])} for hitters), and it is tiny ({f(ks['cost'])} and "
           f"{f(kr['cost'])} wins on average), because the weights of neighbouring places in a queue differ by a few "
           "hundredths. A club with a good fifth starter gets more from its staff for reasons that have nothing to do "
           "with crowding, and the test cannot separate the two. The estimates say so themselves: for starters "
-          f"{ci(ks['g'])} for the club and {ci(ks['g_any'])} wherever they played (the WRONG sign: deeper rotations "
-          f"got more), and with the fifth starter's projection held fixed {ci_rep(ks['report']['pair_with_incumbent_projection_held'])}, "
+          f"{ci(ks['g'])} for the club and {ci(ks['g_any'])} wherever they played"
+          + (" (the WRONG sign: deeper rotations got more)" if ks['g'][0] > 0 else "")
+          + f", and with the fifth starter's projection held fixed {ci_rep(ks['report']['pair_with_incumbent_projection_held'])}, "
           f"an interval that tells us nothing; for relievers {ci(kr['g'])} and, held fixed, "
           f"{ci_rep(kr['report']['pair_with_incumbent_projection_held'])}. **So the finding for pitchers is 'not found, and "
           "not testable this way', not 'shown to be zero'.**", ""]
@@ -1337,8 +1352,9 @@ def s_acquire(fitted: dict, acq: dict) -> tuple:
           f"from the two men: {ci(kh['g'])}). The independent review, on the chart as it stood before the changes of "
           "section 0, put the both-men reading at about -0.65 (-1.57 to +0.19) and the range at 'about a quarter to all "
           "of the chart's cost'; those figures are the review's and are not recomputed here. The chart has changed "
-          f"since: with men kept at their own positions it predicts less crowding ({f(kh['cost'])} wins on average), and "
-          "of what it still predicts more is paid. `marginal()` reports the chart's figure and the old one unit by "
+          "since (men are kept at their own positions, and a man without real playing time last season holds no "
+          f"regular place): it now predicts {f(kh['cost'])} wins of crowding on average where the review measured 0.22, so "
+          "the test has less to work with and its intervals are wider. `marginal()` reports the chart's figure and the old one unit by "
           "unit (`Marginal.units`), so the share can be changed without touching this layer.",
           "- *Rotation and bullpen 0.* Stated, not fitted. The cost of crowding a staff cannot be tested with this "
           "design, so pitchers are counted the old way. That is not a finding that crowding pitchers costs nothing. "
@@ -2246,22 +2262,31 @@ def s_top(fitted: dict, mem: dict, view1: dict, cmp_s: dict, acq_s: dict, mid_s:
          f"{pct(cmp_s['pos_chart'], 0)} of the spread between clubs at a position against {pct(cmp_s['pos_old'], 0)} for "
          f"adding up projections. For a club's total it adds almost nothing ({pct(cmp_s['club_chart'], 0)} against "
          f"{pct(cmp_s['club_old'], 0)}), and for bullpens nothing predicts much ({pct(cmp_s['pen_chart'], 0)}).",
-         f"3. *Roster fit is real for hitters and small, and its size is not pinned down.* When a club brings in an "
-         "established hitter where it already has one, part of the cost the chart predicts goes missing. Counting both "
+         ("3. *Roster fit is real for hitters and small, and its size is not pinned down.* " if kh['g'][3] < 0 else
+          "3. *Roster fit for hitters points the way the chart says, is small, and is not pinned down.* ")
+         + "When a club brings in an established hitter where it already has one, the chart predicts a cost. Counting both "
          "men wherever they played that season (an incumbent who is moved on is not lost wins): "
          f"{pm(kh['g_any'][0], kh['g_any'][1])} wins per win of predicted cost (95% interval {sg(kh['g_any'][2])} to "
          f"{sg(kh['g_any'][3])}; -1 would be all of it, 0 none of it), on {kh['n']} winter acquisitions, out of sample. The "
          f"honest range is from the newcomer's own line alone ({pm(kh['report']['newcomer_alone']['coefficient'], kh['report']['newcomer_alone']['se'])}) "
-         f"to what the club itself got from the two men ({pm(kh['g'][0], kh['g'][1])}). The share used is "
+         f"to what the club itself got from the two men ({pm(kh['g'][0], kh['g'][1])}, interval {sg(kh['g'][2])} to "
+         f"{sg(kh['g'][3])}). "
+         + ("" if kh['g'][3] < 0 else
+            ("All three readings point the same way, and none of the three intervals excludes zero: the sign is "
+             "suggested, not established. " if max(kh['g'][0], kh['g_any'][0], kh['report']['newcomer_alone']['coefficient']) < 0
+             else "None of the three intervals excludes zero. "))
+         + "The share used is "
          f"{f(rc['squeeze']['lineup'])}. The cost averages {f(kh['cost'])} wins on a {f(kh['p'])}-win player; a real regular "
          f"pushed to the bench still gives his club about {pct(acq_s['bench_rate'], 0)} of his projection "
          f"({acq_s['bench_n']} cases).",
          "4. *For pitchers the cost of crowding cannot be tested with this design, so pitchers are counted the old "
-         "way.* The cost the chart predicts for a pitcher follows the projection of the man pushed aside so closely "
-         f"(correlation {f(ks['report']['cost_follows_incumbent_projection'])} for starters, "
-         f"{f(kr['report']['cost_follows_incumbent_projection'])} for relievers, "
-         f"{f(kh['report']['cost_follows_incumbent_projection'])} for hitters) that the test measures how deep a staff is, "
-         "not crowding. That is not a finding that crowding pitchers is free.",
+         "way.* The cost the chart predicts for a pitcher is tied up with how deep the staff already is (its "
+         f"correlation with the projection of the man pushed aside is {f(ks['report']['cost_follows_incumbent_projection'])} "
+         f"for starters and {f(kr['report']['cost_follows_incumbent_projection'])} for relievers, against "
+         f"{f(kh['report']['cost_follows_incumbent_projection'])} for hitters), and a deep staff gets more from its pitchers "
+         "for reasons that have nothing to do with crowding. The test cannot separate the two: for starters it gives "
+         f"{pm(ks['g'][0], ks['g'][1])}" + (", the wrong sign" if ks['g'][0] > 0 else "")
+         + ". That is not a finding that crowding pitchers is free.",
          "5. *In mid-season the chart knows who is playing, not how well, and the squeeze cannot be tested.* Who has "
          "been starting comes from the dated lineups in the game logs; a man who has stopped starting holds no place, "
          "and by decision neither does a man who debuted this season. What an incumbent did after a July date cannot "

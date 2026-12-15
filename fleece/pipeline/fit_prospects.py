@@ -273,7 +273,7 @@ RIDGE = 1e-3
 CHANCE_EDGES = (0.01, 0.02, 0.035, 0.05, 0.075, 0.10, 0.15, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.875, 0.925,
                 0.96, 0.98)
 VALUE_EDGES = (0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0)
-CAL_MIN_PLAYERS = 100
+CAL_MIN_PLAYERS = 75
 """The bands of the two raw scores that the calibration tables are measured on (fit_calibration).
 A band with fewer than CAL_MIN_PLAYERS different players joins the one below it, so the last
 row of the value table (the cap) always rests on at least that many."""
@@ -476,6 +476,9 @@ def fit_calibration(p: np.ndarray, value: np.ndarray, reached: np.ndarray, war6:
     got = reached > 0
     x, y, n = fit_curve(value[got], war6[got], who[got], VALUE_EDGES)
     top = np.argsort(value[got], kind="stable")[-n[-1]:]           # the last band: the rows with the highest raw value
+    x[-1] = float(np.median(value[got][top]))     # the cap is reached at the MIDDLE raw value of that band, not at its
+    #                                               average (a few raw values of 25 and more pull the average far up, and
+    #                                               most of the band would then be read below what the band delivered)
     val = {"raw": [0.0] + [round(v, 5) for v in x], "value": [0.0] + [round(v, 5) for v in y], "rows": [0] + n,
            "cap": round(y[-1], 5), "cap_rows": n[-1], "cap_players": int(pd.unique(who[got][top]).size)}
     return {"chance": chance, "value": val}
@@ -501,16 +504,21 @@ def cluster_se(resid: np.ndarray, who: np.ndarray) -> float:
     return float(np.sqrt((sums ** 2).sum()) / max(len(resid), 1))
 
 
-def top_bands(rating: np.ndarray, war6: np.ndarray, who: np.ndarray, cuts: tuple = BAND_CUTS, p=None, reached=None) -> list:
+def top_bands(rating: np.ndarray, war6: np.ndarray, who: np.ndarray, cuts: tuple = BAND_CUTS, p=None, reached=None,
+              pooled: bool = False, by=None) -> list:
     """Players sorted by rating, best first, and cut at shares of the list ((0, 0.01) = the
     top-rated 1%): the average rating beside the average of what followed, its standard error
     (players counted once) and how many standard errors apart the two are (z).
 
     A band of a few dozen players cannot measure its own spread (most deliver nothing, one or
     two deliver fifteen wins; a band that happens to hold no star looks far more certain than
-    it is). So each band inside the top tenth also gets se_pooled and z_pooled: the same
-    comparison with the spread of the WHOLE top tenth."""
-    order = np.argsort(-rating, kind="stable")
+    it is). So with pooled=True (the traded players: 18 men in the top 1%) each band inside the
+    top tenth also gets se_pooled and z_pooled: the same comparison with the spread of the
+    WHOLE top tenth.
+
+    by: sort by this instead of by the rating itself (to compare two ratings on the SAME bands
+    of players, or when a cap puts many players level and their own order means nothing)."""
+    order = np.argsort(-(rating if by is None else np.asarray(by, dtype=float)), kind="stable")
     k = len(order)
     tenth = order[:max(int(round(0.10 * k)), 2)]
     spread = float(np.std(war6[tenth]))
@@ -524,9 +532,10 @@ def top_bands(rating: np.ndarray, war6: np.ndarray, who: np.ndarray, cuts: tuple
         row = {"from": a, "to": b, "n": int(len(i)), "players": int(pd.unique(who[i]).size),
                "rating": round(float(rating[i].mean()), 4), "war6": round(float(war6[i].mean()), 4), "se": round(se, 4),
                "z": round(float((rating[i].mean() - war6[i].mean()) / se), 2) if se > 0 else 0.0}
-        if b <= 0.10 + 1e-9:
-            pooled = spread / np.sqrt(len(i) / rows_per_player)
-            row.update(se_pooled=round(float(pooled), 4), z_pooled=round(float((rating[i].mean() - war6[i].mean()) / pooled), 2))
+        if pooled and b <= 0.10 + 1e-9:
+            pooled_se = spread / np.sqrt(len(i) / rows_per_player)
+            row.update(se_pooled=round(float(pooled_se), 4),
+                       z_pooled=round(float((rating[i].mean() - war6[i].mean()) / pooled_se), 2))
         if p is not None:
             row.update(chance=round(float(p[i].mean()), 4), reached=round(float(reached[i].mean()), 4))
         out.append(row)
@@ -1133,10 +1142,13 @@ def fit_all(rebuild: bool = False, say=lambda *a: None) -> dict:
                    "read with a traded reading fitted without his block of decision seasons",
             "n": int(len(S)), "war6": round(float(S.war6.mean()), 4), "reached": round(float(S.reached.mean()), 4),
             "league_reading": {**accuracy(S.rating.values, S.war6.values), "chance": round(float(S.p.mean()), 4),
-                               "bands": top_bands(S.rating.values, S.war6.values, idx, p=S.p.values, reached=S.reached.values)},
+                               "bands": top_bands(S.rating.values, S.war6.values, idx, p=S.p.values, reached=S.reached.values,
+                                                  pooled=True)},
             "traded_reading": {**accuracy(S.rating_traded.values, S.war6.values), "chance": round(float(S.p_traded.mean()), 4),
+                               "bands_in_league_order": top_bands(S.rating_traded.values, S.war6.values, idx, p=S.p_traded.values,
+                                                                  reached=S.reached.values, pooled=True, by=S.rating.values),
                                "bands": top_bands(S.rating_traded.values, S.war6.values, idx, p=S.p_traded.values,
-                                                  reached=S.reached.values)},
+                                                  reached=S.reached.values, pooled=True)},
             "one_trade_removed": one_trade,
         },
         "in_season": {"days_measured": [f"{m:02d}-{d:02d}" for m, d in IN_SEASON_DATES],

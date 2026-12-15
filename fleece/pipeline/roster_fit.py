@@ -25,8 +25,10 @@ What is fitted, and on what (every club's chart on Opening Day morning, 1969-201
   fade               how much of a chart's edge is still there one and two seasons on, by unit
   squeeze            how much of the cost the chart puts on crowding a unit is really paid: the acquisition
                      test (every winter trade and signing of an established player, the cost the chart
-                     predicted that morning against what the club then got). By unit, between 0 and 1;
-                     0 where the test cannot find the cost. marginal() blends by it. See SQUEEZE_RULE.
+                     predicted that morning against what the club then got). Hitters: between 0 and 1,
+                     counting both men wherever they played. Pitchers: 0, stated (it cannot be tested with
+                     this design). marginal() blends by it. See SQUEEZE_RULE.
+  in_season_share    stated, not fitted (0.5): what every share is multiplied by for a move made in season.
 The study that chose the forms, with the out-of-sample checks, is research/roster.py -> roster.md.
 """
 from __future__ import annotations
@@ -394,8 +396,8 @@ SQUEEZE_RULE = (
     "trading from surplus. The honest range runs from the newcomer's own line alone (the low end) to the reading "
     "that counts only what the club itself got from the two men (the high end). ROTATION and BULLPEN: 0, stated "
     "and not fitted. The cost of crowding a staff cannot be tested with this design (the cost the chart predicts "
-    "follows the projection of the man pushed aside so closely that it measures how deep the staff is, not "
-    "crowding), so pitchers are counted the old way. That is not a finding that crowding pitchers costs nothing. "
+    "for a pitcher is small and tied up with how deep the staff already is, and the test cannot separate depth "
+    "from crowding), so pitchers are counted the old way. That is not a finding that crowding pitchers costs nothing. "
     "IN SEASON: every share is multiplied by in_season_share, stated at 0.5: the test needs whole seasons and "
     "cannot be run for a move inside one, and an in-season chart cannot see injuries or this season's form. "
     "A judgment call.")

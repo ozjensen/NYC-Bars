@@ -130,26 +130,48 @@ class Work:
         say(f"tables: {len(self.table):,} and {len(self.pedigree):,} rows")
         self.rows = F.training_rows(self.table)
         self.x = pv.inputs(self.rows, self.shape)
-        self.reached, self.war6 = self.rows.reached.values, self.rows.war6.values
+        self.reached, self.war6, self.who = self.rows.reached.values, self.rows.war6.values, self.rows.mlbam.values
         self.years_to = np.nan_to_num(self.rows.years_to.values)
-        self.p, self.v, self.y = F.predict_stats(self.x, self.shape, self.c["stats"])
-        self.po, self.vo, self.yo, self.block = F.out_of_fold(self.rows, self.x, self.shape)
+        cal = self.c["calibration"]
+        self.p_raw, self.v_raw, self.y = F.predict_stats(self.x, self.shape, self.c["stats"])
+        self.p, self.v = pv.calibrate(self.p_raw, self.v_raw, cal["stats"])
+        # out of fold: the raw scores by cohort block, then read through tables fitted on the other blocks
+        self.po_raw, self.vo_raw, self.yo, self.block = F.out_of_fold(self.rows, self.x, self.shape)
+        self.po, self.vo, self.fold_cals = F.cross_calibrated(self.po_raw, self.vo_raw, self.block, self.reached,
+                                                              self.war6, self.who)
         self.ro = self.po * self.vo
+        self.prow = F.pedigree_rows(self.pedigree)
+        pk, pr, pw = self.prow.key.values, self.prow.reached.values, self.prow.war6.values
+        self.pp_raw, self.pv_raw, _, self.pblock = F.pedigree_out_of_fold(self.prow, self.shape, pk)
+        self.pp, self.pvv, self.ped_cals = F.cross_calibrated(self.pp_raw, self.pv_raw, self.pblock, pr, pw, pk)
         # the constants on disk are the ones this run fits
         fresh = {role: F._rounded(m) for role, m in F.fit_stats(self.rows, self.x, self.shape).items()}
         shape = F.measure_shape(self.x, F.base_shape())
-        self.prow = F.pedigree_rows(self.pedigree)
         shape["pedigree_typical_age"] = F.pedigree_typical_age(self.prow, shape)
         self.same = (fresh == self.c["stats"] and shape == self.shape
-                     and F._rounded(F.fit_pedigree(self.prow, self.shape)) == self.c["pedigree"])
+                     and F._rounded(F.fit_pedigree(self.prow, self.shape)) == self.c["pedigree"]
+                     and F.fit_calibration(self.po_raw, self.vo_raw, self.reached, self.war6, self.who) == cal["stats"]
+                     and F.fit_calibration(self.pp_raw, self.pv_raw, pr, pw, pk) == cal["pedigree"])
         say(f"model refitted: constants on disk {'match' if self.same else 'DO NOT MATCH'}")
         self.records = cached("universe_records", F.universe_records)
         say(f"universe: {len(self.records):,} players")
-        self.stats_folds = F.fold_models(self.table, self.shape)
-        self.ped_folds = F.pedigree_fold_models(self.pedigree, self.shape)
-        self.u = F.rate_universe(self.records, self.consts, self.stats_folds, self.ped_folds)
+        self.stats_folds = F.fold_models(self.table, self.shape, self.fold_cals)
+        self.ped_folds = F.pedigree_fold_models(self.pedigree, self.shape, self.ped_cals)
+        league = F.rate_universe(self.records, self.consts, self.stats_folds, self.ped_folds)
+        traded_same = F.fit_traded(league) == self.c["traded"]
+        self.same = self.same and traded_same
+        self.u = F.read_universe(league, self.c["traded"])
         self.states = dict(zip(self.records.index, self.records.state))
-        say("universe rated out of fold")
+        say(f"universe rated out of fold; traded reading on disk {'matches' if traded_same else 'DOES NOT MATCH'}")
+
+
+def band_name(b: dict) -> str:
+    return f"top {100 * b['to']:g}%" if b["from"] == 0 else f"top {100 * b['from']:g}% to {100 * b['to']:g}%"
+
+
+def apart(b: dict) -> str:
+    """Standard errors between rating and outcome; in brackets with the spread of the whole top tenth."""
+    return f"{b['z']:+.1f}" + (f" ({b['z_pooled']:+.1f})" if "z_pooled" in b else "")
 
 
 # ================================================================== 1. the training table and its edge
@@ -229,6 +251,7 @@ def s_table(w: Work) -> list:
         ax = pv.inputs(alt_rows, w.shape)
         alt = F.fit_stats(alt_rows, ax, w.shape)
         p, v, _ = F.predict_stats(w.x, w.shape, alt)
+        p, v = pv.calibrate(p, v, w.c["calibration"]["stats"])
         ratio = (p * v)[big] / base[big]
         u = w.u[(w.u.kind == "trade") & (w.u.rule == "stats")]
         us = [pv.rate(w.states[i], _with(w.consts, stats=alt)).war6 for i in u.index]
@@ -304,9 +327,16 @@ def s_tried(w: Work) -> tuple:
     out = ["## 2. What was tried, and how the candidates compare out of sample", ""]
     out += [
         "**The test.** The winters are cut into five blocks "
-        f"({', '.join(f'{a}-{b}' for a, b in F.BLOCKS)}). Each block is rated by a model fitted on the other four, "
-        "and - because the same man is in the table once a year - with every other row of that block's players "
-        "removed too. So every rating below was made by a model that had never seen the player.",
+        f"({', '.join(f'{a}-{b}' for a, b in F.BLOCKS)}) BY COHORT: a player belongs to the block of his first winter in "
+        "the table, with every one of his rows (the same man is in the table once a year). Each block is rated by a "
+        "model fitted on the other four. So every rating below was made by a model that had never seen the player.",
+        "",
+        "*Why by cohort.* The first draft of this study cut the winters themselves into blocks and dropped, from the "
+        "fitting side, the other rows of the test block's players. That leaves, in the winters next to the test block, "
+        "only the men who had come up or quit by then, and nobody who was still in the minors a few years later. A "
+        "model fitted on such a sample rated the test block about 7% too high on average and more at the top "
+        "(0.329 against 0.308 delivered). That was a fault of the test, not of the model, and it is gone: the same "
+        f"raw scores now average {f((w.po_raw * w.vo_raw).mean(), 3)} against {f(w.war6.mean(), 3)}.",
         "",
         "**Two kinds of model.**",
         "",
@@ -321,7 +351,9 @@ def s_tried(w: Work) -> tuple:
         body.append(score_row("benchmark: boosted trees, war6 in one step", None, g["direct"], reached, war6))
         body.append(score_row("benchmark: boosted trees, chance x value", g["p"], g["p"] * g["v"], reached, war6))
         body.append(score_row("mixed: boosted-tree chance x transparent value", g["p"], g["p"] * w.vo, reached, war6))
-    body.append(score_row("**transparent model (shipped)**", w.po, w.ro, reached, war6))
+    body.append(score_row("transparent model: its raw scores, before the two tables of section 3", w.po_raw,
+                          w.po_raw * w.vo_raw, reached, war6))
+    body.append(score_row("**transparent model (shipped): raw scores read through the tables**", w.po, w.ro, reached, war6))
     # two cut-down transparent models, same folds
     bare = _refit_subset(w, lambda name: name.startswith("level:") or name in ("age", "drafted", "pick", "high_school",
                                                                                "pro_seasons"))
@@ -370,7 +402,8 @@ def s_tried(w: Work) -> tuple:
         "that is the most the pedigree model of section 7 could hope for.",
         "",
         "**Shapes that were chosen, not fitted.** How fast an older season fades, how hard a small sample is pulled "
-        "to the league average, how fast a draft slot stops counting. Each was varied; the out-of-sample result hardly moves:",
+        "to the league average, how fast a draft slot stops counting. Each was varied; the out-of-sample result (of the "
+        "raw scores, before the tables) hardly moves:",
         ""]
     variants = [("as shipped", lambda s: None),
                 ("older seasons fade faster (each counts 0.3 of the one after)", lambda s: s.update(decay=0.3)),
@@ -446,8 +479,8 @@ def _example(w: Work, i: int, title: str) -> list:
     """One real player rated by hand, line by line, and checked against rate()."""
     st = w.states[i]
     got = pv.rate(st, w.consts)
-    folded = prospects.fold_current(st)
-    showing_now = folded is not st
+    league = pv.rate(st, w.consts, traded=False)
+    folded, showing_now = pv.as_rated(st)
     pace = [pv.season_share(st.date, prospects.LEVEL_RANK.get(folded.lines[0].top_level))] if showing_now else None
     x = pv.inputs(pv._one(prospects.features(folded)), w.shape, pace)
     if st.in_season and not showing_now:
@@ -466,8 +499,13 @@ def _example(w: Work, i: int, title: str) -> list:
         body.append([LINES[name][0], f(val, 3), f"{a:+.3f}", f"{b:+.3f}"])
     body.append(["**sum**", "", f"**{sr:.3f}**", f"**{sv:.3f}**"])
     out += table(["line", "his value", "adds to the chance score", "adds to the value score"], body)
-    p, v = 1.0 / (1.0 + np.exp(-sr)), float(np.exp(sv))
-    steps = [f"chance = 1 / (1 + e^-({sr:.3f})) = {p:.3f}; value if he arrives = e^({sv:.3f}) = {v:.2f} WAR"]
+    cal = w.c["calibration"]["stats"]
+    p_raw, v_raw = 1.0 / (1.0 + np.exp(-sr)), float(np.exp(sv))
+    p, v = (float(z) for z in pv.calibrate(p_raw, v_raw, cal))
+    steps = [f"raw chance = 1 / (1 + e^-({sr:.3f})) = {p_raw:.3f}; raw value = e^({sv:.3f}) = {v_raw:.2f}",
+             f"read through the two tables: chance {p:.3f}, value if he arrives {v:.2f} WAR"
+             + (f" (his raw value is beyond the last row of the table: he gets the cap, {cal['value']['cap']:.2f})"
+                if v_raw >= cal["value"]["raw"][-1] else "")]
     if st.in_season:
         day = float(st.date.dayofyear)
         grp = pv.in_season_group(x["level"][0])
@@ -475,16 +513,27 @@ def _example(w: Work, i: int, title: str) -> list:
         a = float(np.interp(day, w.c["in_season"]["day_of_year"], part["reach"][grp]))
         b = float(np.interp(day, w.c["in_season"]["day_of_year"], part["value"][grp]))
         p = 1.0 / (1.0 + np.exp(-(np.log(p / (1 - p)) + a)))
-        v = v * float(np.exp(b))
+        v = min(v * float(np.exp(b)), cal["value"]["cap"])
         steps.append(f"in-season move for his level on {st.date.strftime('%d %B')} (section 5): chance score {a:+.3f}, "
                      f"value score {b:+.3f}; chance = {p:.3f}, value = {v:.2f}")
-    steps.append(f"war6 = {p:.3f} x {v:.2f} = **{p * v:.2f}**")
-    ok = abs(p * v - got.war6) < 1e-6 * max(1.0, got.war6)
+    steps.append(f"league-wide rating = {p:.3f} x {v:.2f} = {p * v:.2f} (`rate(..., traded=False)` returns {league.war6:.2f})")
+    tr = w.c["traded"]["stats"]
+    score = float(np.log(p / (1 - p)))
+    pt = 1.0 / (1.0 + np.exp(-(tr["reach"][0] + tr["reach"][1] * score)))
+    line = float(np.exp(tr["value"][0] + tr["value"][1] * np.log(v)))
+    vt = min(line, tr["cap"])
+    steps.append(f"read as a traded player: chance score {tr['reach'][0]:.3f} + {tr['reach'][1]:.3f} x {score:.3f} = "
+                 f"{tr['reach'][0] + tr['reach'][1] * score:.3f}, chance {pt:.3f}; value e^({tr['value'][0]:.3f} + "
+                 f"{tr['value'][1]:.3f} x ln {v:.2f}) = {line:.2f}"
+                 + (f", above the cap for traded players, so {vt:.2f}" if line > tr["cap"] else ""))
+    steps.append(f"war6 = {pt:.3f} x {vt:.2f} = **{pt * vt:.2f}**")
+    ok = abs(pt * vt - got.war6) < 1e-6 * max(1.0, got.war6) and abs(p * v - league.war6) < 1e-6 * max(1.0, league.war6)
     steps.append(f"`rate()` returns war6 {got.war6:.2f}, chance {got.p_reach:.3f}, value if he arrives "
                  f"{got.war6_if_reached:.2f}, expected seasons until he arrives {got.years_to:.1f}: "
-                 + ("the same" if ok else "NOT THE SAME (a bug)") + ".")
+                 + ("the same" if ok else "NOT THE SAME (a bug)") + f". {got.comps['typical']['what'].capitalize()}, "
+                 f"rated the same way, is worth {got.typical_war6:.2f} (`typical_war6`).")
     like = got.comps["like_him"]
-    steps.append(f"Of the {n(like['n'])} league players rated between {like['from']:g} and "
+    steps.append(f"Of the {n(like['n'])} traded minor leaguers rated between {like['from']:g} and "
                  f"{'more' if like['to'] is None else format(like['to'], 'g')} (out of fold), {pct(like['reached'])} "
                  f"reached the majors, {pct(like['regular'])} became regulars and {pct(like['star'])} stars. "
                  f"What moves him most from the usual player at his level: "
@@ -513,6 +562,41 @@ def s_model(w: Work) -> tuple:
         "so on the value side every line multiplies (a weight of +0.226 is x 1.25), and on the chance side it "
         "multiplies the odds. Hitters and pitchers have their own tables. A third score of the same kind gives the "
         "expected seasons until he arrives (seasons = e^score).",
+        "",
+        "**From raw score to rating: two short tables.** Multiplying a dozen lines runs away at the top: the best "
+        f"records get a raw value of 25 WAR and more (the highest in the table: {f(float(w.v_raw.max()), 0)}), and the men "
+        "given such numbers did not deliver them (section 4). So each raw score is read through a table measured on "
+        "players the curves had never seen: find the two rows his raw score lies between and take the straight line "
+        "between them.",
+        "",
+        *table(["raw chance", "read as a chance of", "player-winters in the band"],
+               [[pct(a, 1), pct(b, 1), n(k) if k else "--"] for a, b, k in zip(
+                   c["calibration"]["stats"]["chance"]["raw"], c["calibration"]["stats"]["chance"]["chance"],
+                   c["calibration"]["stats"]["chance"]["rows"])]),
+        *table(["raw value if he arrives", "read as (WAR over six seasons)", "players who arrived in the band (rows)"],
+               [[f(a, 2), f(b, 2), n(k) if k else "--"] for a, b, k in zip(
+                   c["calibration"]["stats"]["value"]["raw"], c["calibration"]["stats"]["value"]["value"],
+                   c["calibration"]["stats"]["value"]["rows"])]),
+        f"**The cap.** The value table stops at its last row: a raw value beyond {f(c['calibration']['stats']['value']['raw'][-1], 1)} "
+        f"is read as {f(c['calibration']['stats']['value']['cap'], 1)} WAR. That is what the best band really delivered "
+        f"({n(c['calibration']['stats']['value']['cap_rows'])} player-winters of {n(c['calibration']['stats']['value']['cap_players'])} "
+        "men with a raw value of 10 or more, who arrived). A rating is an expected value: nobody can sensibly be "
+        "rated above what the best group in the record went on to do.",
+        "",
+        "**A minor leaguer in a trade: one more reading (the default).** The players the game asks about were all "
+        "picked out by two clubs, which no record shows. Section 6 measures what that does: the league-wide rating is "
+        "too spread out for them. So `rate()` reads the league-wide chance and value once more, with five numbers "
+        f"fitted on all {n(c['traded']['stats']['trades'])} stats-era trades at once:",
+        "",
+        f"    chance score' = {c['traded']['stats']['reach'][0]:.3f} + {c['traded']['stats']['reach'][1]:.3f} x chance score"
+        "          (chance score = ln(chance / (1 - chance)))",
+        f"    value' = e^({c['traded']['stats']['value'][0]:.3f} + {c['traded']['stats']['value'][1]:.3f} x ln(value)), "
+        f"and never more than {c['traded']['stats']['cap']:.2f}",
+        "",
+        f"The {c['traded']['stats']['cap']:.2f} is what the best tenth of traded minor leaguers who arrived went on to deliver "
+        f"({n(c['traded']['stats']['cap_players'])} men, those with a league-wide value of {c['traded']['stats']['cap_from_value']:.1f} "
+        "or more on the day). `rate(..., traded=False)` gives the league-wide rating without this step: for a Rule 5 "
+        "pick, or anyone who is not in a trade.",
         "",
         "**Which rule rates a player** (it depends on the date and on what is on record, nothing else):",
         "",
@@ -558,11 +642,14 @@ def s_model(w: Work) -> tuple:
                 t = {k: np.array([v]) for k, v in usual.items()}
                 t.update({f"level:{k}": np.array([1.0 if k == key else 0.0]) for k in pv.LEVEL_KEY.values()})
                 p, v, _ = pv.predict(t, m)
-                rating = f"{p[0] * v[0]:.2f} (chance {p[0]:.2f})"
+                p, v = pv.calibrate(p, v, c["calibration"]["stats"])
+                tp, tv = pv.read_traded(p, v, c["traded"]["stats"])
+                rating = f"{p[0] * v[0]:.2f} (chance {p[0]:.2f}); in a trade {tp[0] * tv[0]:.2f} (chance {tp[0]:.2f})"
             body.append([pv.LEVEL_LABEL[key], f(m["reach"][f"level:{key}"], 3), f(m["value"][f"level:{key}"], 3),
                          f(m["years"][f"level:{key}"], 3), rating])
         out += table(["level last season", "chance score", "value score", "seasons-until score",
-                      "for orientation: the rating of a player with the average of every line at that level"], body)
+                      "for orientation: the usual player at that level (every line at its average), league-wide and in a trade"],
+                     body)
         out += ["Then add, for each line, his value times the weight (in brackets: what one unit multiplies the odds "
                 "or the value by):", ""]
         out += table(["line", "his value is", "weight: chance", "weight: value", "weight: seasons until"],
@@ -596,7 +683,11 @@ def s_model(w: Work) -> tuple:
         + ", ".join(pct(v) for v in c["spread"]["morning"]["shares"][-2][:4]) + ".",
         "",
         "**What the grade may switch off.** `neutral={\"age\"}`: the age line is set to zero (he is rated as if he were "
-        "the usual age for his level). `neutral={\"risk\"}`: the chance is set to 1 (war6 becomes the value if he arrives).",
+        "the usual age for his level). `neutral={\"risk\"}`: the chance is set to 1 (war6 becomes the value if he arrives). "
+        "And `typical_war6` is the same rating with EVERY line at its usual value for his role and level (the usual "
+        "player in the level tables above, on the same day, read the same way): what he would be worth with nothing "
+        "special about him. The grade can put it in his place to ask how much of a deal rests on this prospect being "
+        "better or worse than the usual one.",
         ""]
     return out, ok1 and ok2
 
@@ -612,13 +703,44 @@ CALIB_HEAD = ["group", "rows", "average rating", "average war6", "war6 / rating"
 
 def s_calib(w: Work) -> tuple:
     r, p, reached, war6, x = w.ro, w.po, w.reached, w.war6, w.x
+    raw = w.po_raw * w.vo_raw
     out = ["## 4. Calibration: does a rating of 1.0 mean 1.0?", "",
-           "All out of fold: each player rated by a model that never saw him or his block of seasons.", ""]
+           "All out of fold: each player rated by curves AND tables that never saw him (the rows of a block are read "
+           "with tables fitted on the out-of-fold scores of the other four blocks).", ""]
     ten = F.tenths(r, war6, p, reached)
     out += ["**By tenth of the rating** (lowest-rated tenth first):", ""]
     out += table(["tenth", "rows", "average rating", "average war6", "average chance", "reached"],
                  [[i + 1, n(t["n"]), f(t["rating"], 3), f(t["war6"], 3), pct(t["chance"], 1), pct(t["reached"], 1)]
                   for i, t in enumerate(ten)])
+    bands = F.top_bands(r, war6, w.who, p=p, reached=reached)
+    raw_bands = F.top_bands(raw, war6, w.who)
+    out += ["**By band of the rating, the top especially.** \"+/-\" is the standard error of what the band delivered "
+            "(a player counted once however many winters he is in it); \"apart\" is how many of those the rating is "
+            "from it (plus = rated too high). The last column is the same comparison for the raw scores before the tables.", ""]
+    out += table(["rated in the", "rows", "players", "average rating", "delivered (average war6)", "+/-", "apart",
+                  "average chance", "reached", "raw scores: rated / delivered (apart)"],
+                 [[band_name(b), n(b["n"]), n(b["players"]), f(b["rating"], 2), f(b["war6"], 2), f(b["se"], 2), f"{b['z']:+.1f}",
+                   pct(b["chance"]), pct(b["reached"]), f"{q['rating']:.2f} / {q['war6']:.2f} ({q['z']:+.1f})"]
+                  for b, q in zip(bands, raw_bands)])
+    got = reached > 0
+    cuts = ((0, 0.001), (0, 0.0025), (0, 0.01), (0, 0.05), (0, 0.10), (0.10, 0.5), (0.5, 1.0))
+    v_raw = F.top_bands(w.vo_raw[got], war6[got], w.who[got], cuts)
+    v_cal = F.top_bands(w.vo[got], war6[got], w.who[got], cuts)
+    out += ["**Where the raw scores ran away: the value of the men who arrived.** Players who reached the majors, "
+            "sorted by the value they were given:", ""]
+    out += table(["given a value in the", "players (rows)", "raw value", "delivered", "apart", "value from the table", "delivered",
+                  "apart"],
+                 [[band_name(a), n(a["n"]), f(a["rating"], 2), f(a["war6"], 2), f"{a['z']:+.1f}", f(b["rating"], 2), f(b["war6"], 2),
+                   f"{b['z']:+.1f}"] for a, b in zip(v_raw, v_cal)])
+    worst = max(bands, key=lambda b: abs(b["z"]))
+    cap = w.c["calibration"]["stats"]["value"]["cap"]
+    out += [
+        f"The highest raw rating in the table is {f(float(raw.max()), 1)} WAR; read through the tables the highest rating is "
+        f"{f(float(r.max()), 1)} (no value above {f(cap, 1)} in the shipped table; each held-out block has its own, a little "
+        f"higher or lower). The top-rated 1% are rated {f(bands[1]['rating'], 2)} and delivered {f(bands[1]['war6'], 2)}; the top 5% "
+        f"{f(bands[2]['rating'], 2)} and {f(bands[2]['war6'], 2)}; the top 10% {f(bands[3]['rating'], 2)} and {f(bands[3]['war6'], 2)}. "
+        f"The band furthest from its rating is the {band_name(worst)} ({worst['z']:+.1f} standard errors).",
+        ""]
     order = np.argsort(-r, kind="stable")
     k = len(order)
     body = []
@@ -627,16 +749,14 @@ def s_calib(w: Work) -> tuple:
         body.append([f"top {100 * a:g}% to {100 * b:g}%", n(len(i)), f(r[i].mean(), 2), f(war6[i].mean(), 2),
                      pct(p[i].mean()), pct(reached[i].mean()), pct((war6[i] >= pv.REGULAR_WAR6).mean()),
                      pct((war6[i] >= pv.STAR_WAR6).mean())])
-    out += ["**Inside the top tenth**, where the value is:", ""]
+    out += ["**Inside the top tenth**, what became of them:", ""]
     out += table(["rated in the", "rows", "average rating", "average war6", "average chance", "reached", "became regulars",
                   "became stars"], body)
     top = ten[-1]
     out += [
         f"**Discrimination.** The top-rated tenth produced {pct(F.accuracy(r, war6)['top_tenth_share_of_war6'])} of all the "
         f"WAR the {n(k)} player-winters went on to produce; the bottom half produced "
-        f"{pct(war6[order[k // 2:]].sum() / war6.sum(), 1)}. The top tenth is rated {f(top['rating'], 2)} and delivered "
-        f"{f(top['war6'], 2)}: about {pct(top['rating'] / top['war6'] - 1)} too high out of fold (in the shipped fit, "
-        f"which has seen every winter, the top tenth is rated {f(F.tenths(w.p * w.v, war6)[-1]['rating'], 2)}).",
+        f"{pct(war6[order[k // 2:]].sum() / war6.sum(), 1)}.",
         ""]
     level = np.array([pv.LEVEL_LABEL[pv.LEVEL_KEY[int(v)]] for v in x["level"]], dtype=object)
     out += ["**By level:**", ""]
@@ -659,9 +779,13 @@ def s_calib(w: Work) -> tuple:
                                          + F.by_group(draft, r, war6, p, reached,
                                                       ["drafted in the first 60 picks", "picks 61-300", "picks after 300", "not drafted"])))
     names = [f"{a}-{b}" for a, b in F.BLOCKS]
-    blocks = np.array(names, dtype=object)[w.block]
-    by_block = F.by_group(blocks, r, war6, p, reached, names)
-    out += ["**By block of seasons** (each rated by the model fitted on the other four):", ""]
+    cohorts = np.array(names, dtype=object)[w.block]
+    out += ["**By cohort** (the five blocks of the test: players by their first winter in the table, each block rated "
+            "by the model fitted on the other four):", ""]
+    out += table(CALIB_HEAD, _calib_rows(F.by_group(cohorts, r, war6, p, reached, names)))
+    winters = np.array(names, dtype=object)[np.searchsorted([b for _, b in F.BLOCKS], w.rows.morning.values)]
+    by_block = F.by_group(winters, r, war6, p, reached, names)
+    out += ["**By winter** (the same out-of-fold ratings, grouped by the winter of the record):", ""]
     out += table(CALIB_HEAD, _calib_rows(by_block))
     # the era drift, in the data
     careers = F._careers()
@@ -675,21 +799,21 @@ def s_calib(w: Work) -> tuple:
         "(new big leaguers per season, for the seasons after each block's winters: " + "; ".join(debuts) + "), and young "
         "players took a growing share of the playing time. **No era term is fitted, on purpose**: on the day, nobody "
         "could know which way the next fifteen years would drift, and a term fitted on later winters would bring "
-        "exactly that knowledge in. The cost: a 1990s prospect is rated about a fifth too high and a 2010s one about a "
-        "sixth too low, on average. The ranking within a winter is not affected.",
+        f"exactly that knowledge in. The cost: a 1990s prospect is rated about {pct(1 / ratio[names[0]] - 1)} too high and a "
+        f"2010s one about {pct(1 - 1 / ratio[names[-1]])} too low, on average. The ranking within a winter is not affected.",
         ""]
-    got = reached > 0
     out += [
         f"**Seasons until he arrives.** Among those who reached the majors the model expected {f(w.yo[got].mean(), 2)} seasons "
         f"and it took {f(w.years_to[got].mean(), 2)} on average (0 = the very next season); the correlation between the two is "
         f"{f(float(np.corrcoef(w.yo[got], w.years_to[got])[0, 1]), 2)}.",
         ""]
-    return out, {"tenths": ten, "blocks": by_block}
+    return out, {"tenths": ten, "blocks": by_block, "bands": bands, "raw_bands": raw_bands, "top_rating": float(r.max()),
+                 "top_raw": float(raw.max())}
 
 
 # ================================================================== 5. in season
 def s_in_season(w: Work) -> tuple:
-    base = F.in_season_base(w.table, w.shape, w.c["stats"])
+    base = F.in_season_base(w.table, w.shape, w.c["stats"], w.c["calibration"]["stats"])
     lift, rep = F.fit_in_season(base)
     same = lift == w.c["in_season"]
     days = [f"{pd.Timestamp(2001, m, d).strftime('%-d %B')}" for m, d in F.IN_SEASON_DATES]

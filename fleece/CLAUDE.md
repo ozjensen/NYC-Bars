@@ -297,8 +297,32 @@ Decisions:
   | Prospect rating (`pipeline/prospect_value.py`) | Built, reviewed, fixed. Done. What the review changed: `research/briefs/rating_changes.md`. |
   | New grade (`pipeline/grade.py`) | Built, reviewed, fixed. Done. Report: `reports/grade_v2.md` (regenerate with `PYTHONPATH=. python research/grade_v2_report.py`). Review and fix reports: `research/briefs/grade_v2_review.json`, `grade_v2_fix_report.json`. |
   | New reasons, write-up, cards, screens; days rebuilt | Built, reviewed ("unsound": a collapsing club panel in one look, memo sentences that contradicted their own numbers, phone budgets missed on the rendered page), fixed: 118 days, 295 tests, `validate --deep` clean with a browser render check of every question at 360 / 390 / 430 px. Reports: `research/briefs/words_v2_{build_report,review,fix_report}.json`. |
-  | Reasons pass 3 (15 December) | **Running** (hand-off `research/briefs/reasons_v3_handoff.md`; progress notes in the scratch folder `words_v3/`). The lead read the fixed build and found trade reasons about the wrong man and arithmetic shown only as totals; the grade's talent switch was changed first (above), then this pass: reasons from `Grade.parts`, the ledger, plain wording, days rebuilt, and one independent check covering this pass and the earlier fixes. `tests/test_days.py` fails until it rebuilds the day files. |
+  | Reasons pass 3 (15 December) | Built, reviewed ("unsound" on two faults that reached a player: a signing sentence that called a figure "recent seasons, weighted toward the last" when it also cut for playing time, 189 of 501; the four reasons cream on tan in Cardboard, contrast 1.4 to 1), fixed: 100 days, 304 tests, `validate --deep` clean. Every trade reason is about the man `Grade.parts` says carries it (the reviewer recomputed all 4,080: 0 wrong man, 0 false facts), the answer names him with his numbers and a what-if ("Make the players on both sides equally good and this is a Lean no"), and the memo holds a per-man table that adds up to the printed net. New checks that read only the printed text (`words.record_claims`, `words.same_fact_twins`), a contrast measurement in `render_check.cjs`, and a "which side do the reasons talk about" lazy player. Hand-off `research/briefs/reasons_v3_handoff.md`; reports `research/briefs/reasons_v3_{build_report,review,fix_report}.json`. |
+  | Pass 4 (planned 15 December) | See "What pass 3 left" below. |
   | Two visual directions | Both work on the new screens and are in the owner's private preview with a switch at the foot of the page (`js/preview.js` exists only in the preview copy, not in `site/`). The owner has not chosen. Polish the chosen one at checkpoint 4, not both. |
+
+  **What pass 3 left (measured by the lead on 15 December; pass 4 is to deal with it):**
+  - *The call can be changed after the reasons appear* (`app.js` `choose()`), so the reasons act as a
+    hint: on trades, more reasons about the man you get meant yes 72 times of 82. Pass 3 held the lazy
+    score under 55 only by choosing which questions are scored (`days.py` `SIDE_AIM`), which cut the
+    scored trades keyed on talent from 85 to 57. Decision: lock the call when it is tapped (a setting in
+    `site/config.json` so the owner can turn it back), then take the side penalty out of the day builder.
+  - *Days fell from 118 to 100.* Of 716 qualifying trades, 91 are left out for a "wrong man" reason and
+    208 for reading limits. Measured causes: (a) of the 104 wrong-man reasons, 57 have a right-man
+    sentence that did not fit ONE line at 390 px and 47 have no right-man template that holds (the
+    same-fact guards leave nothing to say about the man); the old side-based wording was used and then
+    rejected; (b) the question-screen limit of 120 words
+    is the same for a one-for-one and a seven-player deal (151 trades over, 105 of them by 10 words or
+    fewer); (c) the per-man table is counted as memo prose (81 trades over 160 words, and it squeezed
+    out other memo content 1,691 times).
+  - *Wording still odd:* "that decides it" when switching the input off only moves Walk away to Lean
+    no; "You give up the weakest player in the deal ... that decides it" in a one-for-one (say who is
+    the better player, with both projections); the long signing price sentence.
+  - *Reserve-clause years:* the grade charges no pay and counts seven seasons. Decision: valuation
+    stays (no salary records before 1985, and both sides of a trade are treated alike); the table says
+    "pay not counted (no free agency yet)".
+  - *The full no-future-data run* does not fit a two-hour limit in one go (1,076 decision days at
+    about 12 seconds); `research/no_leak_full.py` runs it in pieces.
 
   The usage limit has cut work off four times; a stage cut off mid-build is partly redone.
   Each fix job keeps a `PROGRESS.md` in the scratch folder so a successor can pick up.

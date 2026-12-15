@@ -391,3 +391,60 @@ def test_strip_is_bands_only_and_withheld_need_touches_nothing(sample):
         if not explain.fit_shown(g):
             assert not any(c["touched"] for c in cells)
             assert all(explain.fit_line(g, a, "added") is None for a in g.gets)
+
+
+# ------------------------------------------------------------------ fix pass after the 15 December check
+from pipeline import words as _words_mod  # noqa: E402
+
+
+def _card(wars, career=None):
+    return {"type": "mlb", "lines": [{"played": True, "war": w} for w in wars], "career_war": career}
+
+
+def test_twin_guard_catches_same_fact():
+    q = {"kind": "trade", "get": [_card([1.8, 2.0, 2.6])], "give": [_card([2.7, 3.2, 3.6])],
+         "reasons": [{"f": "talent", "text": "WAR last year: LF leaving 2.7, new RF 1.8."},
+                     {"f": "risk", "text": "The LF leaving: 2.7 WAR after 3.2 and 3.6."}]}
+    assert _words_mod.same_fact_twins(q)
+    q2 = {"kind": "trade", "get": [_card([0.0, 0.0, 0.0])], "give": [_card([1.0, 1.0, 1.0])],
+          "reasons": [{"f": "risk", "text": "Your new LF is in his first big-league season."},
+                      {"f": "talent", "text": "Your new LF: no big-league seasons yet."}]}
+    assert _words_mod.same_fact_twins(q2)
+    ok = {"kind": "fa", "player": _card([0.9, 0.8, 1.1]),
+          "reasons": [{"f": "price", "text": "He is paid like a 0.9-win player each year."},
+                      {"f": "risk", "text": "His last three seasons: 1.1, 0.8, then 0.9 WAR."}]}
+    assert not _words_mod.same_fact_twins(ok)       # pay is not a record figure
+
+
+def test_record_claim_guard():
+    q = {"kind": "fa", "player": _card([7.9, 9.8, 7.2])}
+    bad = {"memo": {"summary": "Paid like a 2.0-win player, while X's recent seasons, weighted toward the last, "
+                               "come to about 6.5 WAR; that decides it."}}
+    assert _words_mod.record_claims(q, bad)
+    far = {"memo": {"for": [{"text": "Heise's record (0.3, 0.1, then 0.1 WAR) points to 1.2 WAR next season at his "
+                                     "age; the projection says 0.4."}]}}
+    assert _words_mod.record_claims(q, far)
+    near = {"memo": {"for": [{"text": "Heise's record (0.3, 0.1, then 0.1 WAR) points to 0.5 WAR next season at his "
+                                      "age; the projection says 0.4."}]}}
+    assert not _words_mod.record_claims(q, near)
+
+
+def test_shipped_days_pass_text_guards():
+    for f in sorted((Path(__file__).resolve().parents[1] / "site" / "days").glob("[0-9][0-9][0-9][0-9].json")):
+        d = json.loads(f.read_text())
+        for q in d["questions"]:
+            a = scoring.unseal(q["sealed"], scoring.seal_seed(d["day"], q["n"]))
+            assert not _words_mod.same_fact_twins(q), (d["day"], q["n"])
+            assert not _words_mod.record_claims(q, a), (d["day"], q["n"])
+            if q["kind"] == "trade":
+                assert a["ledger"].get("heads") == {"in": "You get", "out": "You give up"}
+
+
+def test_side_players_scored():
+    v = {"kind": "trade", "verdict": 1, "key": ["talent"], "minors_in": 0, "minors_out": 0,
+         "reasons": [{"f": "age", "text": "Your new CF is 24.", "dir": 1},
+                     {"f": "talent", "text": "Your new CF had 3.0 WAR last season.", "dir": 1},
+                     {"f": "money", "text": "The starter leaving is paid like a 2.0-win player.", "dir": 1}]}
+    assert lazy.side_count(v) == (2, 1)
+    p = lazy.players(v)
+    assert "(s) side the reasons talk about" in p and "(s) side the reasons talk about, strong" in p

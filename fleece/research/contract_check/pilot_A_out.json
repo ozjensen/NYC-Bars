@@ -1,0 +1,845 @@
+[
+ {
+  "key": "15859:farnsky01",
+  "player": "Kyle Farnsworth",
+  "signed": "2005-12-05",
+  "club": "New York Yankees",
+  "rebuilt_years": 3,
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 17.0,
+  "options": "none mentioned for the Yankees deal (a rival Texas offer had a vesting option)",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://bravesjournal.com/2005/12/02/seems-official/",
+    "quote": "Yanks to Give Farnsworth $17M for 3 Years"
+   }
+  ],
+  "searches": 1,
+  "note": "Signing date varies by source (Dec 2, 3 or 5, 2005). Listed salaries sum to 17.0, consistent."
+ },
+ {
+  "key": "17815:galaran01",
+  "player": "Andres Galarraga",
+  "signed": "1997-11-20",
+  "club": "Atlanta Braves",
+  "rebuilt_years": 3,
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 24.8,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.spokesman.com/stories/1997/nov/21/galarraga-joins-braves-to-get-248-million/",
+    "quote": "Galarraga joins Braves to get $24.8 million"
+   },
+   {
+    "url": "https://thisdayinbaseball.com/free-agent-first-baseman-andres-galarraga-signs-a-three-year-24-8-million-contract-with-the-atlanta-braves-ending-a-five-year-stint-with-the-colorado-rockies-that-helpe/",
+    "quote": "signs a three year 24.8 million contract with the Atlanta Braves"
+   }
+  ],
+  "searches": 1,
+  "note": "Total reported 24.5 to 24.8 depending on source; listed salaries sum 25.15."
+ },
+ {
+  "key": "31050:lowede01",
+  "player": "Derek Lowe",
+  "signed": "2005-01-11",
+  "club": "Los Angeles Dodgers",
+  "rebuilt_years": 4,
+  "found": true,
+  "reported_years": 4,
+  "reported_total_musd": 36.0,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://en.wikipedia.org/wiki/Derek_Lowe",
+    "quote": "four years and $36 million"
+   }
+  ],
+  "searches": 1,
+  "note": "Search summary quoted Wikipedia/Spotrac for years and total; no news report opened. Signing date Jan 10 or 11, 2005."
+ },
+ {
+  "key": "70573:martiru01",
+  "player": "Russell Martin",
+  "signed": "2014-11-18",
+  "club": "Toronto Blue Jays",
+  "rebuilt_years": 5,
+  "found": true,
+  "reported_years": 5,
+  "reported_total_musd": 82.0,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.tsn.ca/blue-jays-officially-sign-c-martin-to-five-year-82m-deal-1.137436",
+    "quote": "Blue Jays officially sign C Martin to five-year, $82M deal"
+   }
+  ],
+  "searches": 1,
+  "note": "Salary split $7M, $15M, then $20M x3 matches listed salaries."
+ },
+ {
+  "key": "26373:jonesdo01",
+  "player": "Doug Jones",
+  "signed": "1992-01-24",
+  "club": "Houston Astros",
+  "rebuilt_years": 3,
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": null,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://sabr.org/bioproj/person/doug-jones/",
+    "quote": "Houston signed the 34-year-old to a three-year deal"
+   }
+  ],
+  "searches": 1,
+  "note": "SABR snippet (as summarized by search); no dollars seen. Date given as Jan 23 1992 by a day-in-history site, input says Jan 24."
+ },
+ {
+  "key": "51408:surhobj01",
+  "player": "B. J. Surhoff",
+  "signed": "1995-12-20",
+  "club": "Baltimore Orioles",
+  "rebuilt_years": 3,
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 3.7,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://www.spokesman.com/stories/1995/dec/21/baseball-whirlwind-continues-surhoff-to-orioles",
+    "quote": "three-year, $3.7 million free-agent deal (SI retrospective, per search summary)"
+   }
+  ],
+  "searches": 1,
+  "note": "Reported $3.7M guaranteed, up to $4.75M with playing-time incentives; the rebuilt total 4.75 matches the incentive maximum. Quote is a paraphrase from search summary, not verbatim page text."
+ },
+ {
+  "key": "36172:mooredo01",
+  "player": "Donnie Moore",
+  "signed": "1986-01-08",
+  "club": "California Angels",
+  "rebuilt_years": 2,
+  "found": false,
+  "reported_years": null,
+  "reported_total_musd": null,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": null,
+  "confidence": "low",
+  "sources": [],
+  "searches": 3,
+  "note": "Only found B-Ref transaction log (signed as FA Jan 8, 1986) and a Deadspin/other mention of a $3 million contract with no length. No term report found."
+ },
+ {
+  "key": "28196:konerpa01",
+  "player": "Paul Konerko",
+  "signed": "2010-12-08",
+  "club": "Chicago White Sox",
+  "rebuilt_years": 3,
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 37.5,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://m.washingtontimes.com/news/2010/dec/8/konerko-gets-375m-3-year-contract-with-wsox/",
+    "quote": "Konerko gets $37.5M, 3-year contract with W.Sox"
+   }
+  ],
+  "searches": 1,
+  "note": "Much of the money is deferred (reported 12M, 12M, 6M then seven years at 1M), so the listed salaries (12, 12, 12.5) do not match the guaranteed total 37.5 by season."
+ },
+ {
+  "key": "8414:cartejo01",
+  "player": "Joe Carter",
+  "signed": "1992-12-07",
+  "club": "Toronto Blue Jays",
+  "rebuilt_years": 5,
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 19.0,
+  "options": "none mentioned",
+  "why_different": "cannot tell: reports seen show a three-year deal in Dec 1992; a one-year extension was announced April 1996 (BlueJayFan column)",
+  "agrees": false,
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://www.mlb.com/news/blue-jays-repeat-as-world-series-champions",
+    "quote": "The contract Toronto gave him was three years, $19 million."
+   }
+  ],
+  "searches": 2,
+  "note": "Three-year term from MLB.com (per search summary). Extension of 1996 from oocities.org BlueJayFan column. Years 1996-97 in the rebuild look like extension/later contract."
+ },
+ {
+  "key": "75835:reddijo01",
+  "player": "Josh Reddick",
+  "signed": "2016-11-23",
+  "club": "Houston Astros",
+  "rebuilt_years": 4,
+  "found": true,
+  "reported_years": 4,
+  "reported_total_musd": 52.0,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.mlb.com/news/astros-sign-free-agent-josh-reddick-c209092180",
+    "quote": "four-year contract with free agent outfielder Josh Reddick"
+   },
+   {
+    "url": "https://abc7.com/post/source-josh-reddick-astros-agree-on-4-year-$52-million-deal/1612844/",
+    "quote": "Josh Reddick, Astros agree on 4-year, $52 million deal"
+   }
+  ],
+  "searches": 1,
+  "note": "Agreed Nov 16-17, official Nov 23, 2016."
+ },
+ {
+  "key": "49279:smithda02",
+  "player": "Dave Smith",
+  "signed": "1990-12-17",
+  "club": "Chicago Cubs",
+  "rebuilt_years": 2,
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 4.9,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://cubbiescrib.com/posts/15-worst-chicago-cubs-free-agent-signings-in-franchise-history-01gsg9prxc8a/10",
+    "quote": "Two Years, $4.9 Million (1991)"
+   }
+  ],
+  "searches": 1,
+  "note": "Fan-site list gives 2 years, 4.9M; B-Ref log confirms signing Dec 17, 1990. Rebuilt total 4.4 differs from 4.9."
+ },
+ {
+  "key": "885:aloumo01",
+  "player": "Moises Alou",
+  "signed": "1996-12-12",
+  "club": "Florida Marlins",
+  "rebuilt_years": 5,
+  "found": true,
+  "reported_years": 5,
+  "reported_total_musd": 25.0,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.spokesman.com/stories/1996/dec/13/marlins-add-alou-to-shopping-basket/",
+    "quote": "agreed to a $25 million, five-year contract"
+   },
+   {
+    "url": "https://thisdayinbaseball.com/1996-the-marlins-sign-free-agent-of-moises-alou-to-a-five-year-contract-worth-25-million",
+    "quote": "sign free agent of Moises Alou to a five year contract worth 25 million"
+   }
+  ],
+  "searches": 1,
+  "note": "Alou was traded to Houston Nov 1997 with the contract, so the 5 years were not all with Florida; rebuilt length still matches the contract."
+ },
+ {
+  "key": "40400:paytoja01",
+  "player": "Jay Payton",
+  "signed": "2004-01-13",
+  "club": "San Diego Padres",
+  "rebuilt_years": 3,
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 5.5,
+  "options": "none mentioned",
+  "why_different": "cannot tell: reported contract is two years; the third rebuilt season (2006) is likely a different contract after Payton was traded",
+  "agrees": false,
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://en.wikipedia.org/wiki/Jay_Payton",
+    "quote": "two-year, $5.5 million contract with the San Diego Padres"
+   }
+  ],
+  "searches": 1,
+  "note": "Wikipedia via search summary; B-Ref log dates it Jan 13, 2004. Payton was traded from SD to Boston in 2004, so listed salaries of 1.5/3.5/4.0 span clubs and do not look like the reported 5.5 total."
+ },
+ {
+  "key": "6469:brownto05",
+  "player": "Tom Browning",
+  "signed": "1990-11-21",
+  "club": "Cincinnati Reds",
+  "rebuilt_years": 4,
+  "found": false,
+  "reported_years": null,
+  "reported_total_musd": null,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": null,
+  "confidence": "low",
+  "sources": [],
+  "searches": 3,
+  "note": "Only B-Ref log seen (granted FA Nov 5, signed Nov 21, 1990). SABR bio describes earlier one-year deals; no term for Nov 1990 found."
+ },
+ {
+  "key": "7708:camermi01",
+  "player": "Mike Cameron",
+  "signed": "2008-01-11",
+  "club": "Milwaukee Brewers",
+  "rebuilt_years": 2,
+  "found": true,
+  "reported_years": 1,
+  "reported_total_musd": null,
+  "options": "club option for 2009 ($10M, $750,000 buyout), exercised Nov 2008",
+  "why_different": "club option exercised",
+  "agrees": false,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.mlbtraderumors.com/2008/01/brewers-sign-mi.html",
+    "quote": "the Brewers have signed center fielder Mike Cameron to a one-year deal with a club option for 2009"
+   }
+  ],
+  "searches": 1,
+  "note": "2008 pay reported 6.22 or 7.0 (with 1.5 bonus); listed 6.25 then 10.0 fits the option year."
+ },
+ {
+  "key": "846:alomaro01",
+  "player": "Roberto Alomar",
+  "signed": "1998-12-01",
+  "club": "Cleveland Indians",
+  "rebuilt_years": 5,
+  "found": true,
+  "reported_years": 4,
+  "reported_total_musd": 30.0,
+  "options": "club option mentioned (Baseball Prospectus: four-year contract with club option; snippet cut off)",
+  "why_different": "cannot tell: sources conflict (3 years/$21.9M vs 4 years/$30M); rebuilt 5th year may be an option or later extension",
+  "agrees": false,
+  "confidence": "low",
+  "sources": [
+   {
+    "url": "https://www.cbsnews.com/news/cleveland-lures-roberto-alomar/",
+    "quote": "four-year contract worth $30 to $32 million (per search summary)"
+   },
+   {
+    "url": "https://www.mlb.com/news/robert-alomar-free-agent-signing-boosted-tribe-c214181240",
+    "quote": "three-year, $21.9 million contract (per search summary)"
+   }
+  ],
+  "searches": 3,
+  "note": "Genuine conflict between MLB.com (3 yr) and CBS/BP (4 yr). Page fetches failed (host not reachable). Either way not 5."
+ },
+ {
+  "key": "8788:castivi02",
+  "player": "Vinny Castilla",
+  "signed": "2001-12-11",
+  "club": "Atlanta Braves",
+  "rebuilt_years": 2,
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 8.0,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://spotrac.com/mlb/player/_/id/48535",
+    "quote": "Dec 08, 2001 Signed a 2 year $8 million contract with Atlanta (ATL)"
+   },
+   {
+    "url": "https://www.upi.com/Sports_News/2001/12/08/Braves-sign-3B-Castilla/63801007843253/",
+    "quote": "Braves sign 3B Castilla"
+   }
+  ],
+  "searches": 1,
+  "note": "Date Dec 8 per Spotrac/UPI, Dec 11 per B-Ref log."
+ },
+ {
+  "key": "67731:byrdma01",
+  "player": "Marlon Byrd",
+  "signed": "2013-11-12",
+  "club": "Philadelphia Phillies",
+  "rebuilt_years": 2,
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 16.0,
+  "options": "2016 club option $8M that vests with plate appearances (reports differ on thresholds)",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.espn.com/mlb/story/_/id/9965361/marlon-byrd-agrees-two-year-deal-philadelphia-phillies",
+    "quote": "Byrd's salary will be $8 million in each of the next two years, plus a club option for $8 million in 2016."
+   }
+  ],
+  "searches": 1,
+  "note": "Option vesting could extend the contract; rebuilt stops at 2015 so option not triggered or not exercised."
+ },
+ {
+  "key": "6977:burksel01",
+  "player": "Ellis Burks",
+  "signed": "1993-11-30",
+  "club": "Colorado Rockies",
+  "rebuilt_years": 5,
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 10.0,
+  "options": "none mentioned",
+  "why_different": "cannot tell: MLB.com and Roxpile say three years/$10M; Wikipedia says five-year (1994-98); possibly extended later",
+  "agrees": false,
+  "confidence": "low",
+  "sources": [
+   {
+    "url": "https://www.mlb.com/news/a-look-at-the-rockies-free-agent-track-record-c211119648",
+    "quote": "three-year, $10 million contract with the Rockies"
+   },
+   {
+    "url": "https://en.wikipedia.org/wiki/Ellis_Burks",
+    "quote": "five-year contract with the Colorado Rockies (1994-98)"
+   }
+  ],
+  "searches": 3,
+  "note": "Sources conflict. Roxpile says he earned nearly $18M over five years, which fits the listed salaries better than 10M."
+ },
+ {
+  "key": "13149:derosma01",
+  "player": "Mark DeRosa",
+  "signed": "2009-12-28",
+  "club": "San Francisco Giants",
+  "rebuilt_years": 2,
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 12.0,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.mlbtraderumors.com/2009/12/giants-close-to-deal-with-mark-derosa.html",
+    "quote": "two-year, $12 million deal"
+   },
+   {
+    "url": "https://nesn.com/2009/12/giants-infielder-mark-derosa-agree-on-twoyear-deal",
+    "quote": "Giants, Infielder Mark DeRosa Agree on Two-Year Deal"
+   }
+  ],
+  "searches": 1,
+  "note": "Agreement reported Dec 28, official Dec 29, 2009."
+ },
+ {
+  "key": "35897:molinbe01",
+  "player": "Bengie Molina",
+  "signed": "2006-12-06",
+  "club": "San Francisco Giants",
+  "rebuilt_years": 3,
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 16.0,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://www.mlbtraderumors.com/2006/12/giants-sign-mol.html",
+    "quote": "Giants sign Molina (three-year deal, Dec 4, 2006 per Tim Brown)"
+   }
+  ],
+  "searches": 1,
+  "note": "Total 16M per MLBTR 2010 item, 16.5M per Bleacher Report. B-Ref log date Dec 6."
+ },
+ {
+  "key": "73905:parrage01",
+  "player": "Gerardo Parra",
+  "signed": "2016-01-20",
+  "club": "Colorado Rockies",
+  "rebuilt_years": 3,
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 27.5,
+  "options": "club option for 2019 at $12M with $1.5M buyout",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.tsn.ca/mlb/report-parra-rockies-agree-to-3-year-27-5m-deal-1.421927",
+    "quote": "Parra, Rockies agree to 3-year, $27.5M deal"
+   }
+  ],
+  "searches": 1,
+  "note": "Option detail from search summary (Denver Post via Patrick Saunders); listed salaries 8/8/10 = 26, early report said $26M."
+ },
+ {
+  "key": "55903:welchbo01",
+  "player": "Bob Welch",
+  "signed": "1990-12-15",
+  "club": "Oakland Athletics",
+  "rebuilt_years": 4,
+  "found": true,
+  "reported_years": 4,
+  "reported_total_musd": 13.0,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "low",
+  "sources": [
+   {
+    "url": "https://docs.google.com/spreadsheets/d/1GuRk1i2bEVjNjGIAs1unjzmcS2HhasYdkmmUn3AtUOs/edit",
+    "quote": "four-year deal worth $13,000,000 covering 1991-94 (per search summary)"
+   }
+  ],
+  "searches": 1,
+  "note": "Only an unofficial Athletics free-agent spreadsheet gives term; B-Ref log confirms re-signing Dec 15, 1990."
+ },
+ {
+  "key": "19733:gracema01",
+  "player": "Mark Grace",
+  "signed": "1995-12-19",
+  "club": "Chicago Cubs",
+  "rebuilt_years": 5,
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 9.0,
+  "options": "Cubs club option for 1998 (worth about $14M total if exercised); Grace opt-out after 1996",
+  "why_different": "option or opt-out structure: reported deal was two years with a 1998 option; later re-signed again in Oct 1996 (a 1996 article cites $9.35M with a 1999 team option)",
+  "agrees": false,
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://www.spokesman.com/stories/1995/dec/20/cubs-retain-grace/",
+    "quote": "two-year deal worth just over $9 million"
+   }
+  ],
+  "searches": 1,
+  "note": "Spotrac lists a different Dec 4, 1995 3 year $12.925M entry; Spokesman report preferred. Quote paraphrases search summary."
+ },
+ {
+  "key": "65450:kubelja01",
+  "player": "Jason Kubel",
+  "signed": "2011-12-19",
+  "club": "Arizona Diamondbacks",
+  "rebuilt_years": 2,
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 15.0,
+  "options": "mutual option for 2014",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.heraldnet.com/sports/kubel-agrees-to-2-year-15-million-deal-with-diamondbacks",
+    "quote": "Kubel agrees to 2-year, $15 million deal with Diamondbacks"
+   }
+  ],
+  "searches": 1,
+  "note": "Option per MLBTR via search summary."
+ },
+ {
+  "key": "41623:pierrju01",
+  "player": "Juan Pierre",
+  "signed": "2006-11-22",
+  "club": "Los Angeles Dodgers",
+  "rebuilt_years": 5,
+  "found": true,
+  "reported_years": 5,
+  "reported_total_musd": 44.0,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.upi.com/Sports_News/2006/11/22/Dodgers-sign-Juan-Pierre/88891164241263/",
+    "quote": "Outfielder Juan Pierre Wednesday signed a five-year, $44 million contract with the Los Angeles Dodgers."
+   }
+  ],
+  "searches": 1,
+  "note": "Pierre was traded to the White Sox after 2009; rebuilt 5 years counts seasons with later clubs."
+ },
+ {
+  "key": "7706:camermi01",
+  "player": "Mike Cameron",
+  "signed": "2003-12-23",
+  "club": "New York Mets",
+  "rebuilt_years": 4,
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 19.5,
+  "options": "none mentioned",
+  "why_different": "cannot tell: reports show a three-year deal; the 4th rebuilt season (2007) is probably a later contract after Cameron was traded to San Diego in Nov 2005",
+  "agrees": false,
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://en.wikipedia.com/wiki/Mike_Cameron",
+    "quote": "$19.5 million over three years (per search summary of Wikipedia/Spotrac)"
+   },
+   {
+    "url": "https://www.baseballprospectus.com/?p=2486",
+    "quote": "roughly $7 million per year (per search summary)"
+   }
+  ],
+  "searches": 1,
+  "note": "Signing date Dec 23, 2003 per B-Ref/Wikipedia, Dec 18 elsewhere. Listed salaries 4.333/7.333/7.333 sum to 19.0; the 4th listed 7.0 is outside the Mets deal."
+ },
+ {
+  "key": "65390:wilsocj01",
+  "player": "C. J. Wilson",
+  "signed": "2011-12-08",
+  "club": "Los Angeles Angels of Anaheim",
+  "rebuilt_years": 5,
+  "found": true,
+  "reported_years": 5,
+  "reported_total_musd": 77.5,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.nbcsports.com/mlb/news/year-by-year-breakdown-of-c-j-wilsons-77-5-million-deal",
+    "quote": "year by year breakdown of C.J. Wilson's 77.5 million deal"
+   },
+   {
+    "url": "https://nesn.com/2011/12/report-cj-wilson-signs-five-year-75-million-deal-with-angels/amp",
+    "quote": "C.J. Wilson Signs Five-Year, $77.5 Million Deal With Angels"
+   }
+  ],
+  "searches": 1,
+  "note": "Includes $2.5M signing bonus; early reports said $75M. Listed salaries sum 76.5 (bonus not in salaries)."
+ },
+ {
+  "key": "70792:santaer01",
+  "player": "Ervin Santana",
+  "signed": "2014-12-13",
+  "club": "Minnesota Twins",
+  "rebuilt_years": 4,
+  "found": true,
+  "reported_years": 4,
+  "reported_total_musd": 55.0,
+  "options": "vesting option for 2019 ($14M, $1M buyout) based on innings pitched",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.foxsports.com/stories/mlb/twins-right-hander-santana-agree-to-4-year-55m-deal",
+    "quote": "Twins, right-hander Santana agree to 4-year, $55M deal"
+   }
+  ],
+  "searches": 1,
+  "note": "Some outlets said $54M guaranteed; option detail from AP via search summary."
+ },
+ {
+  "key": "68228:garzama01",
+  "player": "Matt Garza",
+  "signed": "2014-01-26",
+  "club": "Milwaukee Brewers",
+  "rebuilt_years": 4,
+  "found": true,
+  "reported_years": 4,
+  "reported_total_musd": 50.0,
+  "options": "vesting option for 2018 at $13M based on games/innings (110 games over four years, 115 innings in 2017, not on DL)",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.si.com/mlb/2014/01/27/matt-garza-brewers-contract",
+    "quote": "Brewers sign Matt Garza for four years, $50 million"
+   }
+  ],
+  "searches": 1,
+  "note": "Official Jan 26, 2014; up to $4M incentives; $2M a year deferred."
+ },
+ {
+  "key": "22091:hawkila01",
+  "player": "LaTroy Hawkins",
+  "signed": "2003-12-03",
+  "club": "Chicago Cubs",
+  "rebuilt_years": 3,
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 11.0,
+  "options": "club option for 2006 ($3.5M) noted in one report",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://www.idsnews.com/article/2003/12/hawkins-signs-with-cubs-for-3-year-deal",
+    "quote": "Hawkins signs with Cubs for 3 year deal"
+   }
+  ],
+  "searches": 1,
+  "note": "Reports differ on whether the third year is an option: the IDS report splits $2M bonus, $4M, $3.5M and a $3.5M option for 2006, which would make it 2 guaranteed plus an option; other reports say three-year $11M. Taken as three years; flag for manual check."
+ },
+ {
+  "key": "50468:stantmi02",
+  "player": "Mike Stanton",
+  "signed": "1995-04-12",
+  "club": "Atlanta Braves",
+  "rebuilt_years": 2,
+  "found": false,
+  "reported_years": null,
+  "reported_total_musd": null,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": null,
+  "confidence": "low",
+  "sources": [],
+  "searches": 3,
+  "note": "Only B-Ref log (signed as FA Apr 12, 1995) and SABR bio (nontendered after 1994, lockout) seen; no term found."
+ },
+ {
+  "key": "28195:konerpa01",
+  "player": "Paul Konerko",
+  "signed": "2005-11-30",
+  "club": "Chicago White Sox",
+  "rebuilt_years": 5,
+  "found": true,
+  "reported_years": 5,
+  "reported_total_musd": 60.0,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.nysun.com/article/sports-konerko-returns-to-chicago-for-60m",
+    "quote": "Konerko Returns To Chicago for $60M"
+   },
+   {
+    "url": "https://www.upi.com/Sports_News/2005/12/01/Konerko-to-stay-on-with-White-Sox/38261133459505/",
+    "quote": "Konerko to stay on with White Sox"
+   }
+  ],
+  "searches": 1,
+  "note": "Five years covering 2006-2010; agreed Nov 30, 2005."
+ },
+ {
+  "key": "30644:lohseky01",
+  "player": "Kyle Lohse",
+  "signed": "2008-03-13",
+  "club": "St. Louis Cardinals",
+  "rebuilt_years": 5,
+  "found": true,
+  "reported_years": 1,
+  "reported_total_musd": 4.25,
+  "options": "none mentioned",
+  "why_different": "extension signed September 2008: four-year $41M extension agreed Sept 29, 2008 (covers 2009-2012)",
+  "agrees": false,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.semissourian.com/sports/lohse-signs-four-year-deal-worth-41-million-1465666",
+    "quote": "Lohse signs four year deal worth 41 million"
+   },
+   {
+    "url": "https://bleacherreport.com/articles/63282-cardinals-place-high-hopes-in-kyle-lohse-with-huge-contract",
+    "quote": "one-year deal with the St. Louis Cardinals worth $4.25 million (per search summary)"
+   }
+  ],
+  "searches": 1,
+  "note": "March 2008 deal was one-year $4.25M; the 4-year/$41M was an extension signed Sept 2008 (per search summary quoting AP). Listed 2008 salary 4.25 matches."
+ },
+ {
+  "key": "6981:burksel01",
+  "player": "Ellis Burks",
+  "signed": "2000-11-19",
+  "club": "Cleveland Indians",
+  "rebuilt_years": 3,
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 19.5,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "medium",
+  "sources": [
+   {
+    "url": "https://www.newson6.com/story/5e3684172f69d76f62099225/burks-indians-agree-on-3year-deal",
+    "quote": "Burks, Indians Agree on 3-Year Deal"
+   }
+  ],
+  "searches": 1,
+  "note": "Total 19.5M, 20M or nearly 21M depending on source."
+ },
+ {
+  "key": "68025:beltrca01",
+  "player": "Carlos Beltran",
+  "signed": "2013-12-19",
+  "club": "New York Yankees",
+  "rebuilt_years": 3,
+  "found": true,
+  "reported_years": 3,
+  "reported_total_musd": 45.0,
+  "options": "none mentioned",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.espn.com/new-york/mlb/story/_/id/10093370/carlos-beltran-new-york-yankees-reach-three-year-45-million-deal",
+    "quote": "Carlos Beltran, New York Yankees reach three-year, $45 million deal"
+   }
+  ],
+  "searches": 1,
+  "note": "Agreement Dec 6, finalized/announced Dec 19, 2013."
+ },
+ {
+  "key": "55942:wellsda01",
+  "player": "David Wells",
+  "signed": "2004-12-17",
+  "club": "Boston Red Sox",
+  "rebuilt_years": 2,
+  "found": true,
+  "reported_years": 2,
+  "reported_total_musd": 8.0,
+  "options": "none mentioned; incentives could raise value to about $18M",
+  "why_different": "",
+  "agrees": true,
+  "confidence": "high",
+  "sources": [
+   {
+    "url": "https://www.semissourian.com/sports/red-sox-sign-wells-pavano-opts-for-yanks-152137",
+    "quote": "two years and a guaranteed $8 million, but with the ability to escalate the value of the contract to as much as $18 million"
+   }
+  ],
+  "searches": 1,
+  "note": "AP said finalized Dec 14, B-Ref lists Dec 17, 2004. Listed salaries 4.075 x 2 = 8.15, matches $8M plus incentives."
+ }
+]

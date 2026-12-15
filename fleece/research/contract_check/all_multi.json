@@ -1,0 +1,8717 @@
+[
+ {
+  "key": "12138:darwida01",
+  "id": "F12138",
+  "player": "Danny Darwin",
+  "signed": "1985-12-22",
+  "club": "Milwaukee Brewers",
+  "first_season": 1986,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1987,
+  "listed_salaries_musd": [
+   0.61,
+   0.74
+  ],
+  "rebuilt_total_musd": 1.35,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "52657:thondi01",
+  "id": "F52657",
+  "player": "Dickie Thon",
+  "signed": "1986-01-07",
+  "club": "Houston Astros",
+  "first_season": 1986,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1987,
+  "listed_salaries_musd": [
+   0.6,
+   0.675
+  ],
+  "rebuilt_total_musd": 1.27,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "16533:fiskca01",
+  "id": "F16533",
+  "player": "Carlton Fisk",
+  "signed": "1986-01-08",
+  "club": "Chicago White Sox",
+  "first_season": 1986,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1987,
+  "listed_salaries_musd": [
+   0.875,
+   0.9
+  ],
+  "rebuilt_total_musd": 1.77,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "18665:gibsoki01",
+  "id": "F18665",
+  "player": "Kirk Gibson",
+  "signed": "1986-01-08",
+  "club": "Detroit Tigers",
+  "first_season": 1986,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1987,
+  "listed_salaries_musd": [
+   1.2,
+   1.335
+  ],
+  "rebuilt_total_musd": 2.54,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "36172:mooredo01",
+  "id": "F36172",
+  "player": "Donnie Moore",
+  "signed": "1986-01-08",
+  "club": "California Angels",
+  "first_season": 1986,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1987,
+  "listed_salaries_musd": [
+   1.0,
+   1.0
+  ],
+  "rebuilt_total_musd": 2.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "37950:niekrjo01",
+  "id": "F37950",
+  "player": "Joe Niekro",
+  "signed": "1986-01-08",
+  "club": "New York Yankees",
+  "first_season": 1986,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1987,
+  "listed_salaries_musd": [
+   0.75,
+   0.775
+  ],
+  "rebuilt_total_musd": 1.52,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "57950:wynegbu01",
+  "id": "F57950",
+  "player": "Butch Wynegar",
+  "signed": "1986-01-08",
+  "club": "New York Yankees",
+  "first_season": 1986,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1987,
+  "listed_salaries_musd": [
+   0.733,
+   0.733
+  ],
+  "rebuilt_total_musd": 1.47,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "3666:beniqju01",
+  "id": "F3666",
+  "player": "Juan Beniquez",
+  "signed": "1986-01-28",
+  "club": "Baltimore Orioles",
+  "first_season": 1986,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1987,
+  "listed_salaries_musd": [
+   0.45,
+   0.43
+  ],
+  "rebuilt_total_musd": 0.88,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "9537:clancji01",
+  "id": "F9537",
+  "player": "Jim Clancy",
+  "signed": "1987-01-06",
+  "club": "Toronto Blue Jays",
+  "first_season": 1987,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1988,
+  "listed_salaries_musd": [
+   0.85,
+   0.9
+  ],
+  "rebuilt_total_musd": 1.75,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "13975:downibr01",
+  "id": "F13975",
+  "player": "Brian Downing",
+  "signed": "1987-01-08",
+  "club": "California Angels",
+  "first_season": 1987,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1990,
+  "listed_salaries_musd": [
+   0.9,
+   0.9,
+   1.25,
+   1.25
+  ],
+  "rebuilt_total_musd": 4.3,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "43194:randowi01",
+  "id": "F43194",
+  "player": "Willie Randolph",
+  "signed": "1987-01-08",
+  "club": "New York Yankees",
+  "first_season": 1987,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1988,
+  "listed_salaries_musd": [
+   0.9,
+   0.875
+  ],
+  "rebuilt_total_musd": 1.77,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "44319:righeda01",
+  "id": "F44319",
+  "player": "Dave Righetti",
+  "signed": "1987-12-23",
+  "club": "New York Yankees",
+  "first_season": 1988,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1990,
+  "listed_salaries_musd": [
+   1.3,
+   1.45,
+   1.55
+  ],
+  "rebuilt_total_musd": 4.3,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "35954:molitpa01",
+  "id": "F35954",
+  "player": "Paul Molitor",
+  "signed": "1988-01-05",
+  "club": "Milwaukee Brewers",
+  "first_season": 1988,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   1.4,
+   2.1,
+   2.6,
+   3.243,
+   3.453
+  ],
+  "rebuilt_total_musd": 12.8,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "12140:darwida01",
+  "id": "F12140",
+  "player": "Danny Darwin",
+  "signed": "1988-01-08",
+  "club": "Houston Astros",
+  "first_season": 1988,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1990,
+  "listed_salaries_musd": [
+   0.76,
+   0.855,
+   1.2
+  ],
+  "rebuilt_total_musd": 2.81,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "18667:gibsoki01",
+  "id": "F18667",
+  "player": "Kirk Gibson",
+  "signed": "1988-01-29",
+  "club": "Los Angeles Dodgers",
+  "first_season": 1988,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1990,
+  "listed_salaries_musd": [
+   1.833,
+   1.333,
+   1.333
+  ],
+  "rebuilt_total_musd": 4.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "16535:fiskca01",
+  "id": "F16535",
+  "player": "Carlton Fisk",
+  "signed": "1988-02-09",
+  "club": "Chicago White Sox",
+  "first_season": 1988,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1991,
+  "listed_salaries_musd": [
+   0.7,
+   1.2,
+   1.75,
+   1.25
+  ],
+  "rebuilt_total_musd": 4.9,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "51794:tananfr01",
+  "id": "F51794",
+  "player": "Frank Tanana",
+  "signed": "1988-02-17",
+  "club": "Detroit Tigers",
+  "first_season": 1988,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1989,
+  "listed_salaries_musd": [
+   1.1,
+   0.925
+  ],
+  "rebuilt_total_musd": 2.02,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "52659:thondi01",
+  "id": "F52659",
+  "player": "Dickie Thon",
+  "signed": "1988-02-18",
+  "club": "San Diego Padres",
+  "first_season": 1988,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1991,
+  "listed_salaries_musd": [
+   0.2,
+   0.6,
+   1.1,
+   1.25
+  ],
+  "rebuilt_total_musd": 3.15,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "20183:griffal01",
+  "id": "F20183",
+  "player": "Alfredo Griffin",
+  "signed": "1988-11-07",
+  "club": "Los Angeles Dodgers",
+  "first_season": 1989,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1991,
+  "listed_salaries_musd": [
+   1.0,
+   1.0,
+   0.9
+  ],
+  "rebuilt_total_musd": 2.9,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "36214:mooremi01",
+  "id": "F36214",
+  "player": "Mike Moore",
+  "signed": "1988-11-28",
+  "club": "Oakland Athletics",
+  "first_season": 1989,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   1.292,
+   1.192,
+   1.592,
+   3.5
+  ],
+  "rebuilt_total_musd": 7.58,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "16636:fletcsc01",
+  "id": "F16636",
+  "player": "Scott Fletcher",
+  "signed": "1988-11-30",
+  "club": "Texas Rangers",
+  "first_season": 1989,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1991,
+  "listed_salaries_musd": [
+   1.2,
+   1.0,
+   1.3
+  ],
+  "rebuilt_total_musd": 3.5,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "4982:boonebo01",
+  "id": "F4982",
+  "player": "Bob Boone",
+  "signed": "1988-11-30",
+  "club": "Kansas City Royals",
+  "first_season": 1989,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1990,
+  "listed_salaries_musd": [
+   0.883,
+   1.9
+  ],
+  "rebuilt_total_musd": 2.78,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "24867:hurstbr01",
+  "id": "F24867",
+  "player": "Bruce Hurst",
+  "signed": "1988-12-08",
+  "club": "San Diego Padres",
+  "first_season": 1989,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 1993,
+  "listed_salaries_musd": [
+   1.733,
+   1.633,
+   1.883,
+   3.0,
+   3.0
+  ],
+  "rebuilt_total_musd": 11.25,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "9539:clancji01",
+  "id": "F9539",
+  "player": "Jim Clancy",
+  "signed": "1988-12-16",
+  "club": "Houston Astros",
+  "first_season": 1989,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1991,
+  "listed_salaries_musd": [
+   1.225,
+   1.15,
+   null
+  ],
+  "rebuilt_total_musd": 3.56,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "23936:honeyri01",
+  "id": "F23936",
+  "player": "Rick Honeycutt",
+  "signed": "1988-12-21",
+  "club": "Oakland Athletics",
+  "first_season": 1989,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   0.65,
+   0.75,
+   1.35,
+   1.4
+  ],
+  "rebuilt_total_musd": 4.15,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "2867:basske01",
+  "id": "F2867",
+  "player": "Kevin Bass",
+  "signed": "1989-11-16",
+  "club": "San Francisco Giants",
+  "first_season": 1990,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   1.25,
+   1.333,
+   2.0
+  ],
+  "rebuilt_total_musd": 4.58,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "40623:penato01",
+  "id": "F40623",
+  "player": "Tony Pe\u00f1a",
+  "signed": "1989-11-27",
+  "club": "Boston Red Sox",
+  "first_season": 1990,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1993,
+  "listed_salaries_musd": [
+   1.7,
+   2.3,
+   2.4,
+   2.2
+  ],
+  "rebuilt_total_musd": 8.6,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "57163:wilsomo01",
+  "id": "F57163",
+  "player": "Mookie Wilson",
+  "signed": "1989-11-27",
+  "club": "Toronto Blue Jays",
+  "first_season": 1990,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1991,
+  "listed_salaries_musd": [
+   1.125,
+   1.625
+  ],
+  "rebuilt_total_musd": 2.75,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "22531:henderi01",
+  "id": "F22531",
+  "player": "Rickey Henderson",
+  "signed": "1989-11-28",
+  "club": "Oakland Athletics",
+  "first_season": 1990,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1993,
+  "listed_salaries_musd": [
+   2.35,
+   3.25,
+   3.25,
+   3.55
+  ],
+  "rebuilt_total_musd": 12.4,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "49204:smithbr01",
+  "id": "F49204",
+  "player": "Bryn Smith",
+  "signed": "1989-11-28",
+  "club": "St. Louis Cardinals",
+  "first_season": 1990,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   1.567,
+   2.133,
+   2.233
+  ],
+  "rebuilt_total_musd": 5.93,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "29620:leffecr01",
+  "id": "F29620",
+  "player": "Craig Lefferts",
+  "signed": "1989-12-06",
+  "club": "San Diego Padres",
+  "first_season": 1990,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   1.267,
+   2.642,
+   2.042
+  ],
+  "rebuilt_total_musd": 5.95,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "43416:reardje01",
+  "id": "F43416",
+  "player": "Jeff Reardon",
+  "signed": "1989-12-06",
+  "club": "Boston Red Sox",
+  "first_season": 1990,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   1.633,
+   2.533,
+   2.633
+  ],
+  "rebuilt_total_musd": 6.8,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "12532:davisst02",
+  "id": "F12532",
+  "player": "Storm Davis",
+  "signed": "1989-12-07",
+  "club": "Kansas City Royals",
+  "first_season": 1990,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   1.167,
+   2.367,
+   2.567
+  ],
+  "rebuilt_total_musd": 6.1,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "19686:gottji01",
+  "id": "F19686",
+  "player": "Jim Gott",
+  "signed": "1989-12-07",
+  "club": "Los Angeles Dodgers",
+  "first_season": 1990,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   0.3,
+   1.725,
+   2.125,
+   1.8,
+   1.8
+  ],
+  "rebuilt_total_musd": 7.75,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "36644:mosebll01",
+  "id": "F36644",
+  "player": "Lloyd Moseby",
+  "signed": "1989-12-07",
+  "club": "Detroit Tigers",
+  "first_season": 1990,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1991,
+  "listed_salaries_musd": [
+   1.4,
+   1.6
+  ],
+  "rebuilt_total_musd": 3.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "58273:yountro01",
+  "id": "F58273",
+  "player": "Robin Yount",
+  "signed": "1989-12-19",
+  "club": "Milwaukee Brewers",
+  "first_season": 1990,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   3.2,
+   3.2,
+   3.2
+  ],
+  "rebuilt_total_musd": 9.6,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "6097:brookhu01",
+  "id": "F6097",
+  "player": "Hubie Brooks",
+  "signed": "1989-12-21",
+  "club": "Los Angeles Dodgers",
+  "first_season": 1990,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   1.367,
+   2.317,
+   2.317
+  ],
+  "rebuilt_total_musd": 6.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "4335:blackbu02",
+  "id": "F4335",
+  "player": "Buddy Black",
+  "signed": "1990-11-09",
+  "club": "San Francisco Giants",
+  "first_season": 1991,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   1.75,
+   2.75,
+   2.25,
+   3.25
+  ],
+  "rebuilt_total_musd": 10.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "29446:learyti01",
+  "id": "F29446",
+  "player": "Tim Leary",
+  "signed": "1990-11-19",
+  "club": "New York Yankees",
+  "first_season": 1991,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1993,
+  "listed_salaries_musd": [
+   1.975,
+   2.175,
+   1.8
+  ],
+  "rebuilt_total_musd": 5.95,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "25206:jacksda02",
+  "id": "F25206",
+  "player": "Danny Jackson",
+  "signed": "1990-11-21",
+  "club": "Chicago Cubs",
+  "first_season": 1991,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   2.625,
+   2.625,
+   2.625,
+   2.675
+  ],
+  "rebuilt_total_musd": 10.55,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "6469:brownto05",
+  "id": "F6469",
+  "player": "Tom Browning",
+  "signed": "1990-11-21",
+  "club": "Cincinnati Reds",
+  "first_season": 1991,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   2.425,
+   3.25,
+   2.25,
+   3.75
+  ],
+  "rebuilt_total_musd": 11.68,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "12746:deerro01",
+  "id": "F12746",
+  "player": "Rob Deer",
+  "signed": "1990-11-23",
+  "club": "Detroit Tigers",
+  "first_season": 1991,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1993,
+  "listed_salaries_musd": [
+   1.967,
+   2.017,
+   2.067
+  ],
+  "rebuilt_total_musd": 6.05,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "15896:farrst01",
+  "id": "F15896",
+  "player": "Steve Farr",
+  "signed": "1990-11-26",
+  "club": "New York Yankees",
+  "first_season": 1991,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1993,
+  "listed_salaries_musd": [
+   2.4,
+   2.4,
+   1.5
+  ],
+  "rebuilt_total_musd": 6.3,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "20368:grosske01",
+  "id": "F20368",
+  "player": "Kevin Gross",
+  "signed": "1990-12-03",
+  "club": "Los Angeles Dodgers",
+  "first_season": 1991,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   2.167,
+   2.217,
+   1.967,
+   2.7
+  ],
+  "rebuilt_total_musd": 9.05,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "33942:mcgeewi01",
+  "id": "F33942",
+  "player": "Willie McGee",
+  "signed": "1990-12-03",
+  "club": "San Francisco Giants",
+  "first_season": 1991,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   3.562,
+   3.562,
+   2.312,
+   3.562
+  ],
+  "rebuilt_total_musd": 13.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "40666:pendlte01",
+  "id": "F40666",
+  "player": "Terry Pendleton",
+  "signed": "1990-12-03",
+  "club": "Atlanta Braves",
+  "first_season": 1991,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   1.75,
+   3.025,
+   2.25,
+   3.2
+  ],
+  "rebuilt_total_musd": 10.22,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "38380:nunezed01",
+  "id": "F38380",
+  "player": "Ed Nunez",
+  "signed": "1990-12-04",
+  "club": "Milwaukee Brewers",
+  "first_season": 1991,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   2.267,
+   1.075
+  ],
+  "rebuilt_total_musd": 3.34,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "10205:colemvi01",
+  "id": "F10205",
+  "player": "Vince Coleman",
+  "signed": "1990-12-05",
+  "club": "New York Mets",
+  "first_season": 1991,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   3.112,
+   3.212,
+   2.312,
+   3.312
+  ],
+  "rebuilt_total_musd": 11.95,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "51212:stubbfr01",
+  "id": "F51212",
+  "player": "Franklin Stubbs",
+  "signed": "1990-12-05",
+  "club": "Milwaukee Brewers",
+  "first_season": 1991,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   1.867,
+   2.167
+  ],
+  "rebuilt_total_musd": 4.03,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "5740:breamsi01",
+  "id": "F5740",
+  "player": "Sid Bream",
+  "signed": "1990-12-05",
+  "club": "Atlanta Braves",
+  "first_season": 1991,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1993,
+  "listed_salaries_musd": [
+   1.6,
+   2.4,
+   1.6
+  ],
+  "rebuilt_total_musd": 5.6,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "49592:smithza01",
+  "id": "F49592",
+  "player": "Zane Smith",
+  "signed": "1990-12-06",
+  "club": "Pittsburgh Pirates",
+  "first_season": 1991,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   2.225,
+   2.525,
+   2.725,
+   3.125
+  ],
+  "rebuilt_total_musd": 10.6,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "22478:hendeda01",
+  "id": "F22478",
+  "player": "Dave Henderson",
+  "signed": "1990-12-11",
+  "club": "Oakland Athletics",
+  "first_season": 1991,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1993,
+  "listed_salaries_musd": [
+   2.5,
+   2.6,
+   2.25
+  ],
+  "rebuilt_total_musd": 7.35,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "7310:butlebr01",
+  "id": "F7310",
+  "player": "Brett Butler",
+  "signed": "1990-12-14",
+  "club": "Los Angeles Dodgers",
+  "first_season": 1991,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   2.833,
+   3.333,
+   3.333,
+   3.5
+  ],
+  "rebuilt_total_musd": 13.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "55903:welchbo01",
+  "id": "F55903",
+  "player": "Bob Welch",
+  "signed": "1990-12-15",
+  "club": "Oakland Athletics",
+  "first_season": 1991,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   3.45,
+   3.45,
+   3.45,
+   3.45
+  ],
+  "rebuilt_total_musd": 13.8,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "49279:smithda02",
+  "id": "F49279",
+  "player": "Dave Smith",
+  "signed": "1990-12-17",
+  "club": "Chicago Cubs",
+  "first_season": 1991,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   1.9,
+   2.5
+  ],
+  "rebuilt_total_musd": 4.4,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "12142:darwida01",
+  "id": "F12142",
+  "player": "Danny Darwin",
+  "signed": "1990-12-19",
+  "club": "Boston Red Sox",
+  "first_season": 1991,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   3.25,
+   3.35,
+   2.75,
+   2.65
+  ],
+  "rebuilt_total_musd": 12.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "46727:sandesc01",
+  "id": "F46727",
+  "player": "Scott Sanderson",
+  "signed": "1990-12-19",
+  "club": "Oakland Athletics",
+  "first_season": 1991,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   2.125,
+   2.125
+  ],
+  "rebuilt_total_musd": 4.25,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "49067:slaugdo01",
+  "id": "F49067",
+  "player": "Don Slaught",
+  "signed": "1990-12-19",
+  "club": "Pittsburgh Pirates",
+  "first_season": 1991,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 1995,
+  "listed_salaries_musd": [
+   0.767,
+   1.692,
+   1.117,
+   1.475,
+   2.025
+  ],
+  "rebuilt_total_musd": 7.08,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "52267:tettlmi01",
+  "id": "F52267",
+  "player": "Mickey Tettleton",
+  "signed": "1990-12-19",
+  "club": "Baltimore Orioles",
+  "first_season": 1991,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   1.6,
+   3.325,
+   3.333,
+   1.858
+  ],
+  "rebuilt_total_musd": 10.12,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "6589:brunato01",
+  "id": "F6589",
+  "player": "Tom Brunansky",
+  "signed": "1990-12-19",
+  "club": "Boston Red Sox",
+  "first_season": 1991,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   2.5,
+   2.85
+  ],
+  "rebuilt_total_musd": 5.35,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "29664:leibrch01",
+  "id": "F29664",
+  "player": "Charlie Leibrandt",
+  "signed": "1990-12-20",
+  "club": "Atlanta Braves",
+  "first_season": 1991,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1993,
+  "listed_salaries_musd": [
+   1.833,
+   3.183,
+   2.833
+  ],
+  "rebuilt_total_musd": 7.85,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "1186:anderla02",
+  "id": "F1186",
+  "player": "Larry Andersen",
+  "signed": "1990-12-21",
+  "club": "San Diego Padres",
+  "first_season": 1991,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   2.0,
+   2.0
+  ],
+  "rebuilt_total_musd": 4.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "57451:wittmi01",
+  "id": "F57451",
+  "player": "Mike Witt",
+  "signed": "1991-01-02",
+  "club": "New York Yankees",
+  "first_season": 1991,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1993,
+  "listed_salaries_musd": [
+   2.417,
+   2.917,
+   2.167
+  ],
+  "rebuilt_total_musd": 7.5,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "12323:davisch01",
+  "id": "F12323",
+  "player": "Chili Davis",
+  "signed": "1991-01-29",
+  "club": "Minnesota Twins",
+  "first_season": 1991,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1992,
+  "listed_salaries_musd": [
+   1.7,
+   2.8
+  ],
+  "rebuilt_total_musd": 4.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "37182:murraed02",
+  "id": "F37182",
+  "player": "Eddie Murray",
+  "signed": "1991-11-27",
+  "club": "New York Mets",
+  "first_season": 1992,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1993,
+  "listed_salaries_musd": [
+   4.125,
+   3.375
+  ],
+  "rebuilt_total_musd": 7.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "4888:bonilbo01",
+  "id": "F4888",
+  "player": "Bobby Bonilla",
+  "signed": "1991-12-02",
+  "club": "New York Mets",
+  "first_season": 1992,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 1996,
+  "listed_salaries_musd": [
+   6.1,
+   6.2,
+   6.3,
+   5.3,
+   5.1
+  ],
+  "rebuilt_total_musd": 29.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "23085:hershor01",
+  "id": "F23085",
+  "player": "Orel Hershiser",
+  "signed": "1991-12-03",
+  "club": "Los Angeles Dodgers",
+  "first_season": 1992,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   4.333,
+   4.333,
+   3.333
+  ],
+  "rebuilt_total_musd": 12.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "36425:morgami01",
+  "id": "F36425",
+  "player": "Mike Morgan",
+  "signed": "1991-12-03",
+  "club": "Chicago Cubs",
+  "first_season": 1992,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1995,
+  "listed_salaries_musd": [
+   2.875,
+   3.375,
+   3.375,
+   3.375
+  ],
+  "rebuilt_total_musd": 13.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "7897:candito01",
+  "id": "F7897",
+  "player": "Tom Candiotti",
+  "signed": "1991-12-03",
+  "club": "Los Angeles Dodgers",
+  "first_season": 1992,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1995,
+  "listed_salaries_musd": [
+   3.75,
+   3.65,
+   3.65,
+   4.45
+  ],
+  "rebuilt_total_musd": 15.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "40181:pasquda01",
+  "id": "F40181",
+  "player": "Dan Pasqua",
+  "signed": "1991-12-04",
+  "club": "Chicago White Sox",
+  "first_season": 1992,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   2.5,
+   1.75,
+   1.75
+  ],
+  "rebuilt_total_musd": 6.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "14365:duncama01",
+  "id": "F14365",
+  "player": "Mariano Duncan",
+  "signed": "1991-12-10",
+  "club": "Philadelphia Phillies",
+  "first_season": 1992,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   2.0,
+   2.0,
+   2.25
+  ],
+  "rebuilt_total_musd": 6.25,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "38122:nixonot01",
+  "id": "F38122",
+  "player": "Otis Nixon",
+  "signed": "1991-12-12",
+  "club": "Atlanta Braves",
+  "first_season": 1992,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1993,
+  "listed_salaries_musd": [
+   1.81,
+   2.815
+  ],
+  "rebuilt_total_musd": 4.62,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "21628:harpebr01",
+  "id": "F21628",
+  "player": "Brian Harper",
+  "signed": "1991-12-19",
+  "club": "Minnesota Twins",
+  "first_season": 1992,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1993,
+  "listed_salaries_musd": [
+   2.5,
+   2.4
+  ],
+  "rebuilt_total_musd": 4.9,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "23108:heskejo01",
+  "id": "F23108",
+  "player": "Joe Hesketh",
+  "signed": "1991-12-19",
+  "club": "Boston Red Sox",
+  "first_season": 1992,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   1.775,
+   1.775,
+   1.75
+  ],
+  "rebuilt_total_musd": 5.3,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "33507:mccaski01",
+  "id": "F33507",
+  "player": "Kirk McCaskill",
+  "signed": "1991-12-28",
+  "club": "Chicago White Sox",
+  "first_season": 1992,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   2.333,
+   2.533,
+   2.133
+  ],
+  "rebuilt_total_musd": 7.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "54992:walkbo01",
+  "id": "F54992",
+  "player": "Bob Walk",
+  "signed": "1991-12-31",
+  "club": "Pittsburgh Pirates",
+  "first_season": 1992,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1993,
+  "listed_salaries_musd": [
+   2.025,
+   2.175
+  ],
+  "rebuilt_total_musd": 4.2,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "54628:violafr01",
+  "id": "F54628",
+  "player": "Frank Viola",
+  "signed": "1992-01-02",
+  "club": "Boston Red Sox",
+  "first_season": 1992,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   4.833,
+   4.833,
+   4.333
+  ],
+  "rebuilt_total_musd": 14.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "51856:tartada01",
+  "id": "F51856",
+  "player": "Danny Tartabull",
+  "signed": "1992-01-06",
+  "club": "New York Yankees",
+  "first_season": 1992,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 1996,
+  "listed_salaries_musd": [
+   5.3,
+   5.05,
+   4.55,
+   5.3,
+   5.3
+  ],
+  "rebuilt_total_musd": 25.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "17875:gallemi01",
+  "id": "F17875",
+  "player": "Mike Gallego",
+  "signed": "1992-01-09",
+  "club": "New York Yankees",
+  "first_season": 1992,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   1.95,
+   1.575,
+   1.575
+  ],
+  "rebuilt_total_musd": 5.1,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "26373:jonesdo01",
+  "id": "F26373",
+  "player": "Doug Jones",
+  "signed": "1992-01-24",
+  "club": "Houston Astros",
+  "first_season": 1992,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   1.65,
+   2.5,
+   2.875
+  ],
+  "rebuilt_total_musd": 7.03,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "14057:drabedo01",
+  "id": "F14057",
+  "player": "Doug Drabek",
+  "signed": "1992-12-01",
+  "club": "Houston Astros",
+  "first_season": 1993,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1996,
+  "listed_salaries_musd": [
+   4.25,
+   4.275,
+   5.0,
+   5.05
+  ],
+  "rebuilt_total_musd": 18.57,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "5199:bosioch01",
+  "id": "F5199",
+  "player": "Chris Bosio",
+  "signed": "1992-12-03",
+  "club": "Seattle Mariners",
+  "first_season": 1993,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1996,
+  "listed_salaries_musd": [
+   2.75,
+   4.0,
+   4.25,
+   4.25
+  ],
+  "rebuilt_total_musd": 15.25,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "39587:owensp01",
+  "id": "F39587",
+  "player": "Spike Owen",
+  "signed": "1992-12-04",
+  "club": "New York Yankees",
+  "first_season": 1993,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1995,
+  "listed_salaries_musd": [
+   2.25,
+   1.25,
+   3.5
+  ],
+  "rebuilt_total_musd": 7.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "20641:gullibi01",
+  "id": "F20641",
+  "player": "Bill Gullickson",
+  "signed": "1992-12-07",
+  "club": "Detroit Tigers",
+  "first_season": 1993,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   2.3,
+   2.4
+  ],
+  "rebuilt_total_musd": 4.7,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "35956:molitpa01",
+  "id": "F35956",
+  "player": "Paul Molitor",
+  "signed": "1992-12-07",
+  "club": "Toronto Blue Jays",
+  "first_season": 1993,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1995,
+  "listed_salaries_musd": [
+   3.65,
+   4.025,
+   4.5
+  ],
+  "rebuilt_total_musd": 12.18,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "56312:whitalo01",
+  "id": "F56312",
+  "player": "Lou Whitaker",
+  "signed": "1992-12-07",
+  "club": "Detroit Tigers",
+  "first_season": 1993,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1995,
+  "listed_salaries_musd": [
+   3.433,
+   2.783,
+   3.783
+  ],
+  "rebuilt_total_musd": 10.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "8414:cartejo01",
+  "id": "F8414",
+  "player": "Joe Carter",
+  "signed": "1992-12-07",
+  "club": "Toronto Blue Jays",
+  "first_season": 1993,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   5.55,
+   5.55,
+   7.5,
+   6.525,
+   6.5
+  ],
+  "rebuilt_total_musd": 31.62,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "10433:coneda01",
+  "id": "F10433",
+  "player": "David Cone",
+  "signed": "1992-12-08",
+  "club": "Kansas City Royals",
+  "first_season": 1993,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1995,
+  "listed_salaries_musd": [
+   5.0,
+   5.0,
+   8.0
+  ],
+  "rebuilt_total_musd": 18.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "17781:gagnegr01",
+  "id": "F17781",
+  "player": "Greg Gagne",
+  "signed": "1992-12-08",
+  "club": "Kansas City Royals",
+  "first_season": 1993,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1995,
+  "listed_salaries_musd": [
+   3.367,
+   2.967,
+   4.367
+  ],
+  "rebuilt_total_musd": 10.7,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "24369:howest01",
+  "id": "F24369",
+  "player": "Steve Howe",
+  "signed": "1992-12-08",
+  "club": "New York Yankees",
+  "first_season": 1993,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1995,
+  "listed_salaries_musd": [
+   2.5,
+   2.1,
+   2.3
+  ],
+  "rebuilt_total_musd": 6.9,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "41775:plesada01",
+  "id": "F41775",
+  "player": "Dan Plesac",
+  "signed": "1992-12-08",
+  "club": "Chicago Cubs",
+  "first_season": 1993,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   1.7,
+   1.7
+  ],
+  "rebuilt_total_musd": 3.4,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "50792:stewada01",
+  "id": "F50792",
+  "player": "Dave Stewart",
+  "signed": "1992-12-08",
+  "club": "Toronto Blue Jays",
+  "first_season": 1993,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   4.3,
+   4.25
+  ],
+  "rebuilt_total_musd": 8.55,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "12629:dawsoan01",
+  "id": "F12629",
+  "player": "Andre Dawson",
+  "signed": "1992-12-09",
+  "club": "Boston Red Sox",
+  "first_season": 1993,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   4.875,
+   4.425
+  ],
+  "rebuilt_total_musd": 9.3,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "37342:myersra01",
+  "id": "F37342",
+  "player": "Randy Myers",
+  "signed": "1992-12-09",
+  "club": "Chicago Cubs",
+  "first_season": 1993,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1995,
+  "listed_salaries_musd": [
+   3.833,
+   3.633,
+   4.233
+  ],
+  "rebuilt_total_musd": 11.7,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "57764:worreto01",
+  "id": "F57764",
+  "player": "Todd Worrell",
+  "signed": "1992-12-09",
+  "club": "Los Angeles Dodgers",
+  "first_season": 1993,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   2.417,
+   2.417,
+   4.667,
+   4.0,
+   3.75
+  ],
+  "rebuilt_total_musd": 17.25,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "12325:davisch01",
+  "id": "F12325",
+  "player": "Chili Davis",
+  "signed": "1992-12-11",
+  "club": "California Angels",
+  "first_season": 1993,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   2.4,
+   2.9,
+   3.8,
+   3.8,
+   3.8
+  ],
+  "rebuilt_total_musd": 16.7,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "32029:maldoca01",
+  "id": "F32029",
+  "player": "Candy Maldonado",
+  "signed": "1992-12-11",
+  "club": "Chicago Cubs",
+  "first_season": 1993,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   1.65,
+   1.65
+  ],
+  "rebuilt_total_musd": 3.3,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "50650:steinte01",
+  "id": "F50650",
+  "player": "Terry Steinbach",
+  "signed": "1992-12-14",
+  "club": "Oakland Athletics",
+  "first_season": 1993,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1996,
+  "listed_salaries_musd": [
+   2.815,
+   2.8,
+   4.2,
+   4.2
+  ],
+  "rebuilt_total_musd": 14.02,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "22572:henketo01",
+  "id": "F22572",
+  "player": "Tom Henke",
+  "signed": "1992-12-15",
+  "club": "Texas Rangers",
+  "first_season": 1993,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   3.778,
+   3.753
+  ],
+  "rebuilt_total_musd": 7.53,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "4756:boggswa01",
+  "id": "F4756",
+  "player": "Wade Boggs",
+  "signed": "1992-12-15",
+  "club": "New York Yankees",
+  "first_season": 1993,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1995,
+  "listed_salaries_musd": [
+   2.95,
+   3.2,
+   4.724
+  ],
+  "rebuilt_total_musd": 10.87,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "57292:winfida01",
+  "id": "F57292",
+  "player": "Dave Winfield",
+  "signed": "1992-12-17",
+  "club": "Minnesota Twins",
+  "first_season": 1993,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   2.7,
+   2.725
+  ],
+  "rebuilt_total_musd": 5.42,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "46047:russeje01",
+  "id": "F46047",
+  "player": "Jeff Russell",
+  "signed": "1993-03-01",
+  "club": "Boston Red Sox",
+  "first_season": 1993,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1994,
+  "listed_salaries_musd": [
+   2.175,
+   2.975
+  ],
+  "rebuilt_total_musd": 5.15,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "52577:thompro01",
+  "id": "F52577",
+  "player": "Robby Thompson",
+  "signed": "1993-11-13",
+  "club": "San Francisco Giants",
+  "first_season": 1994,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1996,
+  "listed_salaries_musd": [
+   3.333,
+   3.333,
+   4.958
+  ],
+  "rebuilt_total_musd": 11.62,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "42022:portuma01",
+  "id": "F42022",
+  "player": "Mark Portugal",
+  "signed": "1993-11-21",
+  "club": "San Francisco Giants",
+  "first_season": 1994,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1996,
+  "listed_salaries_musd": [
+   2.333,
+   3.378,
+   4.333
+  ],
+  "rebuilt_total_musd": 10.04,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "9767:clarkwi02",
+  "id": "F9767",
+  "player": "Will Clark",
+  "signed": "1993-11-22",
+  "club": "Texas Rangers",
+  "first_season": 1994,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   3.876,
+   5.648,
+   5.657,
+   5.657,
+   5.813
+  ],
+  "rebuilt_total_musd": 26.65,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "6977:burksel01",
+  "id": "F6977",
+  "player": "Ellis Burks",
+  "signed": "1993-11-30",
+  "club": "Colorado Rockies",
+  "first_season": 1994,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   2.333,
+   3.333,
+   4.033,
+   4.0,
+   4.9
+  ],
+  "rebuilt_total_musd": 18.6,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "32620:martide01",
+  "id": "F32620",
+  "player": "Dennis Martinez",
+  "signed": "1993-12-02",
+  "club": "Cleveland Indians",
+  "first_season": 1994,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1996,
+  "listed_salaries_musd": [
+   4.5,
+   4.55,
+   3.817
+  ],
+  "rebuilt_total_musd": 12.87,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "37184:murraed02",
+  "id": "F37184",
+  "player": "Eddie Murray",
+  "signed": "1993-12-02",
+  "club": "Cleveland Indians",
+  "first_season": 1994,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1995,
+  "listed_salaries_musd": [
+   3.0,
+   3.0
+  ],
+  "rebuilt_total_musd": 6.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "17813:galaran01",
+  "id": "F17813",
+  "player": "Andres Galarraga",
+  "signed": "1993-12-06",
+  "club": "Colorado Rockies",
+  "first_season": 1994,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   3.85,
+   3.95,
+   4.45,
+   4.95
+  ],
+  "rebuilt_total_musd": 17.2,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "38124:nixonot01",
+  "id": "F38124",
+  "player": "Otis Nixon",
+  "signed": "1993-12-07",
+  "club": "Boston Red Sox",
+  "first_season": 1994,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1995,
+  "listed_salaries_musd": [
+   3.25,
+   3.15
+  ],
+  "rebuilt_total_musd": 6.4,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "39837:palmera01",
+  "id": "F39837",
+  "player": "Rafael Palmeiro",
+  "signed": "1993-12-12",
+  "club": "Baltimore Orioles",
+  "first_season": 1994,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   5.407,
+   4.907,
+   5.407,
+   5.337,
+   6.516
+  ],
+  "rebuilt_total_musd": 27.57,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "55934:wellsda01",
+  "id": "F55934",
+  "player": "David Wells",
+  "signed": "1993-12-13",
+  "club": "Detroit Tigers",
+  "first_season": 1994,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1996,
+  "listed_salaries_musd": [
+   2.5,
+   2.192,
+   3.2
+  ],
+  "rebuilt_total_musd": 7.89,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "22533:henderi01",
+  "id": "F22533",
+  "player": "Rickey Henderson",
+  "signed": "1993-12-17",
+  "club": "Oakland Athletics",
+  "first_season": 1994,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1995,
+  "listed_salaries_musd": [
+   4.8,
+   3.8
+  ],
+  "rebuilt_total_musd": 8.6,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "41893:polonlu01",
+  "id": "F41893",
+  "player": "Luis Polonia",
+  "signed": "1993-12-20",
+  "club": "New York Yankees",
+  "first_season": 1994,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1995,
+  "listed_salaries_musd": [
+   1.5,
+   1.5
+  ],
+  "rebuilt_total_musd": 3.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "42889:raineti01",
+  "id": "F42889",
+  "player": "Tim Raines",
+  "signed": "1993-12-22",
+  "club": "Chicago White Sox",
+  "first_season": 1994,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   3.65,
+   3.7,
+   2.1,
+   1.704
+  ],
+  "rebuilt_total_musd": 11.15,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "5622:brantje01",
+  "id": "F5622",
+  "player": "Jeff Brantley",
+  "signed": "1994-10-28",
+  "club": "Cincinnati Reds",
+  "first_season": 1995,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   1.75,
+   1.85,
+   2.8,
+   2.8,
+   2.8
+  ],
+  "rebuilt_total_musd": 12.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "20370:grosske01",
+  "id": "F20370",
+  "player": "Kevin Gross",
+  "signed": "1994-12-13",
+  "club": "Texas Rangers",
+  "first_season": 1995,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1996,
+  "listed_salaries_musd": [
+   2.889,
+   3.3
+  ],
+  "rebuilt_total_musd": 6.19,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "25558:jeffegr01",
+  "id": "F25558",
+  "player": "Gregg Jefferies",
+  "signed": "1994-12-14",
+  "club": "Philadelphia Phillies",
+  "first_season": 1995,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   3.0,
+   5.5,
+   5.5,
+   6.0
+  ],
+  "rebuilt_total_musd": 20.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "49407:smithle02",
+  "id": "F49407",
+  "player": "Lee Smith",
+  "signed": "1994-12-14",
+  "club": "California Angels",
+  "first_season": 1995,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1996,
+  "listed_salaries_musd": [
+   2.561,
+   2.1
+  ],
+  "rebuilt_total_musd": 4.66,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "16127:fernato01",
+  "id": "F16127",
+  "player": "Tony Fernandez",
+  "signed": "1994-12-15",
+  "club": "New York Yankees",
+  "first_season": 1995,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1996,
+  "listed_salaries_musd": [
+   1.633,
+   1.5
+  ],
+  "rebuilt_total_musd": 3.13,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "6791:buhneja01",
+  "id": "F6791",
+  "player": "Jay Buhner",
+  "signed": "1994-12-21",
+  "club": "Seattle Mariners",
+  "first_season": 1995,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   4.067,
+   5.642,
+   4.828,
+   5.368,
+   4.817
+  ],
+  "rebuilt_total_musd": 24.72,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "44715:roberbi01",
+  "id": "F44715",
+  "player": "Bip Roberts",
+  "signed": "1994-12-23",
+  "club": "San Diego Padres",
+  "first_season": 1995,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   2.3,
+   2.5,
+   1.95
+  ],
+  "rebuilt_total_musd": 6.75,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "14740:eckerde01",
+  "id": "F14740",
+  "player": "Dennis Eckersley",
+  "signed": "1995-04-03",
+  "club": "Oakland Athletics",
+  "first_season": 1995,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   2.861,
+   2.25,
+   1.625
+  ],
+  "rebuilt_total_musd": 6.74,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "21612:harnipe01",
+  "id": "F21612",
+  "player": "Pete Harnisch",
+  "signed": "1995-04-07",
+  "club": "New York Mets",
+  "first_season": 1995,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   3.0,
+   3.725,
+   3.213
+  ],
+  "rebuilt_total_musd": 9.94,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "40668:pendlte01",
+  "id": "F40668",
+  "player": "Terry Pendleton",
+  "signed": "1995-04-07",
+  "club": "Florida Marlins",
+  "first_season": 1995,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1996,
+  "listed_salaries_musd": [
+   1.6,
+   1.625
+  ],
+  "rebuilt_total_musd": 3.23,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "23087:hershor01",
+  "id": "F23087",
+  "player": "Orel Hershiser",
+  "signed": "1995-04-08",
+  "club": "Cleveland Indians",
+  "first_season": 1995,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   1.5,
+   1.75,
+   3.1
+  ],
+  "rebuilt_total_musd": 6.35,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "23325:hillgl01",
+  "id": "F23325",
+  "player": "Glenallen Hill",
+  "signed": "1995-04-09",
+  "club": "San Francisco Giants",
+  "first_season": 1995,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   0.8,
+   1.7,
+   1.7
+  ],
+  "rebuilt_total_musd": 4.2,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "25591:jeffere01",
+  "id": "F25591",
+  "player": "Reggie Jefferson",
+  "signed": "1995-04-09",
+  "club": "Boston Red Sox",
+  "first_season": 1995,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   0.562,
+   0.695,
+   1.9,
+   3.2,
+   3.4
+  ],
+  "rebuilt_total_musd": 9.76,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "7001:burkejo03",
+  "id": "F7001",
+  "player": "John Burkett",
+  "signed": "1995-04-09",
+  "club": "Florida Marlins",
+  "first_season": 1995,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   3.35,
+   3.55,
+   3.55,
+   4.0,
+   4.0
+  ],
+  "rebuilt_total_musd": 18.45,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "51015:stottto01",
+  "id": "F51015",
+  "player": "Todd Stottlemyre",
+  "signed": "1995-04-11",
+  "club": "Oakland Athletics",
+  "first_season": 1995,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   2.05,
+   4.0,
+   4.1,
+   4.9
+  ],
+  "rebuilt_total_musd": 15.05,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "4545:blausje01",
+  "id": "F4545",
+  "player": "Jeff Blauser",
+  "signed": "1995-04-12",
+  "club": "Atlanta Braves",
+  "first_season": 1995,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   3.42,
+   3.5,
+   4.02
+  ],
+  "rebuilt_total_musd": 10.94,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "50468:stantmi02",
+  "id": "F50468",
+  "player": "Mike Stanton",
+  "signed": "1995-04-12",
+  "club": "Atlanta Braves",
+  "first_season": 1995,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1996,
+  "listed_salaries_musd": [
+   1.5,
+   1.75
+  ],
+  "rebuilt_total_musd": 3.25,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "32784:martira02",
+  "id": "F32784",
+  "player": "Ramon Martinez",
+  "signed": "1995-11-16",
+  "club": "Los Angeles Dodgers",
+  "first_season": 1996,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   4.8,
+   4.8,
+   4.8
+  ],
+  "rebuilt_total_musd": 14.4,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "56201:whitede03",
+  "id": "F56201",
+  "player": "Devon White",
+  "signed": "1995-11-21",
+  "club": "Florida Marlins",
+  "first_season": 1996,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   3.0,
+   3.4,
+   3.51
+  ],
+  "rebuilt_total_musd": 9.91,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "17783:gagnegr01",
+  "id": "F17783",
+  "player": "Greg Gagne",
+  "signed": "1995-11-30",
+  "club": "Los Angeles Dodgers",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   2.6,
+   3.0
+  ],
+  "rebuilt_total_musd": 5.6,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "35958:molitpa01",
+  "id": "F35958",
+  "player": "Paul Molitor",
+  "signed": "1995-12-05",
+  "club": "Minnesota Twins",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   2.025,
+   3.5
+  ],
+  "rebuilt_total_musd": 5.53,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "4758:boggswa01",
+  "id": "F4758",
+  "player": "Wade Boggs",
+  "signed": "1995-12-05",
+  "club": "New York Yankees",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   2.05,
+   2.0
+  ],
+  "rebuilt_total_musd": 4.05,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "36519:morriha02",
+  "id": "F36519",
+  "player": "Hal Morris",
+  "signed": "1995-12-06",
+  "club": "Cincinnati Reds",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   1.6,
+   3.1
+  ],
+  "rebuilt_total_musd": 4.7,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "55893:weisswa01",
+  "id": "F55893",
+  "player": "Walt Weiss",
+  "signed": "1995-12-06",
+  "club": "Colorado Rockies",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   1.65,
+   2.7
+  ],
+  "rebuilt_total_musd": 4.35,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "7964:cansejo01",
+  "id": "F7964",
+  "player": "Jose Canseco",
+  "signed": "1995-12-06",
+  "club": "Boston Red Sox",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   4.725,
+   4.225
+  ],
+  "rebuilt_total_musd": 8.95,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "20495:gubicma01",
+  "id": "F20495",
+  "player": "Mark Gubicza",
+  "signed": "1995-12-07",
+  "club": "Kansas City Royals",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   1.6,
+   1.6
+  ],
+  "rebuilt_total_musd": 3.2,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "38126:nixonot01",
+  "id": "F38126",
+  "player": "Otis Nixon",
+  "signed": "1995-12-07",
+  "club": "Toronto Blue Jays",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   1.9,
+   2.5
+  ],
+  "rebuilt_total_musd": 4.4,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "415:aguilri01",
+  "id": "F415",
+  "player": "Rick Aguilera",
+  "signed": "1995-12-11",
+  "club": "Minnesota Twins",
+  "first_season": 1996,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   3.5,
+   3.075,
+   2.75,
+   4.3,
+   3.5
+  ],
+  "rebuilt_total_musd": 17.12,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "33810:mcdowja01",
+  "id": "F33810",
+  "player": "Jack McDowell",
+  "signed": "1995-12-14",
+  "club": "Cleveland Indians",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   4.8,
+   4.8
+  ],
+  "rebuilt_total_musd": 9.6,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "37344:myersra01",
+  "id": "F37344",
+  "player": "Randy Myers",
+  "signed": "1995-12-14",
+  "club": "Baltimore Orioles",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   2.6,
+   3.95
+  ],
+  "rebuilt_total_musd": 6.55,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "50460:stanlmi02",
+  "id": "F50460",
+  "player": "Mike Stanley",
+  "signed": "1995-12-14",
+  "club": "Boston Red Sox",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   2.3,
+   2.1
+  ],
+  "rebuilt_total_musd": 4.4,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "36058:montgje01",
+  "id": "F36058",
+  "player": "Jeff Montgomery",
+  "signed": "1995-12-15",
+  "club": "Kansas City Royals",
+  "first_season": 1996,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   2.15,
+   2.3,
+   2.8
+  ],
+  "rebuilt_total_musd": 7.25,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "7899:candito01",
+  "id": "F7899",
+  "player": "Tom Candiotti",
+  "signed": "1995-12-15",
+  "club": "Los Angeles Dodgers",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   3.0,
+   3.0
+  ],
+  "rebuilt_total_musd": 6.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "17754:gaettga01",
+  "id": "F17754",
+  "player": "Gary Gaetti",
+  "signed": "1995-12-18",
+  "club": "St. Louis Cardinals",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   2.0,
+   2.1
+  ],
+  "rebuilt_total_musd": 4.1,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "19733:gracema01",
+  "id": "F19733",
+  "player": "Mark Grace",
+  "signed": "1995-12-19",
+  "club": "Chicago Cubs",
+  "first_season": 1996,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   4.175,
+   4.525,
+   4.225,
+   4.1,
+   5.3
+  ],
+  "rebuilt_total_musd": 22.32,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "51408:surhobj01",
+  "id": "F51408",
+  "player": "B. J. Surhoff",
+  "signed": "1995-12-20",
+  "club": "Baltimore Orioles",
+  "first_season": 1996,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   1.417,
+   1.617,
+   1.717
+  ],
+  "rebuilt_total_musd": 4.75,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "10435:coneda01",
+  "id": "F10435",
+  "player": "David Cone",
+  "signed": "1995-12-21",
+  "club": "New York Yankees",
+  "first_season": 1996,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   4.667,
+   6.667,
+   6.667
+  ],
+  "rebuilt_total_musd": 18.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "19573:gordoto01",
+  "id": "F19573",
+  "player": "Tom Gordon",
+  "signed": "1995-12-21",
+  "club": "Boston Red Sox",
+  "first_season": 1996,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   3.05,
+   2.9,
+   3.3,
+   3.75,
+   3.75
+  ],
+  "rebuilt_total_musd": 16.75,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "23353:hillke01",
+  "id": "F23353",
+  "player": "Ken Hill",
+  "signed": "1995-12-21",
+  "club": "Texas Rangers",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   3.1,
+   4.85
+  ],
+  "rebuilt_total_musd": 7.95,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "844:alomaro01",
+  "id": "F844",
+  "player": "Roberto Alomar",
+  "signed": "1995-12-21",
+  "club": "Baltimore Orioles",
+  "first_season": 1996,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   4.279,
+   6.354,
+   6.344
+  ],
+  "rebuilt_total_musd": 16.98,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "6370:brownke01",
+  "id": "F6370",
+  "player": "Kevin Brown",
+  "signed": "1995-12-22",
+  "club": "Florida Marlins",
+  "first_season": 1996,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   3.35,
+   4.51,
+   4.935
+  ],
+  "rebuilt_total_musd": 12.79,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "17941:gantro01",
+  "id": "F17941",
+  "player": "Ron Gant",
+  "signed": "1995-12-23",
+  "club": "St. Louis Cardinals",
+  "first_season": 1996,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   4.0,
+   4.5,
+   5.5,
+   6.0,
+   5.067
+  ],
+  "rebuilt_total_musd": 25.07,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "3627:benesan01",
+  "id": "F3627",
+  "player": "Andy Benes",
+  "signed": "1995-12-23",
+  "club": "St. Louis Cardinals",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   3.375,
+   4.85
+  ],
+  "rebuilt_total_musd": 8.22,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "57422:wittbo01",
+  "id": "F57422",
+  "player": "Bobby Witt",
+  "signed": "1995-12-24",
+  "club": "Texas Rangers",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   1.35,
+   2.0
+  ],
+  "rebuilt_total_musd": 3.35,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "22131:hayesch01",
+  "id": "F22131",
+  "player": "Charlie Hayes",
+  "signed": "1995-12-28",
+  "club": "Pittsburgh Pirates",
+  "first_season": 1996,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   1.75,
+   1.7,
+   1.8,
+   1.9
+  ],
+  "rebuilt_total_musd": 7.15,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "22535:henderi01",
+  "id": "F22535",
+  "player": "Rickey Henderson",
+  "signed": "1995-12-29",
+  "club": "San Diego Padres",
+  "first_season": 1996,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1997,
+  "listed_salaries_musd": [
+   3.25,
+   3.045
+  ],
+  "rebuilt_total_musd": 6.29,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "45291:rogerke01",
+  "id": "F45291",
+  "player": "Kenny Rogers",
+  "signed": "1995-12-30",
+  "club": "New York Yankees",
+  "first_season": 1996,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   5.0,
+   5.0,
+   5.0,
+   5.0
+  ],
+  "rebuilt_total_musd": 20.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "16388:finlech01",
+  "id": "F16388",
+  "player": "Chuck Finley",
+  "signed": "1996-01-04",
+  "club": "California Angels",
+  "first_season": 1996,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   3.06,
+   4.0,
+   5.0,
+   5.8
+  ],
+  "rebuilt_total_musd": 17.86,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "3359:belchti01",
+  "id": "F3359",
+  "player": "Tim Belcher",
+  "signed": "1996-01-31",
+  "club": "Kansas City Royals",
+  "first_season": 1996,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   1.4,
+   2.3,
+   2.3
+  ],
+  "rebuilt_total_musd": 6.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "3461:belleal01",
+  "id": "F3461",
+  "player": "Albert Belle",
+  "signed": "1996-11-19",
+  "club": "Chicago White Sox",
+  "first_season": 1997,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   10.0,
+   10.0
+  ],
+  "rebuilt_total_musd": 20.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "13184:deshide01",
+  "id": "F13184",
+  "player": "Delino DeShields",
+  "signed": "1996-11-20",
+  "club": "St. Louis Cardinals",
+  "first_season": 1997,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   1.6,
+   3.0
+  ],
+  "rebuilt_total_musd": 4.6,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "49602:smoltjo01",
+  "id": "F49602",
+  "player": "John Smoltz",
+  "signed": "1996-11-20",
+  "club": "Atlanta Braves",
+  "first_season": 1997,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2001,
+  "listed_salaries_musd": [
+   7.0,
+   7.75,
+   7.75,
+   8.5,
+   8.0
+  ],
+  "rebuilt_total_musd": 39.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "18930:girarjo01",
+  "id": "F18930",
+  "player": "Joe Girardi",
+  "signed": "1996-12-03",
+  "club": "New York Yankees",
+  "first_season": 1997,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   2.25,
+   2.85,
+   3.4
+  ],
+  "rebuilt_total_musd": 8.5,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "50652:steinte01",
+  "id": "F50652",
+  "player": "Terry Steinbach",
+  "signed": "1996-12-05",
+  "club": "Minnesota Twins",
+  "first_season": 1997,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   2.85,
+   2.85
+  ],
+  "rebuilt_total_musd": 5.7,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "58421:zeileto01",
+  "id": "F58421",
+  "player": "Todd Zeile",
+  "signed": "1996-12-08",
+  "club": "Los Angeles Dodgers",
+  "first_season": 1997,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   3.1,
+   3.2,
+   3.2
+  ],
+  "rebuilt_total_musd": 9.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "32314:manwaki01",
+  "id": "F32314",
+  "player": "Kirt Manwaring",
+  "signed": "1996-12-09",
+  "club": "Colorado Rockies",
+  "first_season": 1997,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   1.675,
+   2.15
+  ],
+  "rebuilt_total_musd": 3.83,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "46794:santibe01",
+  "id": "F46794",
+  "player": "Benito Santiago",
+  "signed": "1996-12-09",
+  "club": "Toronto Blue Jays",
+  "first_season": 1997,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   2.5,
+   4.0
+  ],
+  "rebuilt_total_musd": 6.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "27469:keyji01",
+  "id": "F27469",
+  "player": "Jimmy Key",
+  "signed": "1996-12-10",
+  "club": "Baltimore Orioles",
+  "first_season": 1997,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   2.34,
+   5.391
+  ],
+  "rebuilt_total_musd": 7.73,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "25273:jacksmi02",
+  "id": "F25273",
+  "player": "Michael Jackson",
+  "signed": "1996-12-12",
+  "club": "Cleveland Indians",
+  "first_season": 1997,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   2.0,
+   2.0,
+   2.1
+  ],
+  "rebuilt_total_musd": 6.1,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "29715:leitema01",
+  "id": "F29715",
+  "player": "Mark Leiter",
+  "signed": "1996-12-12",
+  "club": "Philadelphia Phillies",
+  "first_season": 1997,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   1.9,
+   2.0,
+   3.0
+  ],
+  "rebuilt_total_musd": 6.9,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "42024:portuma01",
+  "id": "F42024",
+  "player": "Mark Portugal",
+  "signed": "1996-12-12",
+  "club": "Philadelphia Phillies",
+  "first_season": 1997,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   2.35,
+   2.35
+  ],
+  "rebuilt_total_musd": 4.7,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "885:aloumo01",
+  "id": "F885",
+  "player": "Moises Alou",
+  "signed": "1996-12-12",
+  "club": "Florida Marlins",
+  "first_season": 1997,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2001,
+  "listed_salaries_musd": [
+   4.5,
+   5.02,
+   5.0,
+   5.25,
+   5.25
+  ],
+  "rebuilt_total_musd": 25.02,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "34198:mclemma01",
+  "id": "F34198",
+  "player": "Mark McLemore",
+  "signed": "1996-12-13",
+  "club": "Texas Rangers",
+  "first_season": 1997,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   1.8,
+   2.3,
+   2.4
+  ],
+  "rebuilt_total_musd": 6.5,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "5065:bordimi01",
+  "id": "F5065",
+  "player": "Mike Bordick",
+  "signed": "1996-12-13",
+  "club": "Baltimore Orioles",
+  "first_season": 1997,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   2.333,
+   3.583,
+   3.083,
+   3.0
+  ],
+  "rebuilt_total_musd": 12.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "51833:tapanke01",
+  "id": "F51833",
+  "player": "Kevin Tapani",
+  "signed": "1996-12-13",
+  "club": "Chicago Cubs",
+  "first_season": 1997,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2001,
+  "listed_salaries_musd": [
+   3.75,
+   4.0,
+   3.5,
+   6.0,
+   6.5
+  ],
+  "rebuilt_total_musd": 23.75,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "56120:wettejo01",
+  "id": "F56120",
+  "player": "John Wetteland",
+  "signed": "1996-12-17",
+  "club": "Texas Rangers",
+  "first_season": 1997,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   4.575,
+   5.8,
+   6.35,
+   6.5
+  ],
+  "rebuilt_total_musd": 23.23,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "12384:daviser01",
+  "id": "F12384",
+  "player": "Eric Davis",
+  "signed": "1996-12-19",
+  "club": "Baltimore Orioles",
+  "first_season": 1997,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   2.2,
+   2.5
+  ],
+  "rebuilt_total_musd": 4.7,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "54267:vaughgr01",
+  "id": "F54267",
+  "player": "Greg Vaughn",
+  "signed": "1996-12-19",
+  "club": "San Diego Padres",
+  "first_season": 1997,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   4.0,
+   5.275,
+   5.615
+  ],
+  "rebuilt_total_musd": 14.89,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "55936:wellsda01",
+  "id": "F55936",
+  "player": "David Wells",
+  "signed": "1996-12-24",
+  "club": "New York Yankees",
+  "first_season": 1997,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2001,
+  "listed_salaries_musd": [
+   3.767,
+   4.667,
+   4.817,
+   5.5,
+   9.25
+  ],
+  "rebuilt_total_musd": 28.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "21152:hamilda02",
+  "id": "F21152",
+  "player": "Darryl Hamilton",
+  "signed": "1997-01-10",
+  "club": "San Francisco Giants",
+  "first_season": 1997,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   1.75,
+   2.75
+  ],
+  "rebuilt_total_musd": 4.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "1802:averyst01",
+  "id": "F1802",
+  "player": "Steve Avery",
+  "signed": "1997-01-22",
+  "club": "Boston Red Sox",
+  "first_season": 1997,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1998,
+  "listed_salaries_musd": [
+   4.85,
+   3.9
+  ],
+  "rebuilt_total_musd": 8.75,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "46204:saberbr01",
+  "id": "F46204",
+  "player": "Bret Saberhagen",
+  "signed": "1997-11-17",
+  "club": "Boston Red Sox",
+  "first_season": 1998,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2001,
+  "listed_salaries_musd": [
+   3.8,
+   3.5,
+   4.5,
+   5.0
+  ],
+  "rebuilt_total_musd": 16.8,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "55895:weisswa01",
+  "id": "F55895",
+  "player": "Walt Weiss",
+  "signed": "1997-11-17",
+  "club": "Atlanta Braves",
+  "first_season": 1998,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   3.05,
+   3.0,
+   3.0
+  ],
+  "rebuilt_total_musd": 9.05,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "17815:galaran01",
+  "id": "F17815",
+  "player": "Andres Galarraga",
+  "signed": "1997-11-20",
+  "club": "Atlanta Braves",
+  "first_season": 1998,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   8.4,
+   8.25,
+   8.5
+  ],
+  "rebuilt_total_musd": 25.15,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "38811:olerujo01",
+  "id": "F38811",
+  "player": "John Olerud",
+  "signed": "1997-11-24",
+  "club": "New York Mets",
+  "first_season": 1998,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   3.75,
+   4.25
+  ],
+  "rebuilt_total_musd": 8.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "41518:pichahi01",
+  "id": "F41518",
+  "player": "Hipolito Pichardo",
+  "signed": "1997-12-04",
+  "club": "Kansas City Royals",
+  "first_season": 1998,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   2.15,
+   2.625
+  ],
+  "rebuilt_total_musd": 4.78,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "26833:kamiesc01",
+  "id": "F26833",
+  "player": "Scott Kamieniecki",
+  "signed": "1997-12-05",
+  "club": "Baltimore Orioles",
+  "first_season": 1998,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   2.85,
+   3.35
+  ],
+  "rebuilt_total_musd": 6.2,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "19493:goodedw01",
+  "id": "F19493",
+  "player": "Dwight Gooden",
+  "signed": "1997-12-08",
+  "club": "Cleveland Indians",
+  "first_season": 1998,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   2.788,
+   2.638
+  ],
+  "rebuilt_total_musd": 5.42,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "30612:loftoke01",
+  "id": "F30612",
+  "player": "Kenny Lofton",
+  "signed": "1997-12-08",
+  "club": "Cleveland Indians",
+  "first_season": 1998,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2001,
+  "listed_salaries_musd": [
+   7.55,
+   7.55,
+   7.5,
+   8.0
+  ],
+  "rebuilt_total_musd": 30.6,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "54684:vizcajo01",
+  "id": "F54684",
+  "player": "Jose Vizcaino",
+  "signed": "1997-12-08",
+  "club": "Los Angeles Dodgers",
+  "first_season": 1998,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   3.0,
+   3.0,
+   3.5
+  ],
+  "rebuilt_total_musd": 9.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "4547:blausje01",
+  "id": "F4547",
+  "player": "Jeff Blauser",
+  "signed": "1997-12-09",
+  "club": "Chicago Cubs",
+  "first_season": 1998,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   4.0,
+   4.2
+  ],
+  "rebuilt_total_musd": 8.2,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "47904:seguida01",
+  "id": "F47904",
+  "player": "David Segui",
+  "signed": "1997-12-12",
+  "club": "Seattle Mariners",
+  "first_season": 1998,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 1999,
+  "listed_salaries_musd": [
+   2.35,
+   2.5
+  ],
+  "rebuilt_total_musd": 4.85,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "3245:beckro01",
+  "id": "F3245",
+  "player": "Rod Beck",
+  "signed": "1998-01-15",
+  "club": "Chicago Cubs",
+  "first_season": 1998,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2001,
+  "listed_salaries_musd": [
+   3.6,
+   5.5,
+   3.5,
+   4.5
+  ],
+  "rebuilt_total_musd": 17.1,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "36903:mulhote01",
+  "id": "F36903",
+  "player": "Terry Mulholland",
+  "signed": "1998-11-05",
+  "club": "Chicago Cubs",
+  "first_season": 1999,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   2.925,
+   2.975
+  ],
+  "rebuilt_total_musd": 5.9,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "4774:bohanbr01",
+  "id": "F4774",
+  "player": "Brian Bohanon",
+  "signed": "1998-11-09",
+  "club": "Colorado Rockies",
+  "first_season": 1999,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2001,
+  "listed_salaries_musd": [
+   2.11,
+   3.0,
+   4.0
+  ],
+  "rebuilt_total_musd": 9.11,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "56203:whitede03",
+  "id": "F56203",
+  "player": "Devon White",
+  "signed": "1998-11-09",
+  "club": "Los Angeles Dodgers",
+  "first_season": 1999,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2001,
+  "listed_salaries_musd": [
+   2.5,
+   4.0,
+   5.0
+  ],
+  "rebuilt_total_musd": 11.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "6126:brosisc01",
+  "id": "F6126",
+  "player": "Scott Brosius",
+  "signed": "1998-11-10",
+  "club": "New York Yankees",
+  "first_season": 1999,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2001,
+  "listed_salaries_musd": [
+   5.25,
+   5.25,
+   5.25
+  ],
+  "rebuilt_total_musd": 15.75,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "34884:mesajo01",
+  "id": "F34884",
+  "player": "Jose Mesa",
+  "signed": "1998-11-13",
+  "club": "Seattle Mariners",
+  "first_season": 1999,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   2.85,
+   3.95
+  ],
+  "rebuilt_total_musd": 6.8,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "6979:burksel01",
+  "id": "F6979",
+  "player": "Ellis Burks",
+  "signed": "1998-11-13",
+  "club": "San Francisco Giants",
+  "first_season": 1999,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   4.5,
+   5.5
+  ],
+  "rebuilt_total_musd": 10.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "38672:offerjo01",
+  "id": "F38672",
+  "player": "Jose Offerman",
+  "signed": "1998-11-16",
+  "club": "Boston Red Sox",
+  "first_season": 1999,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2002,
+  "listed_salaries_musd": [
+   4.95,
+   5.75,
+   6.75,
+   6.75
+  ],
+  "rebuilt_total_musd": 24.2,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "52840:timlimi01",
+  "id": "F52840",
+  "player": "Mike Timlin",
+  "signed": "1998-11-16",
+  "club": "Baltimore Orioles",
+  "first_season": 1999,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2002,
+  "listed_salaries_musd": [
+   2.25,
+   4.25,
+   4.25,
+   5.25
+  ],
+  "rebuilt_total_musd": 16.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "7722:caminke01",
+  "id": "F7722",
+  "player": "Ken Caminiti",
+  "signed": "1998-11-17",
+  "club": "Houston Astros",
+  "first_season": 1999,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   4.5,
+   4.5
+  ],
+  "rebuilt_total_musd": 9.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "12386:daviser01",
+  "id": "F12386",
+  "player": "Eric Davis",
+  "signed": "1998-11-19",
+  "club": "St. Louis Cardinals",
+  "first_season": 1999,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   3.421,
+   4.421
+  ],
+  "rebuilt_total_musd": 7.84,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "26587:jordabr01",
+  "id": "F26587",
+  "player": "Brian Jordan",
+  "signed": "1998-11-23",
+  "club": "Atlanta Braves",
+  "first_season": 1999,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   4.6,
+   7.6,
+   9.1,
+   6.6,
+   9.6
+  ],
+  "rebuilt_total_musd": 37.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "54432:venturo01",
+  "id": "F54432",
+  "player": "Robin Ventura",
+  "signed": "1998-12-01",
+  "club": "New York Mets",
+  "first_season": 1999,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2002,
+  "listed_salaries_musd": [
+   7.0,
+   8.0,
+   8.0,
+   8.5
+  ],
+  "rebuilt_total_musd": 31.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "846:alomaro01",
+  "id": "F846",
+  "player": "Roberto Alomar",
+  "signed": "1998-12-01",
+  "club": "Cleveland Indians",
+  "first_season": 1999,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   7.05,
+   7.197,
+   7.75,
+   7.94,
+   8.0
+  ],
+  "rebuilt_total_musd": 37.94,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "45080:rodrihe02",
+  "id": "F45080",
+  "player": "Henry Rodriguez",
+  "signed": "1998-12-02",
+  "club": "Chicago Cubs",
+  "first_season": 1999,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   3.7,
+   4.6
+  ],
+  "rebuilt_total_musd": 8.3,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "39839:palmera01",
+  "id": "F39839",
+  "player": "Rafael Palmeiro",
+  "signed": "1998-12-04",
+  "club": "Texas Rangers",
+  "first_season": 1999,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   8.85,
+   8.621,
+   9.0,
+   8.713,
+   9.0
+  ],
+  "rebuilt_total_musd": 44.18,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "51410:surhobj01",
+  "id": "F51410",
+  "player": "B. J. Surhoff",
+  "signed": "1998-12-07",
+  "club": "Baltimore Orioles",
+  "first_season": 1999,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2002,
+  "listed_salaries_musd": [
+   3.706,
+   4.147,
+   4.833,
+   4.5
+  ],
+  "rebuilt_total_musd": 17.19,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "54365:velarra01",
+  "id": "F54365",
+  "player": "Randy Velarde",
+  "signed": "1998-12-07",
+  "club": "Anaheim Angels",
+  "first_season": 1999,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2001,
+  "listed_salaries_musd": [
+   1.6,
+   3.05,
+   3.15
+  ],
+  "rebuilt_total_musd": 7.8,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "7968:cansejo01",
+  "id": "F7968",
+  "player": "Jose Canseco",
+  "signed": "1998-12-11",
+  "club": "Tampa Bay Devil Rays",
+  "first_season": 1999,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   3.325,
+   3.0
+  ],
+  "rebuilt_total_musd": 6.33,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "16397:finlest01",
+  "id": "F16397",
+  "player": "Steve Finley",
+  "signed": "1998-12-18",
+  "club": "Arizona Diamondbacks",
+  "first_season": 1999,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2002,
+  "listed_salaries_musd": [
+   5.375,
+   5.375,
+   5.375,
+   5.375
+  ],
+  "rebuilt_total_musd": 21.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "3361:belchti01",
+  "id": "F3361",
+  "player": "Tim Belcher",
+  "signed": "1998-12-23",
+  "club": "Anaheim Angels",
+  "first_season": 1999,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   4.65,
+   4.6
+  ],
+  "rebuilt_total_musd": 9.25,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "34457:mearepa01",
+  "id": "F34457",
+  "player": "Pat Meares",
+  "signed": "1999-02-20",
+  "club": "Pittsburgh Pirates",
+  "first_season": 1999,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   1.5,
+   3.29,
+   3.79,
+   3.79,
+   3.79
+  ],
+  "rebuilt_total_musd": 16.16,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "32786:martira02",
+  "id": "F32786",
+  "player": "Ramon Martinez",
+  "signed": "1999-03-11",
+  "club": "Boston Red Sox",
+  "first_season": 1999,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2000,
+  "listed_salaries_musd": [
+   1.5,
+   6.32
+  ],
+  "rebuilt_total_musd": 7.82,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "58423:zeileto01",
+  "id": "F58423",
+  "player": "Todd Zeile",
+  "signed": "1999-12-11",
+  "club": "New York Mets",
+  "first_season": 2000,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2002,
+  "listed_salaries_musd": [
+   4.333,
+   6.833,
+   6.833
+  ],
+  "rebuilt_total_musd": 18.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "38813:olerujo01",
+  "id": "F38813",
+  "player": "John Olerud",
+  "signed": "1999-12-15",
+  "club": "Seattle Mariners",
+  "first_season": 2000,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2002,
+  "listed_salaries_musd": [
+   6.35,
+   6.7,
+   6.95
+  ],
+  "rebuilt_total_musd": 20.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "22859:hernajo01",
+  "id": "F22859",
+  "player": "Jose Hernandez",
+  "signed": "1999-12-16",
+  "club": "Milwaukee Brewers",
+  "first_season": 2000,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2002,
+  "listed_salaries_musd": [
+   3.333,
+   3.333,
+   3.333
+  ],
+  "rebuilt_total_musd": 10.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "20724:gutieri01",
+  "id": "F20724",
+  "player": "Ricky Gutierrez",
+  "signed": "1999-12-20",
+  "club": "Chicago Cubs",
+  "first_season": 2000,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2001,
+  "listed_salaries_musd": [
+   2.5,
+   3.4
+  ],
+  "rebuilt_total_musd": 5.9,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "30507:lloydgr01",
+  "id": "F30507",
+  "player": "Graeme Lloyd",
+  "signed": "1999-12-20",
+  "club": "Montreal Expos",
+  "first_season": 2000,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2002,
+  "listed_salaries_musd": [
+   3.0,
+   3.0,
+   3.0
+  ],
+  "rebuilt_total_musd": 9.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "44062:rhodear01",
+  "id": "F44062",
+  "player": "Arthur Rhodes",
+  "signed": "1999-12-21",
+  "club": "Seattle Mariners",
+  "first_season": 2000,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   2.75,
+   3.25,
+   3.5,
+   3.5
+  ],
+  "rebuilt_total_musd": 13.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "45293:rogerke01",
+  "id": "F45293",
+  "player": "Kenny Rogers",
+  "signed": "1999-12-29",
+  "club": "Texas Rangers",
+  "first_season": 2000,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2002,
+  "listed_salaries_musd": [
+   7.5,
+   7.5,
+   7.5
+  ],
+  "rebuilt_total_musd": 22.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "38917:olivaom01",
+  "id": "F38917",
+  "player": "Omar Olivares",
+  "signed": "2000-01-08",
+  "club": "Oakland Athletics",
+  "first_season": 2000,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2001,
+  "listed_salaries_musd": [
+   4.0,
+   4.0
+  ],
+  "rebuilt_total_musd": 8.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "47977:seleaa01",
+  "id": "F47977",
+  "player": "Aaron Sele",
+  "signed": "2000-01-10",
+  "club": "Seattle Mariners",
+  "first_season": 2000,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2001,
+  "listed_salaries_musd": [
+   7.5,
+   7.0
+  ],
+  "rebuilt_total_musd": 14.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "6981:burksel01",
+  "id": "F6981",
+  "player": "Ellis Burks",
+  "signed": "2000-11-19",
+  "club": "Cleveland Indians",
+  "first_season": 2001,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   5.667,
+   6.667,
+   7.167
+  ],
+  "rebuilt_total_musd": 19.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "34886:mesajo01",
+  "id": "F34886",
+  "player": "Jose Mesa",
+  "signed": "2000-11-21",
+  "club": "Philadelphia Phillies",
+  "first_season": 2001,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   2.9,
+   4.2,
+   5.2
+  ],
+  "rebuilt_total_musd": 12.3,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "17195:francjo01",
+  "id": "F17195",
+  "player": "John Franco",
+  "signed": "2000-11-25",
+  "club": "New York Mets",
+  "first_season": 2001,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   3.583,
+   3.083,
+   3.833
+  ],
+  "rebuilt_total_musd": 10.5,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "53959:valenjo03",
+  "id": "F53959",
+  "player": "Jose Valentin",
+  "signed": "2000-11-30",
+  "club": "Chicago White Sox",
+  "first_season": 2001,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2004,
+  "listed_salaries_musd": [
+   5.167,
+   5.0,
+   5.0,
+   5.0
+  ],
+  "rebuilt_total_musd": 20.17,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "37619:nelsoje01",
+  "id": "F37619",
+  "player": "Jeff Nelson",
+  "signed": "2000-12-04",
+  "club": "Seattle Mariners",
+  "first_season": 2001,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   3.333,
+   3.333,
+   3.983
+  ],
+  "rebuilt_total_musd": 10.65,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "1595:ashbyan01",
+  "id": "F1595",
+  "player": "Andy Ashby",
+  "signed": "2000-12-06",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2001,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   6.0,
+   8.0,
+   8.5
+  ],
+  "rebuilt_total_musd": 22.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "19258:gonzaal01",
+  "id": "F19258",
+  "player": "Alex Gonzalez",
+  "signed": "2000-12-10",
+  "club": "Toronto Blue Jays",
+  "first_season": 2001,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2004,
+  "listed_salaries_musd": [
+   4.25,
+   4.25,
+   5.75,
+   5.75
+  ],
+  "rebuilt_total_musd": 20.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "53285:trachst01",
+  "id": "F53285",
+  "player": "Steve Trachsel",
+  "signed": "2000-12-14",
+  "club": "New York Mets",
+  "first_season": 2001,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2002,
+  "listed_salaries_musd": [
+   3.0,
+   4.3
+  ],
+  "rebuilt_total_musd": 7.3,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "24766:hundlto01",
+  "id": "F24766",
+  "player": "Todd Hundley",
+  "signed": "2000-12-19",
+  "club": "Chicago Cubs",
+  "first_season": 2001,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2004,
+  "listed_salaries_musd": [
+   3.5,
+   6.5,
+   6.5,
+   7.0
+  ],
+  "rebuilt_total_musd": 23.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "5067:bordimi01",
+  "id": "F5067",
+  "player": "Mike Bordick",
+  "signed": "2000-12-20",
+  "club": "Baltimore Orioles",
+  "first_season": 2001,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2002,
+  "listed_salaries_musd": [
+   4.5,
+   4.873
+  ],
+  "rebuilt_total_musd": 9.37,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "47908:seguida01",
+  "id": "F47908",
+  "player": "David Segui",
+  "signed": "2000-12-21",
+  "club": "Baltimore Orioles",
+  "first_season": 2001,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2004,
+  "listed_salaries_musd": [
+   7.0,
+   6.763,
+   7.0,
+   7.0
+  ],
+  "rebuilt_total_musd": 27.76,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "30843:lopezja01",
+  "id": "F30843",
+  "player": "Javy Lopez",
+  "signed": "2001-12-07",
+  "club": "Atlanta Braves",
+  "first_season": 2002,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   6.0,
+   7.0
+  ],
+  "rebuilt_total_musd": 13.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "34202:mclemma01",
+  "id": "F34202",
+  "player": "Mark McLemore",
+  "signed": "2001-12-07",
+  "club": "Seattle Mariners",
+  "first_season": 2002,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   3.15,
+   3.15
+  ],
+  "rebuilt_total_musd": 6.3,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "8788:castivi02",
+  "id": "F8788",
+  "player": "Vinny Castilla",
+  "signed": "2001-12-11",
+  "club": "Atlanta Braves",
+  "first_season": 2002,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   3.0,
+   5.0
+  ],
+  "rebuilt_total_musd": 8.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "56378:whitero02",
+  "id": "F56378",
+  "player": "Rondell White",
+  "signed": "2001-12-17",
+  "club": "New York Yankees",
+  "first_season": 2002,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   4.5,
+   5.5
+  ],
+  "rebuilt_total_musd": 10.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "23528:hitchst01",
+  "id": "F23528",
+  "player": "Sterling Hitchcock",
+  "signed": "2001-12-18",
+  "club": "New York Yankees",
+  "first_season": 2002,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   4.937,
+   6.0
+  ],
+  "rebuilt_total_musd": 10.94,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "32830:martiti02",
+  "id": "F32830",
+  "player": "Tino Martinez",
+  "signed": "2001-12-18",
+  "club": "St. Louis Cardinals",
+  "first_season": 2002,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2004,
+  "listed_salaries_musd": [
+   5.75,
+   7.5,
+   7.5
+  ],
+  "rebuilt_total_musd": 20.75,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "47385:schmija01",
+  "id": "F47385",
+  "player": "Jason Schmidt",
+  "signed": "2001-12-18",
+  "club": "San Francisco Giants",
+  "first_season": 2002,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   4.938,
+   5.938,
+   7.938,
+   8.188,
+   10.5
+  ],
+  "rebuilt_total_musd": 37.5,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "887:aloumo01",
+  "id": "F887",
+  "player": "Moises Alou",
+  "signed": "2001-12-19",
+  "club": "Chicago Cubs",
+  "first_season": 2002,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2004,
+  "listed_salaries_musd": [
+   6.0,
+   9.5,
+   9.5
+  ],
+  "rebuilt_total_musd": 25.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "12067:damonjo01",
+  "id": "F12067",
+  "player": "Johnny Damon",
+  "signed": "2001-12-21",
+  "club": "Boston Red Sox",
+  "first_season": 2002,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2005,
+  "listed_salaries_musd": [
+   7.25,
+   7.5,
+   8.0,
+   8.25
+  ],
+  "rebuilt_total_musd": 31.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "38222:nomohi01",
+  "id": "F38222",
+  "player": "Hideo Nomo",
+  "signed": "2001-12-21",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2002,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2004,
+  "listed_salaries_musd": [
+   4.5,
+   7.75,
+   9.0
+  ],
+  "rebuilt_total_musd": 21.25,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "47979:seleaa01",
+  "id": "F47979",
+  "player": "Aaron Sele",
+  "signed": "2002-01-04",
+  "club": "Anaheim Angels",
+  "first_season": 2002,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2004,
+  "listed_salaries_musd": [
+   7.167,
+   8.167,
+   8.667
+  ],
+  "rebuilt_total_musd": 24.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "19356:gonzaju03",
+  "id": "F19356",
+  "player": "Juan Gonzalez",
+  "signed": "2002-01-08",
+  "club": "Texas Rangers",
+  "first_season": 2002,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   11.0,
+   13.0
+  ],
+  "rebuilt_total_musd": 24.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "1640:astacpe01",
+  "id": "F1640",
+  "player": "Pedro Astacio",
+  "signed": "2002-01-16",
+  "club": "New York Mets",
+  "first_season": 2002,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2003,
+  "listed_salaries_musd": [
+   4.0,
+   7.0
+  ],
+  "rebuilt_total_musd": 11.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "39967:parkch01",
+  "id": "F39967",
+  "player": "Chan Ho Park",
+  "signed": "2002-01-16",
+  "club": "Texas Rangers",
+  "first_season": 2002,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   6.885,
+   13.0,
+   14.0,
+   15.0,
+   15.505
+  ],
+  "rebuilt_total_musd": 64.39,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "56994:williwo02",
+  "id": "F56994",
+  "player": "Woody Williams",
+  "signed": "2002-11-26",
+  "club": "St. Louis Cardinals",
+  "first_season": 2003,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2004,
+  "listed_salaries_musd": [
+   6.0,
+   8.0
+  ],
+  "rebuilt_total_musd": 14.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "3421:bellda01",
+  "id": "F3421",
+  "player": "David Bell",
+  "signed": "2002-12-02",
+  "club": "Philadelphia Phillies",
+  "first_season": 2003,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   3.2,
+   4.4,
+   4.7,
+   4.7
+  ],
+  "rebuilt_total_musd": 17.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "19008:glavito02",
+  "id": "F19008",
+  "player": "Tom Glavine",
+  "signed": "2002-12-05",
+  "club": "New York Mets",
+  "first_season": 2003,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   11.0,
+   10.766,
+   10.766,
+   9.994
+  ],
+  "rebuilt_total_musd": 42.52,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "52423:thomafr04",
+  "id": "F52423",
+  "player": "Frank Thomas",
+  "signed": "2002-12-06",
+  "club": "Chicago White Sox",
+  "first_season": 2003,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2005,
+  "listed_salaries_musd": [
+   5.0,
+   6.0,
+   8.0
+  ],
+  "rebuilt_total_musd": 19.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "14521:durhara01",
+  "id": "F14521",
+  "player": "Ray Durham",
+  "signed": "2002-12-07",
+  "club": "San Francisco Giants",
+  "first_season": 2003,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   5.2,
+   7.2,
+   7.2,
+   7.0
+  ],
+  "rebuilt_total_musd": 26.6,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "16399:finlest01",
+  "id": "F16399",
+  "player": "Steve Finley",
+  "signed": "2002-12-07",
+  "club": "Arizona Diamondbacks",
+  "first_season": 2003,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2004,
+  "listed_salaries_musd": [
+   4.25,
+   7.0
+  ],
+  "rebuilt_total_musd": 11.25,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "36828:moyerja01",
+  "id": "F36828",
+  "player": "Jamie Moyer",
+  "signed": "2002-12-07",
+  "club": "Seattle Mariners",
+  "first_season": 2003,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2005,
+  "listed_salaries_musd": [
+   6.5,
+   7.0,
+   8.0
+  ],
+  "rebuilt_total_musd": 21.5,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "53287:trachst01",
+  "id": "F53287",
+  "player": "Steve Trachsel",
+  "signed": "2002-12-07",
+  "club": "New York Mets",
+  "first_season": 2003,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   3.0,
+   5.0,
+   6.782,
+   2.5
+  ],
+  "rebuilt_total_musd": 17.28,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "27356:kentje01",
+  "id": "F27356",
+  "player": "Jeff Kent",
+  "signed": "2002-12-18",
+  "club": "Houston Astros",
+  "first_season": 2003,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2004,
+  "listed_salaries_musd": [
+   7.5,
+   10.0
+  ],
+  "rebuilt_total_musd": 17.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "7406:byrdpa01",
+  "id": "F7406",
+  "player": "Paul Byrd",
+  "signed": "2002-12-18",
+  "club": "Atlanta Braves",
+  "first_season": 2003,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2004,
+  "listed_salaries_musd": [
+   3.0,
+   7.0
+  ],
+  "rebuilt_total_musd": 10.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "34696:mendora01",
+  "id": "F34696",
+  "player": "Ramiro Mendoza",
+  "signed": "2002-12-31",
+  "club": "Boston Red Sox",
+  "first_season": 2003,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2004,
+  "listed_salaries_musd": [
+   2.9,
+   3.6
+  ],
+  "rebuilt_total_musd": 6.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "16725:floydcl01",
+  "id": "F16725",
+  "player": "Cliff Floyd",
+  "signed": "2003-01-09",
+  "club": "New York Mets",
+  "first_season": 2003,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   6.5,
+   6.5,
+   6.617,
+   6.617
+  ],
+  "rebuilt_total_musd": 26.23,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "52844:timlimi01",
+  "id": "F52844",
+  "player": "Mike Timlin",
+  "signed": "2003-11-17",
+  "club": "Boston Red Sox",
+  "first_season": 2004,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   2.5,
+   2.75,
+   3.024,
+   2.8
+  ],
+  "rebuilt_total_musd": 11.07,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "24973:ibanera01",
+  "id": "F24973",
+  "player": "Raul Ibanez",
+  "signed": "2003-11-19",
+  "club": "Seattle Mariners",
+  "first_season": 2004,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   3.917,
+   4.417,
+   4.25,
+   5.5,
+   5.5
+  ],
+  "rebuilt_total_musd": 23.58,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "1066:anderbr02",
+  "id": "F1066",
+  "player": "Brian Anderson",
+  "signed": "2003-12-01",
+  "club": "Kansas City Royals",
+  "first_season": 2004,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2005,
+  "listed_salaries_musd": [
+   3.25,
+   3.25
+  ],
+  "rebuilt_total_musd": 6.5,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "22091:hawkila01",
+  "id": "F22091",
+  "player": "LaTroy Hawkins",
+  "signed": "2003-12-03",
+  "club": "Chicago Cubs",
+  "first_season": 2004,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   3.0,
+   4.5,
+   4.4
+  ],
+  "rebuilt_total_musd": 11.9,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "21988:hasegsh01",
+  "id": "F21988",
+  "player": "Shigetoshi Hasegawa",
+  "signed": "2003-12-07",
+  "club": "Seattle Mariners",
+  "first_season": 2004,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2005,
+  "listed_salaries_musd": [
+   2.75,
+   3.225
+  ],
+  "rebuilt_total_musd": 5.97,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "50818:stewash01",
+  "id": "F50818",
+  "player": "Shannon Stewart",
+  "signed": "2003-12-07",
+  "club": "Minnesota Twins",
+  "first_season": 2004,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   5.5,
+   6.0,
+   6.5
+  ],
+  "rebuilt_total_musd": 18.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "8728:castilu01",
+  "id": "F8728",
+  "player": "Luis Castillo",
+  "signed": "2003-12-07",
+  "club": "Florida Marlins",
+  "first_season": 2004,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   4.667,
+   5.167,
+   5.072,
+   5.75
+  ],
+  "rebuilt_total_musd": 20.65,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "10310:colonba01",
+  "id": "F10310",
+  "player": "Bartolo Colon",
+  "signed": "2003-12-10",
+  "club": "Anaheim Angels",
+  "first_season": 2004,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   11.0,
+   10.0,
+   14.0,
+   16.0
+  ],
+  "rebuilt_total_musd": 51.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "52487:thomsjo01",
+  "id": "F52487",
+  "player": "John Thomson",
+  "signed": "2003-12-10",
+  "club": "Atlanta Braves",
+  "first_season": 2004,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   2.25,
+   4.25,
+   4.75
+  ],
+  "rebuilt_total_musd": 11.25,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "57772:worreti01",
+  "id": "F57772",
+  "player": "Tim Worrell",
+  "signed": "2003-12-10",
+  "club": "Philadelphia Phillies",
+  "first_season": 2004,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2005,
+  "listed_salaries_musd": [
+   2.75,
+   3.05
+  ],
+  "rebuilt_total_musd": 5.8,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "19579:gordoto01",
+  "id": "F19579",
+  "player": "Tom Gordon",
+  "signed": "2003-12-16",
+  "club": "New York Yankees",
+  "first_season": 2004,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2005,
+  "listed_salaries_musd": [
+   3.5,
+   3.75
+  ],
+  "rebuilt_total_musd": 7.25,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "20472:guarded01",
+  "id": "F20472",
+  "player": "Eddie Guardado",
+  "signed": "2003-12-16",
+  "club": "Seattle Mariners",
+  "first_season": 2004,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   4.0,
+   6.0,
+   6.25
+  ],
+  "rebuilt_total_musd": 16.25,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "41202:pettian01",
+  "id": "F41202",
+  "player": "Andy Pettitte",
+  "signed": "2003-12-16",
+  "club": "Houston Astros",
+  "first_season": 2004,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   5.5,
+   8.5,
+   16.428
+  ],
+  "rebuilt_total_musd": 30.43,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "2936:batismi01",
+  "id": "F2936",
+  "player": "Miguel Batista",
+  "signed": "2003-12-18",
+  "club": "Toronto Blue Jays",
+  "first_season": 2004,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   3.6,
+   4.75,
+   4.75
+  ],
+  "rebuilt_total_musd": 13.1,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "51395:suppaje01",
+  "id": "F51395",
+  "player": "Jeff Suppan",
+  "signed": "2003-12-18",
+  "club": "St. Louis Cardinals",
+  "first_season": 2004,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   1.0,
+   4.0,
+   4.0
+  ],
+  "rebuilt_total_musd": 9.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "15668:evereca01",
+  "id": "F15668",
+  "player": "Carl Everett",
+  "signed": "2003-12-19",
+  "club": "Montreal Expos",
+  "first_season": 2004,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2005,
+  "listed_salaries_musd": [
+   3.0,
+   4.0
+  ],
+  "rebuilt_total_musd": 7.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "46710:sandere02",
+  "id": "F46710",
+  "player": "Reggie Sanders",
+  "signed": "2003-12-19",
+  "club": "St. Louis Cardinals",
+  "first_season": 2004,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2005,
+  "listed_salaries_musd": [
+   2.0,
+   4.0
+  ],
+  "rebuilt_total_musd": 6.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "56380:whitero02",
+  "id": "F56380",
+  "player": "Rondell White",
+  "signed": "2003-12-19",
+  "club": "Detroit Tigers",
+  "first_season": 2004,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2005,
+  "listed_salaries_musd": [
+   2.75,
+   3.25
+  ],
+  "rebuilt_total_musd": 6.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "20593:guilljo01",
+  "id": "F20593",
+  "player": "Jose Guillen",
+  "signed": "2003-12-20",
+  "club": "Anaheim Angels",
+  "first_season": 2004,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   2.2,
+   3.5,
+   4.0
+  ],
+  "rebuilt_total_musd": 9.7,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "2751:barremi01",
+  "id": "F2751",
+  "player": "Michael Barrett",
+  "signed": "2003-12-21",
+  "club": "Chicago Cubs",
+  "first_season": 2004,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   1.55,
+   3.133,
+   4.333,
+   4.533
+  ],
+  "rebuilt_total_musd": 13.55,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "43476:redmama01",
+  "id": "F43476",
+  "player": "Mark Redman",
+  "signed": "2003-12-21",
+  "club": "Oakland Athletics",
+  "first_season": 2004,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   2.0,
+   4.5,
+   4.5
+  ],
+  "rebuilt_total_musd": 11.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "44064:rhodear01",
+  "id": "F44064",
+  "player": "Arthur Rhodes",
+  "signed": "2003-12-23",
+  "club": "Oakland Athletics",
+  "first_season": 2004,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   1.8,
+   3.7,
+   3.7
+  ],
+  "rebuilt_total_musd": 9.2,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "7706:camermi01",
+  "id": "F7706",
+  "player": "Mike Cameron",
+  "signed": "2003-12-23",
+  "club": "New York Mets",
+  "first_season": 2004,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   4.333,
+   7.333,
+   7.333,
+   7.0
+  ],
+  "rebuilt_total_musd": 26.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "26004:johnsja02",
+  "id": "F26004",
+  "player": "Jason Johnson",
+  "signed": "2003-12-30",
+  "club": "Detroit Tigers",
+  "first_season": 2004,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2005,
+  "listed_salaries_musd": [
+   3.0,
+   4.0
+  ],
+  "rebuilt_total_musd": 7.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "30618:loftoke01",
+  "id": "F30618",
+  "player": "Kenny Lofton",
+  "signed": "2004-01-06",
+  "club": "New York Yankees",
+  "first_season": 2004,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2005,
+  "listed_salaries_musd": [
+   3.1,
+   3.1
+  ],
+  "rebuilt_total_musd": 6.2,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "17077:foulkke01",
+  "id": "F17077",
+  "player": "Keith Foulke",
+  "signed": "2004-01-07",
+  "club": "Boston Red Sox",
+  "first_season": 2004,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   3.5,
+   7.5,
+   7.75
+  ],
+  "rebuilt_total_musd": 18.75,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "40400:paytoja01",
+  "id": "F40400",
+  "player": "Jay Payton",
+  "signed": "2004-01-13",
+  "club": "San Diego Padres",
+  "first_season": 2004,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   1.5,
+   3.5,
+   4.0
+  ],
+  "rebuilt_total_musd": 9.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "39841:palmera01",
+  "id": "F39841",
+  "player": "Rafael Palmeiro",
+  "signed": "2004-01-14",
+  "club": "Baltimore Orioles",
+  "first_season": 2004,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2005,
+  "listed_salaries_musd": [
+   4.0,
+   3.0
+  ],
+  "rebuilt_total_musd": 7.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "45297:rogerke01",
+  "id": "F45297",
+  "player": "Kenny Rogers",
+  "signed": "2004-01-14",
+  "club": "Texas Rangers",
+  "first_season": 2004,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2005,
+  "listed_salaries_musd": [
+   2.5,
+   3.5
+  ],
+  "rebuilt_total_musd": 6.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "45093:rodriiv01",
+  "id": "F45093",
+  "player": "Ivan Rodriguez",
+  "signed": "2004-02-06",
+  "club": "Detroit Tigers",
+  "first_season": 2004,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   7.0,
+   8.0,
+   10.616,
+   10.568,
+   12.38
+  ],
+  "rebuilt_total_musd": 48.56,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "31654:maddugr01",
+  "id": "F31654",
+  "player": "Greg Maddux",
+  "signed": "2004-03-23",
+  "club": "Chicago Cubs",
+  "first_season": 2004,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   6.0,
+   9.0,
+   9.0
+  ],
+  "rebuilt_total_musd": 24.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "54705:vizquom01",
+  "id": "F54705",
+  "player": "Omar Vizquel",
+  "signed": "2004-11-16",
+  "club": "San Francisco Giants",
+  "first_season": 2005,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   3.25,
+   3.64,
+   5.14
+  ],
+  "rebuilt_total_musd": 12.03,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "40748:percitr01",
+  "id": "F40748",
+  "player": "Troy Percival",
+  "signed": "2004-11-18",
+  "club": "Detroit Tigers",
+  "first_season": 2005,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   6.0,
+   6.0
+  ],
+  "rebuilt_total_musd": 12.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "3740:bensokr01",
+  "id": "F3740",
+  "player": "Kris Benson",
+  "signed": "2004-11-30",
+  "club": "New York Mets",
+  "first_season": 2005,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   5.333,
+   8.333,
+   7.145
+  ],
+  "rebuilt_total_musd": 20.81,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "3655:benitar01",
+  "id": "F3655",
+  "player": "Armando Benitez",
+  "signed": "2004-12-02",
+  "club": "San Francisco Giants",
+  "first_season": 2005,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   4.967,
+   6.271,
+   9.866
+  ],
+  "rebuilt_total_musd": 21.1,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "42856:radkebr01",
+  "id": "F42856",
+  "player": "Brad Radke",
+  "signed": "2004-12-07",
+  "club": "Minnesota Twins",
+  "first_season": 2005,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   9.0,
+   9.0
+  ],
+  "rebuilt_total_musd": 18.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "30112:liebejo01",
+  "id": "F30112",
+  "player": "Jon Lieber",
+  "signed": "2004-12-08",
+  "club": "Philadelphia Phillies",
+  "first_season": 2005,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   5.583,
+   7.583,
+   7.833
+  ],
+  "rebuilt_total_musd": 21.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "14601:dyeje01",
+  "id": "F14601",
+  "player": "Jermaine Dye",
+  "signed": "2004-12-09",
+  "club": "Chicago White Sox",
+  "first_season": 2005,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   4.0,
+   5.0,
+   7.5,
+   9.5,
+   11.5
+  ],
+  "rebuilt_total_musd": 37.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "56996:williwo02",
+  "id": "F56996",
+  "player": "Woody Williams",
+  "signed": "2004-12-09",
+  "club": "San Diego Padres",
+  "first_season": 2005,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   3.0,
+   5.0
+  ],
+  "rebuilt_total_musd": 8.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "16401:finlest01",
+  "id": "F16401",
+  "player": "Steve Finley",
+  "signed": "2004-12-11",
+  "club": "Los Angeles Angels of Anaheim",
+  "first_season": 2005,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   6.0,
+   7.0
+  ],
+  "rebuilt_total_musd": 13.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "18996:glaustr01",
+  "id": "F18996",
+  "player": "Troy Glaus",
+  "signed": "2004-12-11",
+  "club": "Arizona Diamondbacks",
+  "first_season": 2005,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   9.0,
+   10.0,
+   10.5,
+   12.5,
+   12.137
+  ],
+  "rebuilt_total_musd": 54.14,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "28294:koskico01",
+  "id": "F28294",
+  "player": "Corey Koskie",
+  "signed": "2004-12-14",
+  "club": "Toronto Blue Jays",
+  "first_season": 2005,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   3.5,
+   6.25,
+   5.75
+  ],
+  "rebuilt_total_musd": 15.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "27358:kentje01",
+  "id": "F27358",
+  "player": "Jeff Kent",
+  "signed": "2004-12-15",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2005,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   7.35,
+   9.4,
+   9.814,
+   9.0
+  ],
+  "rebuilt_total_musd": 35.56,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "32763:martipe02",
+  "id": "F32763",
+  "player": "Pedro Martinez",
+  "signed": "2004-12-17",
+  "club": "New York Mets",
+  "first_season": 2005,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   10.875,
+   14.875,
+   14.002,
+   11.813
+  ],
+  "rebuilt_total_musd": 51.57,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "3562:beltrad01",
+  "id": "F3562",
+  "player": "Adrian Beltre",
+  "signed": "2004-12-17",
+  "club": "Seattle Mariners",
+  "first_season": 2005,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   11.4,
+   12.9,
+   12.9,
+   13.4,
+   13.4
+  ],
+  "rebuilt_total_musd": 64.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "55942:wellsda01",
+  "id": "F55942",
+  "player": "David Wells",
+  "signed": "2004-12-17",
+  "club": "Boston Red Sox",
+  "first_season": 2005,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   4.075,
+   4.075
+  ],
+  "rebuilt_total_musd": 8.15,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "41849:polanpl01",
+  "id": "F41849",
+  "player": "Placido Polanco",
+  "signed": "2004-12-19",
+  "club": "Philadelphia Phillies",
+  "first_season": 2005,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   4.6,
+   4.6,
+   4.6,
+   4.6,
+   4.6
+  ],
+  "rebuilt_total_musd": 23.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "43793:renteed01",
+  "id": "F43793",
+  "player": "Edgar Renteria",
+  "signed": "2004-12-19",
+  "club": "Boston Red Sox",
+  "first_season": 2005,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   8.0,
+   9.0,
+   9.0,
+   10.0
+  ],
+  "rebuilt_total_musd": 36.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "40365:pavanca01",
+  "id": "F40365",
+  "player": "Carl Pavano",
+  "signed": "2004-12-20",
+  "club": "New York Yankees",
+  "first_season": 2005,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   9.0,
+   8.0,
+   10.0,
+   11.0
+  ],
+  "rebuilt_total_musd": 38.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "9827:clemema01",
+  "id": "F9827",
+  "player": "Matt Clement",
+  "signed": "2004-12-22",
+  "club": "Boston Red Sox",
+  "first_season": 2005,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   6.5,
+   9.825,
+   9.5
+  ],
+  "rebuilt_total_musd": 25.82,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "14131:drewjd01",
+  "id": "F14131",
+  "player": "J. D. Drew",
+  "signed": "2004-12-23",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2005,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   9.4,
+   11.4
+  ],
+  "rebuilt_total_musd": 20.8,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "14755:eckstda01",
+  "id": "F14755",
+  "player": "David Eckstein",
+  "signed": "2004-12-23",
+  "club": "St. Louis Cardinals",
+  "first_season": 2005,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   2.333,
+   3.333,
+   4.583
+  ],
+  "rebuilt_total_musd": 10.25,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "54206:varitja01",
+  "id": "F54206",
+  "player": "Jason Varitek",
+  "signed": "2004-12-24",
+  "club": "Boston Red Sox",
+  "first_season": 2005,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   8.0,
+   10.0,
+   11.0,
+   10.442
+  ],
+  "rebuilt_total_musd": 39.44,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "35548:miltoer01",
+  "id": "F35548",
+  "player": "Eric Milton",
+  "signed": "2004-12-28",
+  "club": "Cincinnati Reds",
+  "first_season": 2005,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   5.333,
+   9.833,
+   10.333
+  ],
+  "rebuilt_total_musd": 25.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "22955:hernaor01",
+  "id": "F22955",
+  "player": "Orlando Hernandez",
+  "signed": "2005-01-03",
+  "club": "Chicago White Sox",
+  "first_season": 2005,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   3.5,
+   4.625
+  ],
+  "rebuilt_total_musd": 8.12,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "889:aloumo01",
+  "id": "F889",
+  "player": "Moises Alou",
+  "signed": "2005-01-05",
+  "club": "San Francisco Giants",
+  "first_season": 2005,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2006,
+  "listed_salaries_musd": [
+   7.25,
+   5.828
+  ],
+  "rebuilt_total_musd": 13.08,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "40858:perezod01",
+  "id": "F40858",
+  "player": "Odalis Perez",
+  "signed": "2005-01-07",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2005,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   4.5,
+   8.75,
+   7.75
+  ],
+  "rebuilt_total_musd": 21.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "31050:lowede01",
+  "id": "F31050",
+  "player": "Derek Lowe",
+  "signed": "2005-01-11",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2005,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   7.0,
+   9.5,
+   9.5,
+   10.0
+  ],
+  "rebuilt_total_musd": 36.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "7515:cabreor01",
+  "id": "F7515",
+  "player": "Orlando Cabrera",
+  "signed": "2005-01-12",
+  "club": "Los Angeles Angels of Anaheim",
+  "first_season": 2005,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   6.0,
+   7.5,
+   8.5,
+   10.0
+  ],
+  "rebuilt_total_musd": 32.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "12914:delgaca01",
+  "id": "F12914",
+  "player": "Carlos Delgado",
+  "signed": "2005-01-26",
+  "club": "Florida Marlins",
+  "first_season": 2005,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   4.0,
+   13.5,
+   14.5,
+   16.0,
+   12.0
+  ],
+  "rebuilt_total_musd": 60.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "54855:wagnebi02",
+  "id": "F54855",
+  "player": "Billy Wagner",
+  "signed": "2005-11-29",
+  "club": "New York Mets",
+  "first_season": 2006,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   10.5,
+   10.5,
+   10.5,
+   10.5
+  ],
+  "rebuilt_total_musd": 42.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "28195:konerpa01",
+  "id": "F28195",
+  "player": "Paul Konerko",
+  "signed": "2005-11-30",
+  "club": "Chicago White Sox",
+  "first_season": 2006,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2010,
+  "listed_salaries_musd": [
+   12.0,
+   12.0,
+   12.0,
+   12.0,
+   12.0
+  ],
+  "rebuilt_total_musd": 60.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "15859:farnsky01",
+  "id": "F15859",
+  "player": "Kyle Farnsworth",
+  "signed": "2005-12-05",
+  "club": "New York Yankees",
+  "first_season": 2006,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   5.417,
+   5.667,
+   5.917
+  ],
+  "rebuilt_total_musd": 17.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "18800:gilesbr02",
+  "id": "F18800",
+  "player": "Brian Giles",
+  "signed": "2005-12-05",
+  "club": "San Diego Padres",
+  "first_season": 2006,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   7.667,
+   9.667,
+   9.667,
+   9.0
+  ],
+  "rebuilt_total_musd": 36.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "19581:gordoto01",
+  "id": "F19581",
+  "player": "Tom Gordon",
+  "signed": "2005-12-06",
+  "club": "Philadelphia Phillies",
+  "first_season": 2006,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   4.5,
+   7.0,
+   5.5
+  ],
+  "rebuilt_total_musd": 17.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "23671:hoffmtr01",
+  "id": "F23671",
+  "player": "Trevor Hoffman",
+  "signed": "2005-12-07",
+  "club": "San Diego Padres",
+  "first_season": 2006,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   4.5,
+   7.0,
+   7.5
+  ],
+  "rebuilt_total_musd": 19.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "36830:moyerja01",
+  "id": "F36830",
+  "player": "Jamie Moyer",
+  "signed": "2005-12-07",
+  "club": "Seattle Mariners",
+  "first_season": 2006,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   5.5,
+   6.5,
+   6.0
+  ],
+  "rebuilt_total_musd": 18.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "7060:burneaj01",
+  "id": "F7060",
+  "player": "A. J. Burnett",
+  "signed": "2005-12-07",
+  "club": "Toronto Blue Jays",
+  "first_season": 2006,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   2.2,
+   13.2,
+   13.2
+  ],
+  "rebuilt_total_musd": 28.6,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "7410:byrdpa01",
+  "id": "F7410",
+  "player": "Paul Byrd",
+  "signed": "2005-12-07",
+  "club": "Cleveland Indians",
+  "first_season": 2006,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   7.0,
+   7.0,
+   7.5
+  ],
+  "rebuilt_total_musd": 21.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "22982:hernara02",
+  "id": "F22982",
+  "player": "Ramon Hernandez",
+  "signed": "2005-12-13",
+  "club": "Baltimore Orioles",
+  "first_season": 2006,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2010,
+  "listed_salaries_musd": [
+   4.0,
+   6.5,
+   7.5,
+   8.5,
+   3.868
+  ],
+  "rebuilt_total_musd": 30.37,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "45299:rogerke01",
+  "id": "F45299",
+  "player": "Kenny Rogers",
+  "signed": "2005-12-15",
+  "club": "Detroit Tigers",
+  "first_season": 2006,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   8.0,
+   8.0
+  ],
+  "rebuilt_total_musd": 16.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "20430:grudzma01",
+  "id": "F20430",
+  "player": "Mark Grudzielanek",
+  "signed": "2005-12-16",
+  "club": "Kansas City Royals",
+  "first_season": 2006,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   4.0,
+   4.0,
+   4.5
+  ],
+  "rebuilt_total_musd": 12.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "17679:furcara01",
+  "id": "F17679",
+  "player": "Rafael Furcal",
+  "signed": "2005-12-19",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2006,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   8.716,
+   13.73,
+   15.73
+  ],
+  "rebuilt_total_musd": 38.18,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "26564:jonesto02",
+  "id": "F26564",
+  "player": "Todd Jones",
+  "signed": "2005-12-22",
+  "club": "Detroit Tigers",
+  "first_season": 2006,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   5.793,
+   4.809
+  ],
+  "rebuilt_total_musd": 10.6,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "30771:loopebr01",
+  "id": "F30771",
+  "player": "Braden Looper",
+  "signed": "2005-12-22",
+  "club": "St. Louis Cardinals",
+  "first_season": 2006,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   3.5,
+   4.5,
+   5.5
+  ],
+  "rebuilt_total_musd": 13.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "55495:washbja01",
+  "id": "F55495",
+  "player": "Jarrod Washburn",
+  "signed": "2005-12-22",
+  "club": "Seattle Mariners",
+  "first_season": 2006,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   7.45,
+   9.85,
+   9.85,
+   9.85
+  ],
+  "rebuilt_total_musd": 37.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "12069:damonjo01",
+  "id": "F12069",
+  "player": "Johnny Damon",
+  "signed": "2006-01-03",
+  "club": "New York Yankees",
+  "first_season": 2006,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   13.0,
+   13.0,
+   13.0,
+   13.0
+  ],
+  "rebuilt_total_musd": 52.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "46712:sandere02",
+  "id": "F46712",
+  "player": "Reggie Sanders",
+  "signed": "2006-01-06",
+  "club": "Kansas City Royals",
+  "first_season": 2006,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2007,
+  "listed_salaries_musd": [
+   5.0,
+   5.0
+  ],
+  "rebuilt_total_musd": 10.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "15176:encarju01",
+  "id": "F15176",
+  "player": "Juan Encarnacion",
+  "signed": "2006-01-10",
+  "club": "St. Louis Cardinals",
+  "first_season": 2006,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   3.5,
+   5.0,
+   6.5
+  ],
+  "rebuilt_total_musd": 15.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "35390:millwke01",
+  "id": "F35390",
+  "player": "Kevin Millwood",
+  "signed": "2006-02-22",
+  "club": "Texas Rangers",
+  "first_season": 2006,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2010,
+  "listed_salaries_musd": [
+   7.869,
+   9.836,
+   10.369,
+   12.869,
+   12.0
+  ],
+  "rebuilt_total_musd": 52.94,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "42937:ramirar01",
+  "id": "F42937",
+  "player": "Aramis Ramirez",
+  "signed": "2006-11-12",
+  "club": "Chicago Cubs",
+  "first_season": 2007,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2011,
+  "listed_salaries_musd": [
+   9.0,
+   15.0,
+   16.65,
+   16.75,
+   14.6
+  ],
+  "rebuilt_total_musd": 72.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "22957:hernaor01",
+  "id": "F22957",
+  "player": "Orlando Hernandez",
+  "signed": "2006-11-14",
+  "club": "New York Mets",
+  "first_season": 2007,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   5.0,
+   7.0
+  ],
+  "rebuilt_total_musd": 12.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "18125:garcino01",
+  "id": "F18125",
+  "player": "Nomar Garciaparra",
+  "signed": "2006-11-20",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2007,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   8.517,
+   9.517
+  ],
+  "rebuilt_total_musd": 18.03,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "891:aloumo01",
+  "id": "F891",
+  "player": "Moises Alou",
+  "signed": "2006-11-21",
+  "club": "New York Mets",
+  "first_season": 2007,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   7.5,
+   7.5
+  ],
+  "rebuilt_total_musd": 15.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "41623:pierrju01",
+  "id": "F41623",
+  "player": "Juan Pierre",
+  "signed": "2006-11-22",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2007,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2011,
+  "listed_salaries_musd": [
+   7.5,
+   8.0,
+   10.0,
+   7.0,
+   8.5
+  ],
+  "rebuilt_total_musd": 41.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "1966:baezda01",
+  "id": "F1966",
+  "player": "Danys Baez",
+  "signed": "2006-11-27",
+  "club": "Baltimore Orioles",
+  "first_season": 2007,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   5.667,
+   6.167,
+   7.167
+  ],
+  "rebuilt_total_musd": 19.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "37241:mussimi01",
+  "id": "F37241",
+  "player": "Mike Mussina",
+  "signed": "2006-11-27",
+  "club": "New York Yankees",
+  "first_season": 2007,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   11.07,
+   11.071
+  ],
+  "rebuilt_total_musd": 22.14,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "14523:durhara01",
+  "id": "F14523",
+  "player": "Ray Durham",
+  "signed": "2006-12-01",
+  "club": "San Francisco Giants",
+  "first_season": 2007,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   7.0,
+   7.5
+  ],
+  "rebuilt_total_musd": 14.5,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "31170:lugoju01",
+  "id": "F31170",
+  "player": "Julio Lugo",
+  "signed": "2006-12-05",
+  "club": "Boston Red Sox",
+  "first_season": 2007,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2010,
+  "listed_salaries_musd": [
+   8.25,
+   9.25,
+   9.25,
+   9.25
+  ],
+  "rebuilt_total_musd": 36.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "35897:molinbe01",
+  "id": "F35897",
+  "player": "Bengie Molina",
+  "signed": "2006-12-06",
+  "club": "San Francisco Giants",
+  "first_season": 2007,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   4.0,
+   6.25,
+   6.5
+  ],
+  "rebuilt_total_musd": 16.75,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "47387:schmija01",
+  "id": "F47387",
+  "player": "Jason Schmidt",
+  "signed": "2006-12-06",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2007,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   15.704,
+   15.217,
+   15.217
+  ],
+  "rebuilt_total_musd": 46.14,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "2938:batismi01",
+  "id": "F2938",
+  "player": "Miguel Batista",
+  "signed": "2006-12-14",
+  "club": "Seattle Mariners",
+  "first_season": 2007,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   6.0,
+   9.5,
+   9.5
+  ],
+  "rebuilt_total_musd": 25.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "32430:marquja01",
+  "id": "F32430",
+  "player": "Jason Marquis",
+  "signed": "2006-12-19",
+  "club": "Chicago Cubs",
+  "first_season": 2007,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   4.75,
+   6.375,
+   9.875
+  ],
+  "rebuilt_total_musd": 21.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "24601:huffau01",
+  "id": "F24601",
+  "player": "Aubrey Huff",
+  "signed": "2007-01-03",
+  "club": "Baltimore Orioles",
+  "first_season": 2007,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   4.0,
+   8.0,
+   8.0
+  ],
+  "rebuilt_total_musd": 20.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "41672:pineijo01",
+  "id": "F41672",
+  "player": "Joel Pineiro",
+  "signed": "2007-01-04",
+  "club": "Boston Red Sox",
+  "first_season": 2007,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   4.0,
+   5.5,
+   7.5
+  ],
+  "rebuilt_total_musd": 17.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "36888:muldema01",
+  "id": "F36888",
+  "player": "Mark Mulder",
+  "signed": "2007-01-10",
+  "club": "St. Louis Cardinals",
+  "first_season": 2007,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2008,
+  "listed_salaries_musd": [
+   4.5,
+   7.0
+  ],
+  "rebuilt_total_musd": 11.5,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "14133:drewjd01",
+  "id": "F14133",
+  "player": "J. D. Drew",
+  "signed": "2007-02-14",
+  "club": "Boston Red Sox",
+  "first_season": 2007,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2011,
+  "listed_salaries_musd": [
+   14.0,
+   14.0,
+   14.0,
+   14.0,
+   14.0
+  ],
+  "rebuilt_total_musd": 70.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "42049:posadjo01",
+  "id": "F42049",
+  "player": "Jorge Posada",
+  "signed": "2007-11-13",
+  "club": "New York Yankees",
+  "first_season": 2008,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2011,
+  "listed_salaries_musd": [
+   13.1,
+   13.1,
+   13.1,
+   13.1
+  ],
+  "rebuilt_total_musd": 52.4,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "31067:lowelmi01",
+  "id": "F31067",
+  "player": "Mike Lowell",
+  "signed": "2007-11-19",
+  "club": "Boston Red Sox",
+  "first_season": 2008,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2010,
+  "listed_salaries_musd": [
+   12.5,
+   12.5,
+   12.5
+  ],
+  "rebuilt_total_musd": 37.5,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "44558:riverma01",
+  "id": "F44558",
+  "player": "Mariano Rivera",
+  "signed": "2007-11-19",
+  "club": "New York Yankees",
+  "first_season": 2008,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2010,
+  "listed_salaries_musd": [
+   15.0,
+   15.0,
+   15.0
+  ],
+  "rebuilt_total_musd": 45.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "24840:hunteto01",
+  "id": "F24840",
+  "player": "Torii Hunter",
+  "signed": "2007-11-22",
+  "club": "Los Angeles Angels of Anaheim",
+  "first_season": 2008,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2012,
+  "listed_salaries_musd": [
+   16.5,
+   18.0,
+   18.5,
+   18.5,
+   18.5
+  ],
+  "rebuilt_total_musd": 90.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "10860:cordefr01",
+  "id": "F10860",
+  "player": "Francisco Cordero",
+  "signed": "2007-11-28",
+  "club": "Cincinnati Reds",
+  "first_season": 2008,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2011,
+  "listed_salaries_musd": [
+   8.625,
+   12.125,
+   12.125,
+   12.125
+  ],
+  "rebuilt_total_musd": 45.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "20597:guilljo01",
+  "id": "F20597",
+  "player": "Jose Guillen",
+  "signed": "2007-12-04",
+  "club": "Kansas City Royals",
+  "first_season": 2008,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2010,
+  "listed_salaries_musd": [
+   12.0,
+   12.0,
+   12.0
+  ],
+  "rebuilt_total_musd": 36.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "7708:camermi01",
+  "id": "F7708",
+  "player": "Mike Cameron",
+  "signed": "2008-01-11",
+  "club": "Milwaukee Brewers",
+  "first_season": 2008,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2009,
+  "listed_salaries_musd": [
+   6.25,
+   10.0
+  ],
+  "rebuilt_total_musd": 16.25,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "30644:lohseky01",
+  "id": "F30644",
+  "player": "Kyle Lohse",
+  "signed": "2008-03-13",
+  "club": "St. Louis Cardinals",
+  "first_season": 2008,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2012,
+  "listed_salaries_musd": [
+   4.25,
+   7.438,
+   9.188,
+   12.188,
+   12.188
+  ],
+  "rebuilt_total_musd": 45.25,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "13059:dempsry01",
+  "id": "F13059",
+  "player": "Ryan Dempster",
+  "signed": "2008-11-19",
+  "club": "Chicago Cubs",
+  "first_season": 2009,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2012,
+  "listed_salaries_musd": [
+   9.0,
+   13.5,
+   13.5,
+   14.0
+  ],
+  "rebuilt_total_musd": 50.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "43795:renteed01",
+  "id": "F43795",
+  "player": "Edgar Renteria",
+  "signed": "2008-12-04",
+  "club": "San Francisco Giants",
+  "first_season": 2009,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2010,
+  "listed_salaries_musd": [
+   8.0,
+   10.0
+  ],
+  "rebuilt_total_musd": 18.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "4418:blakeca01",
+  "id": "F4418",
+  "player": "Casey Blake",
+  "signed": "2008-12-09",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2009,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2011,
+  "listed_salaries_musd": [
+   5.0,
+   6.25,
+   5.5
+  ],
+  "rebuilt_total_musd": 16.75,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "45052:rodrifr03",
+  "id": "F45052",
+  "player": "Francisco Rodriguez",
+  "signed": "2008-12-09",
+  "club": "New York Mets",
+  "first_season": 2009,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2011,
+  "listed_salaries_musd": [
+   9.167,
+   12.167,
+   12.167
+  ],
+  "rebuilt_total_musd": 33.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "57663:woodke02",
+  "id": "F57663",
+  "player": "Kerry Wood",
+  "signed": "2008-12-10",
+  "club": "Cleveland Indians",
+  "first_season": 2009,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2010,
+  "listed_salaries_musd": [
+   10.0,
+   10.5
+  ],
+  "rebuilt_total_musd": 20.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "24975:ibanera01",
+  "id": "F24975",
+  "player": "Raul Ibanez",
+  "signed": "2008-12-12",
+  "club": "Philadelphia Phillies",
+  "first_season": 2009,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2011,
+  "listed_salaries_musd": [
+   7.167,
+   12.167,
+   12.167
+  ],
+  "rebuilt_total_musd": 31.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "7062:burneaj01",
+  "id": "F7062",
+  "player": "A. J. Burnett",
+  "signed": "2008-12-12",
+  "club": "New York Yankees",
+  "first_season": 2009,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2013,
+  "listed_salaries_musd": [
+   16.5,
+   16.5,
+   16.5,
+   16.5,
+   16.5
+  ],
+  "rebuilt_total_musd": 82.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "36832:moyerja01",
+  "id": "F36832",
+  "player": "Jamie Moyer",
+  "signed": "2008-12-15",
+  "club": "Philadelphia Phillies",
+  "first_season": 2009,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2010,
+  "listed_salaries_musd": [
+   6.5,
+   8.0
+  ],
+  "rebuilt_total_musd": 14.5,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "17681:furcara01",
+  "id": "F17681",
+  "player": "Rafael Furcal",
+  "signed": "2008-12-17",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2009,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2011,
+  "listed_salaries_musd": [
+   7.5,
+   9.5,
+   13.0
+  ],
+  "rebuilt_total_musd": 30.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "17582:fuentbr01",
+  "id": "F17582",
+  "player": "Brian Fuentes",
+  "signed": "2008-12-31",
+  "club": "Los Angeles Angels of Anaheim",
+  "first_season": 2009,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2010,
+  "listed_salaries_musd": [
+   8.5,
+   9.0
+  ],
+  "rebuilt_total_musd": 17.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "23673:hoffmtr01",
+  "id": "F23673",
+  "player": "Trevor Hoffman",
+  "signed": "2009-01-08",
+  "club": "Milwaukee Brewers",
+  "first_season": 2009,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2010,
+  "listed_salaries_musd": [
+   6.0,
+   7.5
+  ],
+  "rebuilt_total_musd": 13.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "14399:dunnad01",
+  "id": "F14399",
+  "player": "Adam Dunn",
+  "signed": "2009-02-11",
+  "club": "Washington Nationals",
+  "first_season": 2009,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2010,
+  "listed_salaries_musd": [
+   8.0,
+   12.0
+  ],
+  "rebuilt_total_musd": 20.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "43019:ramirma02",
+  "id": "F43019",
+  "player": "Manny Ramirez",
+  "signed": "2009-03-04",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2009,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2010,
+  "listed_salaries_musd": [
+   23.854,
+   18.695
+  ],
+  "rebuilt_total_musd": 42.55,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "41851:polanpl01",
+  "id": "F41851",
+  "player": "Placido Polanco",
+  "signed": "2009-12-03",
+  "club": "Philadelphia Phillies",
+  "first_season": 2010,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2012,
+  "listed_salaries_musd": [
+   5.167,
+   5.417,
+   6.417
+  ],
+  "rebuilt_total_musd": 17.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "47734:scutama01",
+  "id": "F47734",
+  "player": "Marco Scutaro",
+  "signed": "2009-12-04",
+  "club": "Boston Red Sox",
+  "first_season": 2010,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2012,
+  "listed_salaries_musd": [
+   5.5,
+   5.5,
+   6.0
+  ],
+  "rebuilt_total_musd": 17.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "31362:lyonbr01",
+  "id": "F31362",
+  "player": "Brandon Lyon",
+  "signed": "2009-12-12",
+  "club": "Houston Astros",
+  "first_season": 2010,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2012,
+  "listed_salaries_musd": [
+   4.25,
+   5.25,
+   5.5
+  ],
+  "rebuilt_total_musd": 15.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "19399:gonzami02",
+  "id": "F19399",
+  "player": "Mike Gonzalez",
+  "signed": "2009-12-18",
+  "club": "Baltimore Orioles",
+  "first_season": 2010,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2011,
+  "listed_salaries_musd": [
+   6.0,
+   6.0
+  ],
+  "rebuilt_total_musd": 12.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "32432:marquja01",
+  "id": "F32432",
+  "player": "Jason Marquis",
+  "signed": "2009-12-21",
+  "club": "Washington Nationals",
+  "first_season": 2010,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2011,
+  "listed_salaries_musd": [
+   7.5,
+   7.5
+  ],
+  "rebuilt_total_musd": 15.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "11426:crispco01",
+  "id": "F11426",
+  "player": "Coco Crisp",
+  "signed": "2009-12-23",
+  "club": "Oakland Athletics",
+  "first_season": 2010,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2011,
+  "listed_salaries_musd": [
+   5.0,
+   5.75
+  ],
+  "rebuilt_total_musd": 10.75,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "44997:rodnefe01",
+  "id": "F44997",
+  "player": "Fernando Rodney",
+  "signed": "2009-12-23",
+  "club": "Los Angeles Angels of Anaheim",
+  "first_season": 2010,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2011,
+  "listed_salaries_musd": [
+   5.5,
+   5.5
+  ],
+  "rebuilt_total_musd": 11.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "13149:derosma01",
+  "id": "F13149",
+  "player": "Mark DeRosa",
+  "signed": "2009-12-28",
+  "club": "San Francisco Giants",
+  "first_season": 2010,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2011,
+  "listed_salaries_musd": [
+   6.0,
+   6.0
+  ],
+  "rebuilt_total_musd": 12.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "8027:cappsma01",
+  "id": "F8027",
+  "player": "Matt Capps",
+  "signed": "2010-01-06",
+  "club": "Washington Nationals",
+  "first_season": 2010,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2011,
+  "listed_salaries_musd": [
+   3.5,
+   7.15
+  ],
+  "rebuilt_total_musd": 10.65,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "37279:myersbr01",
+  "id": "F37279",
+  "player": "Brett Myers",
+  "signed": "2010-01-08",
+  "club": "Houston Astros",
+  "first_season": 2010,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2012,
+  "listed_salaries_musd": [
+   3.1,
+   8.0,
+   12.0
+  ],
+  "rebuilt_total_musd": 23.1,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "54023:valvejo01",
+  "id": "F54023",
+  "player": "Jose Valverde",
+  "signed": "2010-01-19",
+  "club": "Detroit Tigers",
+  "first_season": 2010,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2012,
+  "listed_salaries_musd": [
+   6.886,
+   7.0,
+   9.0
+  ],
+  "rebuilt_total_musd": 22.89,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "41674:pineijo01",
+  "id": "F41674",
+  "player": "Joel Pineiro",
+  "signed": "2010-01-20",
+  "club": "Los Angeles Angels of Anaheim",
+  "first_season": 2010,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2011,
+  "listed_salaries_musd": [
+   8.0,
+   8.0
+  ],
+  "rebuilt_total_musd": 16.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "40724:peraljh01",
+  "id": "F40724",
+  "player": "Jhonny Peralta",
+  "signed": "2010-11-08",
+  "club": "Detroit Tigers",
+  "first_season": 2011,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2013,
+  "listed_salaries_musd": [
+   5.25,
+   5.5,
+   6.0
+  ],
+  "rebuilt_total_musd": 16.75,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "56088:westbja01",
+  "id": "F56088",
+  "player": "Jake Westbrook",
+  "signed": "2010-11-16",
+  "club": "St. Louis Cardinals",
+  "first_season": 2011,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2013,
+  "listed_salaries_musd": [
+   8.0,
+   8.5,
+   8.75
+  ],
+  "rebuilt_total_musd": 25.25,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "6710:buckjo01",
+  "id": "F6710",
+  "player": "John Buck",
+  "signed": "2010-11-17",
+  "club": "Florida Marlins",
+  "first_season": 2011,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2013,
+  "listed_salaries_musd": [
+   5.0,
+   6.5,
+   6.5
+  ],
+  "rebuilt_total_musd": 18.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "3734:benoijo01",
+  "id": "F3734",
+  "player": "Joaquin Benoit",
+  "signed": "2010-11-19",
+  "club": "Detroit Tigers",
+  "first_season": 2011,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2013,
+  "listed_salaries_musd": [
+   5.5,
+   5.5,
+   5.5
+  ],
+  "rebuilt_total_musd": 16.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "24604:huffau01",
+  "id": "F24604",
+  "player": "Aubrey Huff",
+  "signed": "2010-11-23",
+  "club": "San Francisco Giants",
+  "first_season": 2011,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2012,
+  "listed_salaries_musd": [
+   10.0,
+   10.0
+  ],
+  "rebuilt_total_musd": 20.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "32866:martivi01",
+  "id": "F32866",
+  "player": "Victor Martinez",
+  "signed": "2010-11-26",
+  "club": "Detroit Tigers",
+  "first_season": 2011,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2014,
+  "listed_salaries_musd": [
+   12.0,
+   13.0,
+   13.0,
+   12.0
+  ],
+  "rebuilt_total_musd": 50.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "53764:uribeju01",
+  "id": "F53764",
+  "player": "Juan Uribe",
+  "signed": "2010-11-30",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2011,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2013,
+  "listed_salaries_musd": [
+   5.296,
+   8.296,
+   7.296
+  ],
+  "rebuilt_total_musd": 20.89,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "3936:berkmla01",
+  "id": "F3936",
+  "player": "Lance Berkman",
+  "signed": "2010-12-04",
+  "club": "St. Louis Cardinals",
+  "first_season": 2011,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2012,
+  "listed_salaries_musd": [
+   8.0,
+   12.0
+  ],
+  "rebuilt_total_musd": 20.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "64849:jeterde01",
+  "id": "F64849",
+  "player": "Derek Jeter",
+  "signed": "2010-12-07",
+  "club": "New York Yankees",
+  "first_season": 2011,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2014,
+  "listed_salaries_musd": [
+   14.729,
+   15.729,
+   16.729,
+   12.0
+  ],
+  "rebuilt_total_musd": 59.19,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "64858:riverma01",
+  "id": "F64858",
+  "player": "Mariano Rivera",
+  "signed": "2010-12-07",
+  "club": "New York Yankees",
+  "first_season": 2011,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2012,
+  "listed_salaries_musd": [
+   14.912,
+   14.94
+  ],
+  "rebuilt_total_musd": 29.85,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "28196:konerpa01",
+  "id": "F28196",
+  "player": "Paul Konerko",
+  "signed": "2010-12-08",
+  "club": "Chicago White Sox",
+  "first_season": 2011,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2013,
+  "listed_salaries_musd": [
+   12.0,
+   12.0,
+   12.502
+  ],
+  "rebuilt_total_musd": 36.5,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "14003:downssc01",
+  "id": "F14003",
+  "player": "Scott Downs",
+  "signed": "2010-12-10",
+  "club": "Los Angeles Angels of Anaheim",
+  "first_season": 2011,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2013,
+  "listed_salaries_musd": [
+   5.0,
+   5.0,
+   5.0
+  ],
+  "rebuilt_total_musd": 15.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "64874:martiru01",
+  "id": "F64874",
+  "player": "Russell Martin",
+  "signed": "2010-12-15",
+  "club": "New York Yankees",
+  "first_season": 2011,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2012,
+  "listed_salaries_musd": [
+   4.0,
+   7.5
+  ],
+  "rebuilt_total_musd": 11.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "64876:leecl02",
+  "id": "F64876",
+  "player": "Cliff Lee",
+  "signed": "2010-12-15",
+  "club": "Philadelphia Phillies",
+  "first_season": 2011,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   11.0,
+   21.5,
+   25.0,
+   25.0,
+   null
+  ],
+  "rebuilt_total_musd": 103.12,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "64943:larocad01",
+  "id": "F64943",
+  "player": "Adam LaRoche",
+  "signed": "2011-01-07",
+  "club": "Washington Nationals",
+  "first_season": 2011,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2012,
+  "listed_salaries_musd": [
+   7.0,
+   8.0
+  ],
+  "rebuilt_total_musd": 15.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "49858:soriara01",
+  "id": "F49858",
+  "player": "Rafael Soriano",
+  "signed": "2011-01-18",
+  "club": "New York Yankees",
+  "first_season": 2011,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2012,
+  "listed_salaries_musd": [
+   10.0,
+   11.0
+  ],
+  "rebuilt_total_musd": 21.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "40370:pavanca01",
+  "id": "F40370",
+  "player": "Carl Pavano",
+  "signed": "2011-01-19",
+  "club": "Minnesota Twins",
+  "first_season": 2011,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2012,
+  "listed_salaries_musd": [
+   8.0,
+   9.0
+  ],
+  "rebuilt_total_musd": 17.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "23286:hillaa01",
+  "id": "F23286",
+  "player": "Aaron Hill",
+  "signed": "2011-11-15",
+  "club": "Arizona Diamondbacks",
+  "first_season": 2012,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2016,
+  "listed_salaries_musd": [
+   5.5,
+   5.5,
+   11.0,
+   12.0,
+   12.0
+  ],
+  "rebuilt_total_musd": 46.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "37482:nathajo01",
+  "id": "F37482",
+  "player": "Joe Nathan",
+  "signed": "2011-11-21",
+  "club": "Texas Rangers",
+  "first_season": 2012,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2013,
+  "listed_salaries_musd": [
+   7.0,
+   8.0
+  ],
+  "rebuilt_total_musd": 15.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "65386:francfr01",
+  "id": "F65386",
+  "player": "Frank Francisco",
+  "signed": "2011-12-07",
+  "club": "New York Mets",
+  "first_season": 2012,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2013,
+  "listed_salaries_musd": [
+   5.5,
+   6.5
+  ],
+  "rebuilt_total_musd": 12.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "65390:wilsocj01",
+  "id": "F65390",
+  "player": "C. J. Wilson",
+  "signed": "2011-12-08",
+  "club": "Los Angeles Angels of Anaheim",
+  "first_season": 2012,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2016,
+  "listed_salaries_musd": [
+   10.5,
+   11.5,
+   16.0,
+   18.0,
+   20.5
+  ],
+  "rebuilt_total_musd": 76.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "65392:buehrma01",
+  "id": "F65392",
+  "player": "Mark Buehrle",
+  "signed": "2011-12-09",
+  "club": "Florida Marlins",
+  "first_season": 2012,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   7.0,
+   12.0,
+   18.0,
+   20.0
+  ],
+  "rebuilt_total_musd": 57.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "65566:furcara01",
+  "id": "F65566",
+  "player": "Rafael Furcal",
+  "signed": "2011-12-12",
+  "club": "St. Louis Cardinals",
+  "first_season": 2012,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2013,
+  "listed_salaries_musd": [
+   6.5,
+   null
+  ],
+  "rebuilt_total_musd": 13.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "65416:ramirar01",
+  "id": "F65416",
+  "player": "Aramis Ramirez",
+  "signed": "2011-12-13",
+  "club": "Milwaukee Brewers",
+  "first_season": 2012,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   6.0,
+   10.0,
+   16.0,
+   14.0
+  ],
+  "rebuilt_total_musd": 46.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "56822:willijo03",
+  "id": "F56822",
+  "player": "Josh Willingham",
+  "signed": "2011-12-15",
+  "club": "Minnesota Twins",
+  "first_season": 2012,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2014,
+  "listed_salaries_musd": [
+   7.0,
+   7.0,
+   7.0
+  ],
+  "rebuilt_total_musd": 21.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "65444:cuddymi01",
+  "id": "F65444",
+  "player": "Michael Cuddyer",
+  "signed": "2011-12-16",
+  "club": "Colorado Rockies",
+  "first_season": 2012,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2014,
+  "listed_salaries_musd": [
+   10.5,
+   10.5,
+   10.5
+  ],
+  "rebuilt_total_musd": 31.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "45383:rolliji01",
+  "id": "F45383",
+  "player": "Jimmy Rollins",
+  "signed": "2011-12-19",
+  "club": "Philadelphia Phillies",
+  "first_season": 2012,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   11.0,
+   11.0,
+   11.0,
+   11.0
+  ],
+  "rebuilt_total_musd": 44.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "65450:kubelja01",
+  "id": "F65450",
+  "player": "Jason Kubel",
+  "signed": "2011-12-19",
+  "club": "Arizona Diamondbacks",
+  "first_season": 2012,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2013,
+  "listed_salaries_musd": [
+   7.5,
+   7.5
+  ],
+  "rebuilt_total_musd": 15.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "3572:beltrca01",
+  "id": "F3572",
+  "player": "Carlos Beltran",
+  "signed": "2011-12-23",
+  "club": "St. Louis Cardinals",
+  "first_season": 2012,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2013,
+  "listed_salaries_musd": [
+   13.0,
+   13.0
+  ],
+  "rebuilt_total_musd": 26.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "11428:crispco01",
+  "id": "F11428",
+  "player": "Coco Crisp",
+  "signed": "2012-01-05",
+  "club": "Oakland Athletics",
+  "first_season": 2012,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2016,
+  "listed_salaries_musd": [
+   6.0,
+   7.0,
+   7.5,
+   11.0,
+   11.0
+  ],
+  "rebuilt_total_musd": 42.5,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "31958:maholpa01",
+  "id": "F31958",
+  "player": "Paul Maholm",
+  "signed": "2012-01-10",
+  "club": "Chicago Cubs",
+  "first_season": 2012,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2013,
+  "listed_salaries_musd": [
+   4.25,
+   6.5
+  ],
+  "rebuilt_total_musd": 10.75,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "365:affelje01",
+  "id": "F365",
+  "player": "Jeremy Affeldt",
+  "signed": "2012-11-14",
+  "club": "San Francisco Giants",
+  "first_season": 2013,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   6.0,
+   6.0,
+   6.0
+  ],
+  "rebuilt_total_musd": 18.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "24842:hunteto01",
+  "id": "F24842",
+  "player": "Torii Hunter",
+  "signed": "2012-11-16",
+  "club": "Detroit Tigers",
+  "first_season": 2013,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2014,
+  "listed_salaries_musd": [
+   12.0,
+   14.0
+  ],
+  "rebuilt_total_musd": 26.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "7512:cabreme01",
+  "id": "F7512",
+  "player": "Melky Cabrera",
+  "signed": "2012-11-19",
+  "club": "Toronto Blue Jays",
+  "first_season": 2013,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2014,
+  "listed_salaries_musd": [
+   8.0,
+   8.0
+  ],
+  "rebuilt_total_musd": 16.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "20698:guthrje01",
+  "id": "F20698",
+  "player": "Jeremy Guthrie",
+  "signed": "2012-11-20",
+  "club": "Kansas City Royals",
+  "first_season": 2013,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   5.0,
+   8.0,
+   9.0
+  ],
+  "rebuilt_total_musd": 22.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "6495:broxtjo01",
+  "id": "F6495",
+  "player": "Jonathan Broxton",
+  "signed": "2012-11-28",
+  "club": "Cincinnati Reds",
+  "first_season": 2013,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   4.0,
+   7.0,
+   9.0
+  ],
+  "rebuilt_total_musd": 20.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "32810:martiru01",
+  "id": "F32810",
+  "player": "Russell Martin",
+  "signed": "2012-11-30",
+  "club": "Pittsburgh Pirates",
+  "first_season": 2013,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2014,
+  "listed_salaries_musd": [
+   7.5,
+   8.5
+  ],
+  "rebuilt_total_musd": 16.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "39690:paganan01",
+  "id": "F39690",
+  "player": "Angel Pagan",
+  "signed": "2012-12-07",
+  "club": "San Francisco Giants",
+  "first_season": 2013,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2016,
+  "listed_salaries_musd": [
+   8.25,
+   10.25,
+   10.25,
+   11.25
+  ],
+  "rebuilt_total_musd": 40.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "20159:greinza01",
+  "id": "F20159",
+  "player": "Zack Greinke",
+  "signed": "2012-12-10",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2013,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   21.0,
+   26.0,
+   25.0
+  ],
+  "rebuilt_total_musd": 72.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "33464:mccarbr01",
+  "id": "F33464",
+  "player": "Brandon McCarthy",
+  "signed": "2012-12-11",
+  "club": "Arizona Diamondbacks",
+  "first_season": 2013,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2014,
+  "listed_salaries_musd": [
+   5.25,
+   10.25
+  ],
+  "rebuilt_total_musd": 15.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "54532:victosh01",
+  "id": "F54532",
+  "player": "Shane Victorino",
+  "signed": "2012-12-13",
+  "club": "Boston Red Sox",
+  "first_season": 2013,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   13.0,
+   13.0,
+   13.0
+  ],
+  "rebuilt_total_musd": 39.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "46529:sanchan01",
+  "id": "F46529",
+  "player": "Anibal Sanchez",
+  "signed": "2012-12-17",
+  "club": "Detroit Tigers",
+  "first_season": 2013,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2017,
+  "listed_salaries_musd": [
+   8.8,
+   15.8,
+   16.8,
+   16.8,
+   16.8
+  ],
+  "rebuilt_total_musd": 75.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "13061:dempsry01",
+  "id": "F13061",
+  "player": "Ryan Dempster",
+  "signed": "2012-12-19",
+  "club": "Boston Red Sox",
+  "first_season": 2013,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2014,
+  "listed_salaries_musd": [
+   13.25,
+   null
+  ],
+  "rebuilt_total_musd": 26.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "51497:suzukic01",
+  "id": "F51497",
+  "player": "Ichiro Suzuki",
+  "signed": "2012-12-19",
+  "club": "New York Yankees",
+  "first_season": 2013,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2014,
+  "listed_salaries_musd": [
+   6.5,
+   6.5
+  ],
+  "rebuilt_total_musd": 13.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "284:adamsmi03",
+  "id": "F284",
+  "player": "Mike Adams",
+  "signed": "2012-12-20",
+  "club": "Philadelphia Phillies",
+  "first_season": 2013,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2014,
+  "listed_salaries_musd": [
+   5.0,
+   7.0
+  ],
+  "rebuilt_total_musd": 12.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "29123:larocad01",
+  "id": "F29123",
+  "player": "Adam LaRoche",
+  "signed": "2013-01-08",
+  "club": "Washington Nationals",
+  "first_season": 2013,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2014,
+  "listed_salaries_musd": [
+   10.0,
+   12.0
+  ],
+  "rebuilt_total_musd": 22.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "65916:soriara01",
+  "id": "F65916",
+  "player": "Rafael Soriano",
+  "signed": "2013-01-17",
+  "club": "Washington Nationals",
+  "first_season": 2013,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2014,
+  "listed_salaries_musd": [
+   11.742,
+   11.0
+  ],
+  "rebuilt_total_musd": 22.74,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "66108:lohseky01",
+  "id": "F66108",
+  "player": "Kyle Lohse",
+  "signed": "2013-03-25",
+  "club": "Milwaukee Brewers",
+  "first_season": 2013,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   10.064,
+   11.0,
+   11.0
+  ],
+  "rebuilt_total_musd": 32.06,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "67731:byrdma01",
+  "id": "F67731",
+  "player": "Marlon Byrd",
+  "signed": "2013-11-12",
+  "club": "Philadelphia Phillies",
+  "first_season": 2014,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   8.0,
+   8.0
+  ],
+  "rebuilt_total_musd": 16.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "67760:hudsoti01",
+  "id": "F67760",
+  "player": "Tim Hudson",
+  "signed": "2013-11-18",
+  "club": "San Francisco Giants",
+  "first_season": 2014,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   11.0,
+   12.0
+  ],
+  "rebuilt_total_musd": 23.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "67786:vargaja01",
+  "id": "F67786",
+  "player": "Jason Vargas",
+  "signed": "2013-11-21",
+  "club": "Kansas City Royals",
+  "first_season": 2014,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2017,
+  "listed_salaries_musd": [
+   7.0,
+   8.5,
+   8.5,
+   8.0
+  ],
+  "rebuilt_total_musd": 32.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "67787:ruizca01",
+  "id": "F67787",
+  "player": "Carlos Ruiz",
+  "signed": "2013-11-21",
+  "club": "Philadelphia Phillies",
+  "first_season": 2014,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2017,
+  "listed_salaries_musd": [
+   8.5,
+   8.5,
+   8.5,
+   4.5
+  ],
+  "rebuilt_total_musd": 30.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "67828:harenda01",
+  "id": "F67828",
+  "player": "Dan Haren",
+  "signed": "2013-11-25",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2014,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   10.0,
+   10.0
+  ],
+  "rebuilt_total_musd": 20.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "67900:mccanbr01",
+  "id": "F67900",
+  "player": "Brian McCann",
+  "signed": "2013-12-03",
+  "club": "New York Yankees",
+  "first_season": 2014,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   17.0,
+   17.0,
+   17.0,
+   17.0,
+   17.0
+  ],
+  "rebuilt_total_musd": 85.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "67903:nolasri01",
+  "id": "F67903",
+  "player": "Ricky Nolasco",
+  "signed": "2013-12-03",
+  "club": "Minnesota Twins",
+  "first_season": 2014,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2017,
+  "listed_salaries_musd": [
+   12.0,
+   12.0,
+   12.0,
+   12.0
+  ],
+  "rebuilt_total_musd": 48.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "67909:nathajo01",
+  "id": "F67909",
+  "player": "Joe Nathan",
+  "signed": "2013-12-04",
+  "club": "Detroit Tigers",
+  "first_season": 2014,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   9.0,
+   10.0
+  ],
+  "rebuilt_total_musd": 19.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "67910:kazmisc01",
+  "id": "F67910",
+  "player": "Scott Kazmir",
+  "signed": "2013-12-04",
+  "club": "Oakland Athletics",
+  "first_season": 2014,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   7.0,
+   13.0
+  ],
+  "rebuilt_total_musd": 20.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "67929:feldmsc01",
+  "id": "F67929",
+  "player": "Scott Feldman",
+  "signed": "2013-12-06",
+  "club": "Houston Astros",
+  "first_season": 2014,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2016,
+  "listed_salaries_musd": [
+   12.0,
+   10.0,
+   8.0
+  ],
+  "rebuilt_total_musd": 30.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "67943:grandcu01",
+  "id": "F67943",
+  "player": "Curtis Granderson",
+  "signed": "2013-12-09",
+  "club": "New York Mets",
+  "first_season": 2014,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2017,
+  "listed_salaries_musd": [
+   13.0,
+   16.0,
+   16.0,
+   15.0
+  ],
+  "rebuilt_total_musd": 60.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "67965:napolmi01",
+  "id": "F67965",
+  "player": "Mike Napoli",
+  "signed": "2013-12-12",
+  "club": "Boston Red Sox",
+  "first_season": 2014,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   16.0,
+   16.0
+  ],
+  "rebuilt_total_musd": 32.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "67985:colonba01",
+  "id": "F67985",
+  "player": "Bartolo Colon",
+  "signed": "2013-12-14",
+  "club": "New York Mets",
+  "first_season": 2014,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   9.0,
+   11.0
+  ],
+  "rebuilt_total_musd": 20.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "68025:beltrca01",
+  "id": "F68025",
+  "player": "Carlos Beltran",
+  "signed": "2013-12-19",
+  "club": "New York Yankees",
+  "first_season": 2014,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2016,
+  "listed_salaries_musd": [
+   15.0,
+   15.0,
+   15.0
+  ],
+  "rebuilt_total_musd": 45.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "68085:benoijo01",
+  "id": "F68085",
+  "player": "Joaquin Benoit",
+  "signed": "2013-12-28",
+  "club": "San Diego Padres",
+  "first_season": 2014,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2016,
+  "listed_salaries_musd": [
+   6.0,
+   8.0,
+   7.5
+  ],
+  "rebuilt_total_musd": 21.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "68228:garzama01",
+  "id": "F68228",
+  "player": "Matt Garza",
+  "signed": "2014-01-26",
+  "club": "Milwaukee Brewers",
+  "first_season": 2014,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2017,
+  "listed_salaries_musd": [
+   12.5,
+   12.5,
+   12.209,
+   12.5
+  ],
+  "rebuilt_total_musd": 49.71,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "68306:arroybr01",
+  "id": "F68306",
+  "player": "Bronson Arroyo",
+  "signed": "2014-02-12",
+  "club": "Arizona Diamondbacks",
+  "first_season": 2014,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2015,
+  "listed_salaries_musd": [
+   9.5,
+   null
+  ],
+  "rebuilt_total_musd": 19.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "68338:jimenub01",
+  "id": "F68338",
+  "player": "Ubaldo Jimenez",
+  "signed": "2014-02-19",
+  "club": "Baltimore Orioles",
+  "first_season": 2014,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2017,
+  "listed_salaries_musd": [
+   11.25,
+   12.25,
+   12.673,
+   13.5
+  ],
+  "rebuilt_total_musd": 49.67,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "70121:ueharko01",
+  "id": "F70121",
+  "player": "Koji Uehara",
+  "signed": "2014-10-30",
+  "club": "Boston Red Sox",
+  "first_season": 2015,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2016,
+  "listed_salaries_musd": [
+   9.0,
+   9.0
+  ],
+  "rebuilt_total_musd": 18.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "70564:martivi01",
+  "id": "F70564",
+  "player": "Victor Martinez",
+  "signed": "2014-11-14",
+  "club": "Detroit Tigers",
+  "first_season": 2015,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   14.0,
+   18.0,
+   18.0,
+   18.0
+  ],
+  "rebuilt_total_musd": 68.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "70573:martiru01",
+  "id": "F70573",
+  "player": "Russell Martin",
+  "signed": "2014-11-18",
+  "club": "Toronto Blue Jays",
+  "first_season": 2015,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2019,
+  "listed_salaries_musd": [
+   7.0,
+   15.0,
+   20.0,
+   20.0,
+   20.0
+  ],
+  "rebuilt_total_musd": 82.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "70742:markani01",
+  "id": "F70742",
+  "player": "Nick Markakis",
+  "signed": "2014-12-03",
+  "club": "Atlanta Braves",
+  "first_season": 2015,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   11.0,
+   11.0,
+   11.0,
+   11.0
+  ],
+  "rebuilt_total_musd": 44.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "70714:cruzne02",
+  "id": "F70714",
+  "player": "Nelson Cruz",
+  "signed": "2014-12-04",
+  "club": "Seattle Mariners",
+  "first_season": 2015,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   14.25,
+   14.25,
+   14.25,
+   14.25
+  ],
+  "rebuilt_total_musd": 57.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "70723:millean01",
+  "id": "F70723",
+  "player": "Andrew Miller",
+  "signed": "2014-12-05",
+  "club": "New York Yankees",
+  "first_season": 2015,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   9.0,
+   9.0,
+   9.0,
+   9.0
+  ],
+  "rebuilt_total_musd": 36.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "70757:roberda08",
+  "id": "F70757",
+  "player": "David Robertson",
+  "signed": "2014-12-10",
+  "club": "Chicago White Sox",
+  "first_season": 2015,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   10.0,
+   11.0,
+   12.0,
+   13.0
+  ],
+  "rebuilt_total_musd": 46.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "70774:hammeja01",
+  "id": "F70774",
+  "player": "Jason Hammel",
+  "signed": "2014-12-12",
+  "club": "Chicago Cubs",
+  "first_season": 2015,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2016,
+  "listed_salaries_musd": [
+   9.0,
+   9.0
+  ],
+  "rebuilt_total_musd": 18.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "70779:liriafr01",
+  "id": "F70779",
+  "player": "Francisco Liriano",
+  "signed": "2014-12-12",
+  "club": "Pittsburgh Pirates",
+  "first_season": 2015,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2017,
+  "listed_salaries_musd": [
+   11.667,
+   13.667,
+   13.667
+  ],
+  "rebuilt_total_musd": 39.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "70792:santaer01",
+  "id": "F70792",
+  "player": "Ervin Santana",
+  "signed": "2014-12-13",
+  "club": "Minnesota Twins",
+  "first_season": 2015,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   13.5,
+   13.5,
+   13.5,
+   13.5
+  ],
+  "rebuilt_total_musd": 54.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "70803:cabreme01",
+  "id": "F70803",
+  "player": "Melky Cabrera",
+  "signed": "2014-12-16",
+  "club": "Chicago White Sox",
+  "first_season": 2015,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2017,
+  "listed_salaries_musd": [
+   13.0,
+   14.0,
+   15.0
+  ],
+  "rebuilt_total_musd": 42.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "70815:mccarbr01",
+  "id": "F70815",
+  "player": "Brandon McCarthy",
+  "signed": "2014-12-16",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2015,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   12.5,
+   12.5,
+   11.5,
+   11.5
+  ],
+  "rebuilt_total_musd": 48.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "70817:moralke01",
+  "id": "F70817",
+  "player": "Kendrys Morales",
+  "signed": "2014-12-16",
+  "club": "Kansas City Royals",
+  "first_season": 2015,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2016,
+  "listed_salaries_musd": [
+   6.5,
+   9.0
+  ],
+  "rebuilt_total_musd": 15.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "70861:romose01",
+  "id": "F70861",
+  "player": "Sergio Romo",
+  "signed": "2014-12-22",
+  "club": "San Francisco Giants",
+  "first_season": 2015,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2016,
+  "listed_salaries_musd": [
+   6.0,
+   9.0
+  ],
+  "rebuilt_total_musd": 15.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "70868:peavyja01",
+  "id": "F70868",
+  "player": "Jake Peavy",
+  "signed": "2014-12-23",
+  "club": "San Francisco Giants",
+  "first_season": 2015,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2016,
+  "listed_salaries_musd": [
+   9.0,
+   15.0
+  ],
+  "rebuilt_total_musd": 24.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "70896:volqued01",
+  "id": "F70896",
+  "player": "Edinson Volquez",
+  "signed": "2014-12-29",
+  "club": "Kansas City Royals",
+  "first_season": 2015,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2016,
+  "listed_salaries_musd": [
+   7.5,
+   9.5
+  ],
+  "rebuilt_total_musd": 17.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "71119:shielja02",
+  "id": "F71119",
+  "player": "James Shields",
+  "signed": "2015-02-11",
+  "club": "San Diego Padres",
+  "first_season": 2015,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   10.0,
+   21.0,
+   21.0,
+   21.0
+  ],
+  "rebuilt_total_musd": 73.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "73388:estrama01",
+  "id": "F73388",
+  "player": "Marco Estrada",
+  "signed": "2015-11-13",
+  "club": "Toronto Blue Jays",
+  "first_season": 2016,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   11.5,
+   14.5,
+   13.0
+  ],
+  "rebuilt_total_musd": 39.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "73481:happja01",
+  "id": "F73481",
+  "player": "J. A. Happ",
+  "signed": "2015-11-27",
+  "club": "Toronto Blue Jays",
+  "first_season": 2016,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   10.0,
+   13.0,
+   13.0
+  ],
+  "rebuilt_total_musd": 36.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "73487:zimmejo02",
+  "id": "F73487",
+  "player": "Jordan Zimmermann",
+  "signed": "2015-11-30",
+  "club": "Detroit Tigers",
+  "first_season": 2016,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2020,
+  "listed_salaries_musd": [
+   18.0,
+   18.0,
+   24.0,
+   25.0,
+   25.0
+  ],
+  "rebuilt_total_musd": 110.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "73587:lackejo01",
+  "id": "F73587",
+  "player": "John Lackey",
+  "signed": "2015-12-08",
+  "club": "Chicago Cubs",
+  "first_season": 2016,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2017,
+  "listed_salaries_musd": [
+   16.0,
+   16.0
+  ],
+  "rebuilt_total_musd": 32.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "73589:zobribe01",
+  "id": "F73589",
+  "player": "Ben Zobrist",
+  "signed": "2015-12-08",
+  "club": "Chicago Cubs",
+  "first_season": 2016,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2019,
+  "listed_salaries_musd": [
+   10.5,
+   16.5,
+   16.5,
+   12.5
+  ],
+  "rebuilt_total_musd": 56.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "73608:soriajo01",
+  "id": "F73608",
+  "player": "Joakim Soria",
+  "signed": "2015-12-10",
+  "club": "Kansas City Royals",
+  "first_season": 2016,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   7.0,
+   8.0,
+   9.0
+  ],
+  "rebuilt_total_musd": 24.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "73645:madsory01",
+  "id": "F73645",
+  "player": "Ryan Madson",
+  "signed": "2015-12-11",
+  "club": "Oakland Athletics",
+  "first_season": 2016,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   6.667,
+   7.667,
+   7.667
+  ],
+  "rebuilt_total_musd": 22.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "73646:cabreas01",
+  "id": "F73646",
+  "player": "Asdrubal Cabrera",
+  "signed": "2015-12-11",
+  "club": "New York Mets",
+  "first_season": 2016,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   8.25,
+   8.25,
+   8.25
+  ],
+  "rebuilt_total_musd": 24.75,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "73665:odayda01",
+  "id": "F73665",
+  "player": "Darren O'Day",
+  "signed": "2015-12-14",
+  "club": "Baltimore Orioles",
+  "first_season": 2016,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2019,
+  "listed_salaries_musd": [
+   5.855,
+   7.0,
+   null,
+   9.0
+  ],
+  "rebuilt_total_musd": 29.14,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "73710:iwakuhi01",
+  "id": "F73710",
+  "player": "Hisashi Iwakuma",
+  "signed": "2015-12-17",
+  "club": "Seattle Mariners",
+  "first_season": 2016,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2017,
+  "listed_salaries_musd": [
+   10.976,
+   14.0
+  ],
+  "rebuilt_total_musd": 24.98,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "73752:leakemi01",
+  "id": "F73752",
+  "player": "Mike Leake",
+  "signed": "2015-12-22",
+  "club": "St. Louis Cardinals",
+  "first_season": 2016,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2020,
+  "listed_salaries_musd": [
+   12.0,
+   15.0,
+   17.0,
+   16.0,
+   null
+  ],
+  "rebuilt_total_musd": 75.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "73830:murphda08",
+  "id": "F73830",
+  "player": "Daniel Murphy",
+  "signed": "2016-01-06",
+  "club": "Washington Nationals",
+  "first_season": 2016,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   8.0,
+   12.0,
+   17.5
+  ],
+  "rebuilt_total_musd": 37.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "73833:gordoal01",
+  "id": "F73833",
+  "player": "Alex Gordon",
+  "signed": "2016-01-06",
+  "club": "Kansas City Royals",
+  "first_season": 2016,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2019,
+  "listed_salaries_musd": [
+   12.0,
+   16.0,
+   20.0,
+   20.0
+  ],
+  "rebuilt_total_musd": 68.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "73837:spande01",
+  "id": "F73837",
+  "player": "Denard Span",
+  "signed": "2016-01-07",
+  "club": "San Francisco Giants",
+  "first_season": 2016,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   5.0,
+   11.0,
+   11.0
+  ],
+  "rebuilt_total_musd": 27.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "73905:parrage01",
+  "id": "F73905",
+  "player": "Gerardo Parra",
+  "signed": "2016-01-20",
+  "club": "Colorado Rockies",
+  "first_season": 2016,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   8.0,
+   8.0,
+   10.0
+  ],
+  "rebuilt_total_musd": 26.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "73939:kenneia01",
+  "id": "F73939",
+  "player": "Ian Kennedy",
+  "signed": "2016-01-29",
+  "club": "Kansas City Royals",
+  "first_season": 2016,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2020,
+  "listed_salaries_musd": [
+   7.5,
+   13.5,
+   16.0,
+   16.5,
+   16.5
+  ],
+  "rebuilt_total_musd": 70.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "73973:kendrho01",
+  "id": "F73973",
+  "player": "Howie Kendrick",
+  "signed": "2016-02-04",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2016,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2017,
+  "listed_salaries_musd": [
+   9.54,
+   10.0
+  ],
+  "rebuilt_total_musd": 19.54,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "74053:gallayo01",
+  "id": "F74053",
+  "player": "Yovani Gallardo",
+  "signed": "2016-02-25",
+  "club": "Baltimore Orioles",
+  "first_season": 2016,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2017,
+  "listed_salaries_musd": [
+   8.729,
+   11.0
+  ],
+  "rebuilt_total_musd": 19.73,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "75569:mortoch02",
+  "id": "F75569",
+  "player": "Charlie Morton",
+  "signed": "2016-11-16",
+  "club": "Houston Astros",
+  "first_season": 2017,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   7.0,
+   7.0
+  ],
+  "rebuilt_total_musd": 14.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "75835:reddijo01",
+  "id": "F75835",
+  "player": "Josh Reddick",
+  "signed": "2016-11-23",
+  "club": "Houston Astros",
+  "first_season": 2017,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2020,
+  "listed_salaries_musd": [
+   13.0,
+   13.0,
+   13.0,
+   13.0
+  ],
+  "rebuilt_total_musd": 52.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "75873:castrja01",
+  "id": "F75873",
+  "player": "Jason Castro",
+  "signed": "2016-11-30",
+  "club": "Minnesota Twins",
+  "first_season": 2017,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2019,
+  "listed_salaries_musd": [
+   8.5,
+   8.0,
+   8.0
+  ],
+  "rebuilt_total_musd": 24.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "75874:cespeyo01",
+  "id": "F75874",
+  "player": "Yoenis Cespedes",
+  "signed": "2016-11-30",
+  "club": "New York Mets",
+  "first_season": 2017,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2020,
+  "listed_salaries_musd": [
+   22.5,
+   29.0,
+   null,
+   6.0
+  ],
+  "rebuilt_total_musd": 76.67,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "76095:melanma01",
+  "id": "F76095",
+  "player": "Mark Melancon",
+  "signed": "2016-12-05",
+  "club": "San Francisco Giants",
+  "first_season": 2017,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2020,
+  "listed_salaries_musd": [
+   9.0,
+   20.0,
+   14.0,
+   null
+  ],
+  "rebuilt_total_musd": 57.33,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "76099:hillri01",
+  "id": "F76099",
+  "player": "Rich Hill",
+  "signed": "2016-12-05",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2017,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2019,
+  "listed_salaries_musd": [
+   12.667,
+   16.667,
+   18.667
+  ],
+  "rebuilt_total_musd": 48.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "76114:fowlede01",
+  "id": "F76114",
+  "player": "Dexter Fowler",
+  "signed": "2016-12-09",
+  "club": "St. Louis Cardinals",
+  "first_season": 2017,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2021,
+  "listed_salaries_musd": [
+   16.5,
+   16.5,
+   16.5,
+   16.5,
+   16.5
+  ],
+  "rebuilt_total_musd": 82.5,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "76231:turneju01",
+  "id": "F76231",
+  "player": "Justin Turner",
+  "signed": "2016-12-23",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2017,
+  "rebuilt_years": 4,
+  "last_season_rebuilt": 2020,
+  "listed_salaries_musd": [
+   13.0,
+   12.0,
+   19.0,
+   20.0
+  ],
+  "rebuilt_total_musd": 64.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "76283:novaiv01",
+  "id": "F76283",
+  "player": "Ivan Nova",
+  "signed": "2016-12-27",
+  "club": "Pittsburgh Pirates",
+  "first_season": 2017,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2019,
+  "listed_salaries_musd": [
+   7.666,
+   9.167,
+   9.167
+  ],
+  "rebuilt_total_musd": 26.0,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "76292:encared01",
+  "id": "F76292",
+  "player": "Edwin Encarnacion",
+  "signed": "2017-01-05",
+  "club": "Cleveland Indians",
+  "first_season": 2017,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2019,
+  "listed_salaries_musd": [
+   14.666,
+   18.667,
+   null
+  ],
+  "rebuilt_total_musd": 50.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "76327:janseke01",
+  "id": "F76327",
+  "player": "Kenley Jansen",
+  "signed": "2017-01-10",
+  "club": "Los Angeles Dodgers",
+  "first_season": 2017,
+  "rebuilt_years": 5,
+  "last_season_rebuilt": 2021,
+  "listed_salaries_musd": [
+   10.8,
+   11.333,
+   19.333,
+   18.0,
+   20.0
+  ],
+  "rebuilt_total_musd": 79.47,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "76381:trumbma01",
+  "id": "F76381",
+  "player": "Mark Trumbo",
+  "signed": "2017-01-20",
+  "club": "Baltimore Orioles",
+  "first_season": 2017,
+  "rebuilt_years": 3,
+  "last_season_rebuilt": 2019,
+  "listed_salaries_musd": [
+   11.5,
+   12.5,
+   13.5
+  ],
+  "rebuilt_total_musd": 37.5,
+  "resigned_with_same_club": true
+ },
+ {
+  "key": "76476:hammeja01",
+  "id": "F76476",
+  "player": "Jason Hammel",
+  "signed": "2017-02-08",
+  "club": "Kansas City Royals",
+  "first_season": 2017,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   5.0,
+   9.0
+  ],
+  "rebuilt_total_musd": 14.0,
+  "resigned_with_same_club": false
+ },
+ {
+  "key": "76562:wietema01",
+  "id": "F76562",
+  "player": "Matt Wieters",
+  "signed": "2017-02-24",
+  "club": "Washington Nationals",
+  "first_season": 2017,
+  "rebuilt_years": 2,
+  "last_season_rebuilt": 2018,
+  "listed_salaries_musd": [
+   10.5,
+   10.5
+  ],
+  "rebuilt_total_musd": 21.0,
+  "resigned_with_same_club": false
+ }
+]

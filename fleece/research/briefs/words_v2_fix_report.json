@@ -1,0 +1,162 @@
+{
+ "summary": "I fixed every blocker and major finding the reviewer raised about the words and screens, plus the cheap minor ones. Then I rebuilt the days and reran everything.\n\n- **Days:** `python -m pipeline.days` wrote 118 days (1180 questions: 627 signings, 486 trades, 67 Rule 5 picks).\n- **Validator:** `python -m pipeline.validate --deep` gives OK with no problems.\n  - It now checks the wording by default: 4720 reasons and 6473 memo sentences, each re-derived from its template and the Grade.\n  - `--deep` also runs a browser render check on every question and reveal: 3 looks \u00d7 360/390/430 px, 1180 questions each, 0 broken budgets, 0 page errors.\n  - Highest word counts: question prose 120, reveal before a tap 89, memo 156. Open cards are at most 4. Every reason fits on one line at 390 px in all three looks.\n- **Tests:** the full pytest suite gives 295 passed, 0 failed (11 min).\n- **Browser play-through:** day 1 played in plain, #cardboard and #nightgame. Each scored 62 (Scout) with 0 errors and the coach screen checked.\n- **Screenshots:** taken at deviceScaleFactor 2 into `/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/{plain,cardboard,nightgame}/`, 14 per look.\n- **Lazy players:**\n  - Every scripted lazy strategy now scores 51.1 or less (it was 55.7\u201357.4 before the fixes).\n  - The game's own word-reading model, tested on days it was not fitted on, averages 50.1.\n  - The reviewer's own scripts: the rule players score 47.3\u201347.9. Their logistic model scores 50.4\u201354.5.\n  - Their boosted-trees model still scores 53.4\u201356.9, over 55 on some splits; most of what it reads comes from the read-only grade.\n\nI ran no git command. Valuation files and scoring are unchanged. Scratch files are only under `/tmp/claude-0/s/458394714326/scratchpad/words_v2/`. The progress note `/tmp/claude-0/s/458394714326/scratchpad/words_v2/PROGRESS_FIX.md` is up to date.",
+ "fixes": [
+  {
+   "finding": "BLOCKER: question screens went over the 120-word prose budget and had more than 4 cards open; the GET/GIVE row was not always at the top",
+   "action": "New pipeline/words.py: a light module with no pipeline imports, whose word counts match the browser's. cards.fold_cards folds cards behind 'N more players' (details.more-cards) until prose is 118 or less, keeping one open card a side. Shorter card text: control, pay and fit lines, strip caption, payroll band; the role word dropped on big-league cards; the prospect heading no longer repeats position and age. days.prepare leaves out any deal that still does not fit. play_day.cjs checks that GET/GIVE comes before the call block.",
+   "evidence": "Render check, all 9 look \u00d7 width combinations: prose max 120 (scored-question median 96\u201397), open cards max 4, 0 broken. Validator most_words prose 120."
+  },
+  {
+   "finding": "BLOCKER: the reveal ran over 90 words before a tap and the memo over 160",
+   "action": "The reveal now uses a short headline and short player lines. reveal.fit_memo drops whole parts in a fixed order until the memo is 156 words or less. The arithmetic is one line. The validator measures the worst case: a wrong call and a missed reason.",
+   "evidence": "Render check: reveal max 89, memo max 156 in every look. The e2e memo check (\u2264160, strip cells and screen-reader text not counted) passes in all three looks."
+  },
+  {
+   "finding": "MAJOR: reasons wrapped to two lines at 390 px",
+   "action": "REASON_MAX is 48. explain.shorten() substitutes words until the reason is 42 characters or less, with new fixed rules ('years in the majors', 'No prospect here has played above', 'The man leaving', 'a cup of coffee'). theme.css sets .reason to .85rem with less padding. Cardboard hides .reason-key, as Nightgame already did.",
+   "evidence": "Render check at 390 px: 4720 of 4720 reasons on one line in plain, cardboard and nightgame."
+  },
+  {
+   "finding": "MAJOR: lazy players beat the game: R1/R2 at 55.7\u201357.4, and the reviewer's word model up to 61",
+   "action": "lazy.py: R2 carried over to the new wording, an R3 rule player added, and a naive-Bayes word model tested on days it was not fitted on. The validator fails a day set where any of them is over 55. Two-sided reasons come first. A one-sided reason's direction is set by a fixed coin flip, not by the answer. Days retuned: SCOREABLE_SHARE 0.58 to 0.50, LAZY_AIM 5.3 to 5.1.",
+   "evidence": "Validator: the best lazy strategy, (a), scores 51.1; R3 48.3, R2 48.1, R1 47.9; the word model 49.7 and 50.5 (average 50.1). Reviewer's rules_player.py: R1 47.9, R2 47.3, R3 47.5. Logistic model 50.4\u201354.5. Boosted trees 53.4\u201356.9 (see not_fixed)."
+  },
+  {
+   "finding": "MAJOR: memo sentences did not match the numbers or sides (tags, wrong-way bullets, 'He' when several men moved, key reason missing from the bullets, the arithmetic not adding up)",
+   "action": "The memo is rebuilt from a template registry (mtpl/check_memo), each template with a stated condition. A bullet is dropped when its side disagrees with its input. A tag (effect_tag) appears only when the call changes. Key inputs are listed first. Trades with several men say 'the big leaguers in/out' or 'the man you give up'. The arithmetic always shows the roster fit (|fit| \u2265 0.05), so it adds up. validate.check_truth re-derives every reason and memo sentence from the Grade on every run.",
+   "evidence": "Reviewer's memo_truth rerun on a patched copy: wrong-way sums 234 to 192; price-for-but-projects-less 133 to 115; 'He' with several men 110 to 66 before the last edit, which replaced the remaining cases. Race direction, barely-moves, at-bats and weak-spot mismatches went to 0. Validator truth_checked: 4720 reasons, 6473 memo sentences, 0 problems. Planted-error tests (tests/test_words.py::test_memo_truth_planted) catch a wrong number, side, tag, summary or fair line."
+  },
+  {
+   "finding": "MAJOR: no automated check of how the pages render (overflow, cut text, sideways scroll)",
+   "action": "New tests/e2e/render_check.cjs builds every question and reveal with view.js at 360, 390 and 430 px in all three looks. It checks page width, elements past the edge, cut-off text, the club panel's height and the word budgets. validate --render runs it, and --deep includes it.",
+   "evidence": "Rendered 1180 questions \u00d7 9 combinations: 0 broken, 0 page errors."
+  },
+  {
+   "finding": "MAJOR: Nightgame scrolled 2px sideways (the stat plates bleed past the card edge)",
+   "action": "theme-nightgame.css: .card { overflow-x: clip; overflow-clip-margin: var(--seam); }",
+   "evidence": "The render check's overflow and wide checks are clean in nightgame at 360, 390 and 430."
+  },
+  {
+   "finding": "Worst sentences: 'face value' (a banned word), '... even on a modest projection', 'Finished 5th ...', the hinge repeating the summary, 'Bad beats 0'",
+   "action": "Changed to 'his record as it stands', with a short form for the summary. absurd_line drops its tail. The 'Finished' prefix is gone. hinge.none is now only 'Nothing flips this one on its own.' The share text mentions bad beats only when there are more than 0; scoring.py and core.js are kept in step.",
+   "evidence": "Scan of the day files: none of the banned phrases, '-0.0', 'Ages none' or '1 seasons'. test_scoring_parity passes, and the new test test_share_string_without_bad_beats_says_nothing_of_them passes."
+  },
+  {
+   "finding": "Minor: the reveal text was wordy ('over the next N seasons ... face value')",
+   "action": "reveal.py rewritten: 'Next season: projected X WAR, produced Y.', 'Over the deal: projected X, produced Y.', 'Rated like him: about 1 in N reached the majors, 1 in M became a regular.', 'Counted the grade's way: X wins ahead/behind.', 'Your club finished W-L and made/missed the postseason the next season.'",
+   "evidence": "Reveal median 77 words, max 89 (render check)."
+  },
+  {
+   "finding": "Minor: How it works did not explain the new parts of the memo, the folded cards or the payroll band",
+   "action": "site/index.html: a new 'The memo' section (tags, untagged points, the roster fit in the arithmetic), plus notes on the payroll band, honours, folded cards and in-season projections being for the rest of the season.",
+   "evidence": "Screenshots */*-05-about.png."
+  },
+  {
+   "finding": "Disagreed: 'bullets sum the wrong way' / 'the bullets do not add up to the net'",
+   "action": "Left as is.",
+   "evidence": "Each bullet's what-if effect comes from removing one input at a time (grade.deltas). Those effects are not additive by construction, so they are not meant to sum to the net. The one-line arithmetic gives the true sum, and it now adds up exactly."
+  },
+  {
+   "finding": "Disagreed: 'paid like X, but he projects less' listed on the FOR side",
+   "action": "Left as is.",
+   "evidence": "The price input is defined on his record as it stands (the face-value projection, explain._face), and the sentence says so: 'Paid like a 1.0-win player; on his record as it stands, a 1.1-win player.' The projection's pull toward the average belongs to the risk input, which has its own sentence."
+  },
+  {
+   "finding": "Disagreed: the sign of the signing's arithmetic looks wrong when projected WAR is below what the pay buys",
+   "action": "Left as is.",
+   "evidence": "The line says 'weighed for your race': the net multiplies by the club's win multiplier, so it can differ from WAR minus pay. That is read-only grade.py behaviour."
+  }
+ ],
+ "not_fixed": [
+  "The reviewer's boosted-trees model still scores 53.4-56.9 on some held-out splits (over 55 on 6 of 12 splits; logistic stays at 50.4-54.5). The main tells come from the grade: which reasons are offered (grade.pick_chips) and which one is the key (the key reason is the longest of the four 39% of the time; first position is the key only 20%). grade.py is read-only, so I reported this rather than changing it. Much of what the trees read is the public numbers themselves, which is the skill the game tests. The game's own word-only model and every rule player stay at 51 or below.",
+  "Shape lean on scored trades: prospects in 30 yes / 19 no; prospects out 22 yes / 26 no; even 90 / 88. The '(b) deal shape' lazy player scores only 41.8, so it is not exploitable, but the lean comes from the grade.",
+  "Some big deals are left out because they cannot fit the word budgets even with folded cards: 66 trades and 74 signings are left over (and 575 Rule 5 picks, by design at most one a day).",
+  "Rule 5 memos repeat the stick chance in both the summary and an against point ('69% of picks like him'). Cutting it would weaken the against side; left as a minor issue.",
+  "A 'His record ...' sentence in a trade with several men refers to the main man coming in. It is correct but could be clearer. It is cut-safe, so left as is.",
+  "In the full-page Nightgame screenshot the sticky 'Next decision' bar sits over the memo. That is an artefact of full-page capture of a sticky footer; at viewport height nothing is covered (the e2e noOverflow check passes with the memo open)."
+ ],
+ "examples": "All three examples come from day 52 of the rebuilt files, printed by /tmp/claude-0/s/458394714326/scratchpad/words_v2/fix/examples.py.\n\n=== TRADE: day 52, question 3 (Today's five) ===\nPUBLIC HALF\nYour club, November. Last season: 87-75, 4th of 6 in the division. No payroll band: no salary list exists for that year.\nAgainst the league: Strong: 1B, LF, SP. Weak: CF, RP.\nNote: Reserve-clause era: no free agency yet.\nDo you make this trade?\nGET: SP 26, -0.5 WAR | GIVE: SP 32, 0.7 WAR\n+ You get: SP, age 26\n  Last season: -0.5 WAR, 101.1 IP, ERA+ 88\n  2 seasons ago: 1.5 WAR, 226.0 IP, ERA+ 98\n  3 seasons ago: -0.4 WAR, 75.0 IP, ERA+ 84\n  Career 0.2 WAR \u00b7 4 seasons\n  Fit: an extra starter, outside the top five.\n- You give up: SP, age 32\n  Last season: 0.7 WAR, 132.1 IP, ERA+ 117\n  2 seasons ago: 3.3 WAR, 215.1 IP, ERA+ 129\n  3 seasons ago: 0.6 WAR, 186.1 IP, ERA+ 93\n  Career 9.9 WAR \u00b7 9 seasons\n  Fit: your fifth starter.\nReasons:\n  1. Last season: 87-75, 4th of 6 in the division.\n  2. Last year's WAR: -0.5 for him, 0.7 for your man.\n  3. You get younger: 26 for a 32-year-old.\n  4. His last three seasons: -0.5, 1.5 and -0.4 WAR.\nMEMO (sealed)\nThe St. Louis Cardinals got George Culver from the Cincinnati Reds for Ray Washburn. November 5, 1969.\nSharp call: Lean no. What decides it: reason 2 (talent).\nSummary: You give up the best player in the deal: 0.8 projected WAR a season; that decides it.\nHinge: Take away the talent gap and this is a Lean yes.\nFor:\n  Ages 26 in, 32 out; players peak near 28. [without it: Walk away]\n  His record as it stands says 0.2 WAR; trusting it only in part, the grade expects 0.6.\nAgainst:\n  He projects for 0.5 WAR a season; the man you give up, 0.8. [without it: Lean yes]\nArithmetic: Worth to your club after pay: 2.8 wins in, 3.7 out; net -0.9.\nStance: On the fence: playoff odds about 27%.\nWhat happened: Counted the grade's way: 8.1 wins ahead. Your club finished 76-86 and missed the postseason the next season.\n  George Culver (SP, 26: -0.5 WAR last year): Next 7 seasons: projected 3.0 WAR, produced 4.6.\n  Ray Washburn (SP, 32: 0.7 WAR last year): Next 7 seasons: projected 3.8 WAR, produced -2.3.\nWords: question 85, reveal 73, memo 156.\n\n=== SIGNING: day 52, question 2 (Today's five) ===\nPUBLIC HALF\nYour club, January. Last season: 70-74, 2nd of 5 in the division. Payroll: league's bottom third.\nAgainst the league: Strong: RF. Weak: 3B, DH.\nDo you sign him on these terms?\nGET: SP 34, 2.5 WAR | GIVE: 3-year deal\nThe player: SP, age 34\n  Last season: 2.5 WAR, 201.2 IP, ERA+ 106\n  2 seasons ago: -0.1 WAR, 230.1 IP, ERA+ 83\n  3 seasons ago: 2.0 WAR, 208.2 IP, ERA+ 92\n  Career 18.6 WAR \u00b7 9 seasons\n  Fit: your third starter.\nTerms: 3 years, ages 34-36, pay like a 1.0-win player a year.\nReasons:\n  1. He is 34; the deal runs to age 36.\n  2. Paid like a 1.0-win player; WAR 2.5, -0.1, 2.0.\n  3. Three years, taking him to age 36.\n  4. His last three seasons: 2.5, -0.1 and 2.0 WAR.\nMEMO (sealed)\nTim Belcher signed with the Kansas City Royals: 3 years at about $2.0 million a year ($7.8 million today). January 31, 1996.\nSharp call: Lean no. What decides it: reason 1 (age).\nSummary: At 34, he is past his prime, and the deal runs to age 36; that decides it.\nHinge: Take away his age and this is a Lean yes.\nFor:\n  Paid like a 1.0-win player; on his record as it stands, a 1.1-win player.\nAgainst:\n  He is 34: players decline after about 28. [without it: Lean yes]\n  Three years, to age 36: the later years cost more than they add. [without it: Lean yes]\nArithmetic: He projects 2.6 WAR over the deal and the pay buys 3.0; weighed for your race, net -0.2 wins.\nStance: On the fence: playoff odds about 26%.\nWhat happened: Counted the grade's way: 5.9 wins ahead. Your club finished 75-86 and missed the postseason the next season.\n  Tim Belcher (SP, 34: 2.5 WAR last year): Over the deal: projected 2.6 WAR, produced 9.1.\nWords: question 95, reveal 77, memo 146.\n\n=== RULE 5 PICK: day 52, question 6 (Extra innings, not counted) ===\nPUBLIC HALF\nYour club, December. Last season: 96-66, 1st of 7 in the division and made the postseason. Payroll: league's top third.\nHe was left unprotected. Do you draft him?\nGET: LHP 23, AA | GIVE: A roster spot and a small fee\nThe player: LHP, age 23, bats L, throws L\n  Double-A: allowed about as many runs as his league last season.\n  Scout: Real prospect.\n  Fourth-round pick, three drafts ago, out of college.\n  Highest level: Double-A. Three professional seasons behind him.\n  Table: Last season AA, age 23, 151.2 IP, run index 102, SO% 18, BB% 12 | 2 seasons ago A+, 22, 156.2 IP, index 150, SO% 18, BB% 10 | 3 seasons ago A-, 21, 79.0 IP ...\nRule: Rule 5 draft: a small fee, and he must stay on your big-league roster all season or be offered back. A pick costs almost nothing: how sure a yes is it?\nReasons:\n  1. You went 96-66 and made the postseason.\n  2. He has not played above Double-A.\n  3. He must stay on your roster all season.\n  4. He is 23.\nMEMO (sealed)\nThe Oakland Athletics took Kirt Ojala from the New York Yankees in the Rule 5 draft. December 7, 1992.\nSharp call: Lean yes. What decides it: the stick risk.\nSummary: A pick costs almost nothing; the question is whether he sticks (69% of picks like him do).\nHinge: Only the chance he does not stick keeps this from being a Do it.\nAgainst:\n  About 69% of picks like him stay the whole season. [without it: Do it]\n  He has to spend the whole season on your big-league roster. [without it: Do it]\nArithmetic: What he might become, against the roster spot: +0.29 wins.\nStance: On the fence: playoff odds about 30%.\nWhat happened: Counted the grade's way: close to a wash. Your club finished 68-94 and missed the postseason the next season.\n  Kirt Ojala (LHP, 23, Double-A, Real prospect): He did not stick: he was offered back on March 27, 1993. Next six seasons: 0.8 WAR. Rated like him: about 1 in 2 reached the majors, 1 in 19 became a regular.\nWords: question 113, reveal 78, memo 138.",
+ "lazy_scores": "Validator (`python -m pipeline.validate --deep`, 118 days, scored questions, points out of 100 per question). The first three are the reviewer's rule players as re-coded inside the game:\n- (a) commonest-key order: 51.1\n- (r3) r2 + 'You lost N games': 48.3\n- (r2) r1 + money and talent wording: 48.1\n- (r1) contract length / yes to trades: 47.9\n- money or talent: 49.9\n- biggest number: 46.5\n- read the reasons: 45.9\n- (c) Lean yes + age / Lean no + price: 45.2\n- first reason: 42.7\n- random: 41.9\n- (b) deal shape: 41.8\n- always Lean yes: 41.6\n- best/worst words: 41.4\n- always Lean no: 40.5\n- always Do it: 40.1\n- always Walk away: 35.4\n- read gap vs always Lean yes: 2.9\n- (m) wording model, tested on days it was not fitted on: fitted on odd days, tested on even 49.7; fitted on even, tested on odd 50.5; average 50.1\n\nEvery score is at or under 55. The validator fails a day set over 55.\n\nRule 5 picks (never scored): always Lean yes 64.2, r1/r2/r3 68.2.\n\nReviewer's own scripts, rerun on the final days:\n- rules_player.py: R1 47.9, R2 47.3, R3 47.5 (before the fixes: 55.7-57.4).\n- model_half.py, logistic: 50.4-54.5 (baseline always Lean yes 47.6).\n- model_half.py, boosted trees: 53.4-56.9, over 55 on 6 of 12 splits (before the fixes: up to 61). Reported as not fixed: the tells come from the read-only grade.",
+ "new_dom": "Every new element and class, for the designer. They are styled in base.css and theme.css unless a theme is named.\n\nQUESTION SCREEN\n- details.more-cards > summary: folded cards. The summary reads \"N more players\", or \"Show the N players\" when no card on that side is open. base.css: summary min-height 2.75rem, display flex; extra spacing when open.\n- .sr-only: a utility class.\n- span.strip-line.sr-only: the strip as one sentence for screen readers.\n- span.strip-note: the \"Against the league\" caption under the position strip.\n- .club-note: the reserve-clause or in-season note inside the club panel.\n- .reason / .reason-key: theme.css sets .reason to font-size .85rem, padding .4rem .55rem, gap .4rem, and .reason-key to width 1rem. theme-cardboard.css hides .reason .reason-key (display:none), with .reason gap .45rem and font-size .85rem (Nightgame already hid it).\n- Prospect table:\n  - th.lvl: the level column.\n  - Short row labels carrying a title attribute with the long form.\n  - td.coffee-note with colspan 2: the big-league cup-of-coffee line.\n  - p.fine: the legend under the table.\n- Big-league card head: no role word, only position and age.\n- theme-nightgame.css: .card { overflow-x: clip; overflow-clip-margin: var(--seam); } stops the 2px sideways scroll.\n\nREVEAL\n- section.reveal-top holds:\n  - p.call-line with span.cl-you, span.cl-sharp, span.cl-reason and span.cl-points;\n  - h2.headline;\n  - p.headline-meta: the date and the result stamp;\n  - p.twist;\n  - p.summary;\n  - p.hinge.\n- details.memo, whose summary reads \"Read the memo\", holds:\n  - p.memo-verdict;\n  - section.memo-key with li.key-reason items;\n  - p.memo-picked: shown when you picked a different reason;\n  - div.memo-side.memo-for and div.memo-side.memo-against, each a list of points; each point may end in span.effect[data-sign=pos|neg] holding a tag such as \"without it: Lean yes\" (left out when the call would not change);\n  - p.memo-fair;\n  - p.memo-young;\n  - section.memo-math: the one-line arithmetic;\n  - p.memo-stance;\n  - section.memo-after: the club's next season (strip and caption);\n  - section.happened with p.result-text, p.club-after and ul.men > li.man.man-in / li.man.man-out, each holding span.man-name, span.man-card, span.man-after and span.man-odds.\n\nAFTER THE FIRST REVEAL, AND THE END SCREEN\n- section.screen-coach holding aside.coach (one or more p) and a .btn to carry on. Shown once, after the first reveal's Next.\n- p.extra-score: the points from Extra innings, ending \"\u00b7 not counted\".\n- The career line on the end screen.\n- div.crowd[data-slot=crowd]: hidden; a slot for later crowd results.\n\nHOW IT WORKS (index.html)\n- A new \"The memo\" section that uses the existing heading, paragraph and list styles.",
+ "screenshots": [
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/plain/plain-00-intro.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/plain/plain-01-question-trade.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/plain/plain-01-question-fa.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/plain/plain-01-question-rule5.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/plain/plain-02-reasons-open-trade.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/plain/plain-02-reasons-open-fa.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/plain/plain-02-reasons-open-rule5.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/plain/plain-03-reveal-first.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/plain/plain-03-reveal-memo-open-trade.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/plain/plain-03-reveal-memo-open-fa.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/plain/plain-03-reveal-memo-open-rule5.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/plain/plain-03b-coach.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/plain/plain-04-end.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/plain/plain-05-about.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/cardboard/cardboard-00-intro.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/cardboard/cardboard-01-question-trade.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/cardboard/cardboard-01-question-fa.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/cardboard/cardboard-01-question-rule5.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/cardboard/cardboard-02-reasons-open-trade.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/cardboard/cardboard-02-reasons-open-fa.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/cardboard/cardboard-02-reasons-open-rule5.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/cardboard/cardboard-03-reveal-first.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/cardboard/cardboard-03-reveal-memo-open-trade.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/cardboard/cardboard-03-reveal-memo-open-fa.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/cardboard/cardboard-03-reveal-memo-open-rule5.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/cardboard/cardboard-03b-coach.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/cardboard/cardboard-04-end.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/cardboard/cardboard-05-about.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/nightgame/nightgame-00-intro.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/nightgame/nightgame-01-question-trade.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/nightgame/nightgame-01-question-fa.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/nightgame/nightgame-01-question-rule5.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/nightgame/nightgame-02-reasons-open-trade.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/nightgame/nightgame-02-reasons-open-fa.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/nightgame/nightgame-02-reasons-open-rule5.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/nightgame/nightgame-03-reveal-first.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/nightgame/nightgame-03-reveal-memo-open-trade.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/nightgame/nightgame-03-reveal-memo-open-fa.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/nightgame/nightgame-03-reveal-memo-open-rule5.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/nightgame/nightgame-03b-coach.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/nightgame/nightgame-04-end.png",
+  "/tmp/claude-0/s/458394714326/scratchpad/words_v2/shots_final/nightgame/nightgame-05-about.png"
+ ],
+ "files_changed": [
+  "/home/user/NYC-Bars/fleece/pipeline/words.py (new)",
+  "/home/user/NYC-Bars/fleece/pipeline/explain.py",
+  "/home/user/NYC-Bars/fleece/pipeline/reveal.py",
+  "/home/user/NYC-Bars/fleece/pipeline/cards.py",
+  "/home/user/NYC-Bars/fleece/pipeline/days.py",
+  "/home/user/NYC-Bars/fleece/pipeline/lazy.py",
+  "/home/user/NYC-Bars/fleece/pipeline/validate.py",
+  "/home/user/NYC-Bars/fleece/pipeline/scoring.py",
+  "/home/user/NYC-Bars/fleece/pipeline/ledger.json (regenerated)",
+  "/home/user/NYC-Bars/fleece/site/days/*.json and index.json (regenerated, 118 days)",
+  "/home/user/NYC-Bars/fleece/site/js/view.js",
+  "/home/user/NYC-Bars/fleece/site/js/app.js",
+  "/home/user/NYC-Bars/fleece/site/js/core.js",
+  "/home/user/NYC-Bars/fleece/site/index.html",
+  "/home/user/NYC-Bars/fleece/site/css/base.css",
+  "/home/user/NYC-Bars/fleece/site/css/theme.css",
+  "/home/user/NYC-Bars/fleece/site/css/theme-cardboard.css (minimal: .reason-key hidden, .reason size)",
+  "/home/user/NYC-Bars/fleece/site/css/theme-nightgame.css (minimal: .card overflow-x clip)",
+  "/home/user/NYC-Bars/fleece/tests/e2e/render_check.cjs (new)",
+  "/home/user/NYC-Bars/fleece/tests/e2e/play_day.cjs",
+  "/home/user/NYC-Bars/fleece/tests/test_words.py",
+  "/home/user/NYC-Bars/fleece/tests/test_scoring.py"
+ ],
+ "commands_run": [
+  "cd /home/user/NYC-Bars/fleece && python -m pipeline.days",
+  "cd /home/user/NYC-Bars/fleece && python -m pipeline.validate --deep   (OK: 118 days, render check included)",
+  "cd /home/user/NYC-Bars/fleece && python -m pytest -q   (295 passed in 673s)",
+  "cd /home/user/NYC-Bars/fleece && NODE_PATH=/opt/node-tools/node_modules node tests/e2e/play_day.cjs 1 mixed <shots_final>/plain plain   (score 62, 0 errors)",
+  "... play_day.cjs 1 mixed <shots_final>/cardboard cardboard   (score 62, 0 errors)",
+  "... play_day.cjs 1 mixed <shots_final>/nightgame nightgame   (score 62, 0 errors)",
+  "NODE_PATH=/opt/node-tools/node_modules node tests/e2e/render_check.cjs   (run via validate --deep; 9 look x width combinations, 0 broken)",
+  "python /tmp/claude-0/s/458394714326/scratchpad/words_v2_verify/rules_player.py",
+  "python /tmp/claude-0/s/458394714326/scratchpad/words_v2_verify/model_half.py",
+  "python /tmp/claude-0/s/458394714326/scratchpad/words_v2/fix/memo_truth_v2.py (earlier in the session)",
+  "python /tmp/claude-0/s/458394714326/scratchpad/words_v2/fix/examples.py 52:3 52:2 52:6"
+ ]
+}

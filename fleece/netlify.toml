@@ -1,0 +1,33 @@
+# FLEECED on Netlify. The site is static: nothing is built at deploy time.
+# The day files in site/days/ are made on your machine by the pipeline and committed.
+#
+# If this folder is the repository root, leave "base" out.
+# If it lives inside another repository (as fleece/), set Base directory to "fleece" in
+# Netlify's site settings (Site configuration > Build & deploy).
+
+[build]
+  publish = "site"
+  command = ""
+
+# Day files and rules must never be served stale: a new set appears at midnight Eastern
+# and an old index would hide it. "no-cache" means "check with the server first", which
+# still lets the browser reuse an unchanged file.
+[[headers]]
+  for = "/days/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/config.json"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(), microphone=(), camera=()"
+    # Everything the game needs is served from this site: no trackers, no outside fonts.
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"

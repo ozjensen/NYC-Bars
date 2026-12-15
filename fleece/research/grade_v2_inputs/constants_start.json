@@ -1,0 +1,4825 @@
+{
+ "_control_report": {
+  "player_seasons": {
+   "1987_1999": [
+    1633,
+    1404,
+    1128,
+    907,
+    820,
+    694,
+    3287
+   ],
+   "2000_on": [
+    1871,
+    1957,
+    1650,
+    1331,
+    1155,
+    1017,
+    4775
+   ],
+   "through_1986": [
+    101,
+    125,
+    150,
+    116,
+    83,
+    84,
+    538
+   ]
+  },
+  "veterans_share_of_price": {
+   "1987_1999": 0.758,
+   "2000_on": 0.876,
+   "through_1986": 1.039
+  }
+ },
+ "_market_report": {
+  "by_season": {
+   "1977": {
+    "n": 7,
+    "raw": 179831,
+    "smoothed": 183092
+   },
+   "1978": {
+    "n": 5,
+    "raw": 192542,
+    "smoothed": 215820
+   },
+   "1979": {
+    "n": 6,
+    "raw": 322952,
+    "smoothed": 318988
+   },
+   "1980": {
+    "n": 6,
+    "raw": 473973,
+    "smoothed": 453579
+   },
+   "1981": {
+    "n": 5,
+    "raw": 613519,
+    "smoothed": 581865
+   },
+   "1982": {
+    "n": 3,
+    "raw": 693282,
+    "smoothed": 672884
+   },
+   "1983": {
+    "n": 5,
+    "raw": 703558,
+    "smoothed": 721549
+   },
+   "1984": {
+    "n": 2,
+    "raw": 799901,
+    "smoothed": 687425
+   },
+   "1985": {
+    "n": 10,
+    "raw": 601920,
+    "smoothed": 584885
+   },
+   "1986": {
+    "n": 17,
+    "raw": 525303,
+    "smoothed": 586325
+   },
+   "1987": {
+    "n": 18,
+    "raw": 711145,
+    "smoothed": 726513
+   },
+   "1988": {
+    "n": 23,
+    "raw": 954707,
+    "smoothed": 1005881
+   },
+   "1989": {
+    "n": 39,
+    "raw": 1255439,
+    "smoothed": 1279982
+   },
+   "1990": {
+    "n": 44,
+    "raw": 1544081,
+    "smoothed": 1573399
+   },
+   "1991": {
+    "n": 56,
+    "raw": 1896512,
+    "smoothed": 1874357
+   },
+   "1992": {
+    "n": 57,
+    "raw": 2127197,
+    "smoothed": 2150836
+   },
+   "1993": {
+    "n": 99,
+    "raw": 2339097,
+    "smoothed": 2191779
+   },
+   "1994": {
+    "n": 86,
+    "raw": 1924695,
+    "smoothed": 1999638
+   },
+   "1995": {
+    "n": 109,
+    "raw": 1841960,
+    "smoothed": 1863983
+   },
+   "1996": {
+    "n": 107,
+    "raw": 1861105,
+    "smoothed": 2020856
+   },
+   "1997": {
+    "n": 86,
+    "raw": 2789665,
+    "smoothed": 2540287
+   },
+   "1998": {
+    "n": 97,
+    "raw": 3032559,
+    "smoothed": 3104036
+   },
+   "1999": {
+    "n": 88,
+    "raw": 3627035,
+    "smoothed": 3431628
+   },
+   "2000": {
+    "n": 63,
+    "raw": 3556111,
+    "smoothed": 3918569
+   },
+   "2001": {
+    "n": 75,
+    "raw": 5050552,
+    "smoothed": 4504837
+   },
+   "2002": {
+    "n": 82,
+    "raw": 4382730,
+    "smoothed": 4080104
+   },
+   "2003": {
+    "n": 92,
+    "raw": 3018111,
+    "smoothed": 3374168
+   },
+   "2004": {
+    "n": 131,
+    "raw": 3350409,
+    "smoothed": 3541317
+   },
+   "2005": {
+    "n": 120,
+    "raw": 4517939,
+    "smoothed": 4334367
+   },
+   "2006": {
+    "n": 89,
+    "raw": 5661708,
+    "smoothed": 5525466
+   },
+   "2007": {
+    "n": 88,
+    "raw": 6921371,
+    "smoothed": 6760765
+   },
+   "2008": {
+    "n": 74,
+    "raw": 7914282,
+    "smoothed": 7466982
+   },
+   "2009": {
+    "n": 83,
+    "raw": 7295076,
+    "smoothed": 6670606
+   },
+   "2010": {
+    "n": 91,
+    "raw": 4930528,
+    "smoothed": 5896818
+   },
+   "2011": {
+    "n": 101,
+    "raw": 6834910,
+    "smoothed": 6307323
+   },
+   "2012": {
+    "n": 91,
+    "raw": 6750775,
+    "smoothed": 7010494
+   },
+   "2013": {
+    "n": 85,
+    "raw": 7833257,
+    "smoothed": 7978399
+   },
+   "2014": {
+    "n": 84,
+    "raw": 9923418,
+    "smoothed": 9456667
+   },
+   "2015": {
+    "n": 76,
+    "raw": 10494673,
+    "smoothed": 9911859
+   },
+   "2016": {
+    "n": 92,
+    "raw": 9009409,
+    "smoothed": 9324247
+   },
+   "2017": {
+    "n": 86,
+    "raw": 9039546,
+    "smoothed": 8773986
+   },
+   "2018": {
+    "n": 66,
+    "raw": 7823837,
+    "smoothed": 8264433
+   },
+   "2019": {
+    "n": 80,
+    "raw": 8215205,
+    "smoothed": 8288529
+   },
+   "2020": {
+    "n": 76,
+    "raw": 8878965,
+    "smoothed": 8051342
+   },
+   "2021": {
+    "n": 108,
+    "raw": 6911626,
+    "smoothed": 7918993
+   },
+   "2022": {
+    "n": 47,
+    "raw": 12299219,
+    "smoothed": 9037644
+   }
+  },
+  "deals_used": 2955
+ },
+ "_odds_report": {
+  "brier_out_of_sample": 0.0938,
+  "brier_out_of_sample_previous_form": 0.102,
+  "calibration_out_of_sample": [
+   {
+    "actual": 0.004,
+    "n": 77632,
+    "predicted": 0.004
+   },
+   {
+    "actual": 0.037,
+    "n": 25815,
+    "predicted": 0.034
+   },
+   {
+    "actual": 0.077,
+    "n": 26520,
+    "predicted": 0.073
+   },
+   {
+    "actual": 0.153,
+    "n": 29858,
+    "predicted": 0.145
+   },
+   {
+    "actual": 0.268,
+    "n": 18564,
+    "predicted": 0.247
+   },
+   {
+    "actual": 0.387,
+    "n": 13714,
+    "predicted": 0.348
+   },
+   {
+    "actual": 0.465,
+    "n": 10861,
+    "predicted": 0.448
+   },
+   {
+    "actual": 0.544,
+    "n": 8910,
+    "predicted": 0.548
+   },
+   {
+    "actual": 0.631,
+    "n": 7464,
+    "predicted": 0.648
+   },
+   {
+    "actual": 0.727,
+    "n": 6495,
+    "predicted": 0.749
+   },
+   {
+    "actual": 0.841,
+    "n": 6531,
+    "predicted": 0.851
+   },
+   {
+    "actual": 0.915,
+    "n": 3967,
+    "predicted": 0.926
+   },
+   {
+    "actual": 0.94,
+    "n": 3159,
+    "predicted": 0.966
+   },
+   {
+    "actual": 0.986,
+    "n": 7710,
+    "predicted": 0.995
+   }
+  ],
+  "club_dates": 247200,
+  "deep_run": {
+   "pennant_logit_per_win_se": 0.0254,
+   "playoff_clubs": 322,
+   "share_of_playoff_clubs_winning_pennant": 0.311
+  },
+  "fade": {
+   "slope_of_later_win_differential_on_E_by_seasons_ahead": {
+    "0": 1.0,
+    "1": 0.693,
+    "2": 0.443,
+    "3": 0.284,
+    "4": 0.197,
+    "5": 0.181,
+    "6": 0.14,
+    "7": 0.066,
+    "8": 0.102
+   }
+  },
+  "fitted_before_rounding": {
+   "a": -0.2019,
+   "b": 3.5432,
+   "beta1": 0.4231,
+   "beta2": 0.1545,
+   "exp1": -19.5665,
+   "k": 117.5736,
+   "k0": 69.2411,
+   "phi": 0.6789,
+   "sd_E": 6.0977
+  },
+  "gamma_profile": {
+   "0.50": {
+    "b_by_games_left_0_19__20_49__50_89__90_129__130_up": [
+     2.72,
+     2.49,
+     2.29,
+     2.16,
+     2.17
+    ],
+    "log_loss_out_of_sample": 0.29514
+   },
+   "0.55": {
+    "b_by_games_left_0_19__20_49__50_89__90_129__130_up": [
+     3.07,
+     2.98,
+     2.83,
+     2.74,
+     2.79
+    ],
+    "log_loss_out_of_sample": 0.29497
+   },
+   "0.60": {
+    "b_by_games_left_0_19__20_49__50_89__90_129__130_up": [
+     3.47,
+     3.56,
+     3.51,
+     3.46,
+     3.57
+    ],
+    "log_loss_out_of_sample": 0.295
+   },
+   "0.65": {
+    "b_by_games_left_0_19__20_49__50_89__90_129__130_up": [
+     3.91,
+     4.25,
+     4.34,
+     4.38,
+     4.59
+    ],
+    "log_loss_out_of_sample": 0.29523
+   },
+   "0.70": {
+    "b_by_games_left_0_19__20_49__50_89__90_129__130_up": [
+     4.42,
+     5.08,
+     5.36,
+     5.53,
+     5.88
+    ],
+    "log_loss_out_of_sample": 0.29565
+   }
+  },
+  "halves": {
+   "even_seasons": {
+    "a": -0.221,
+    "b": 4.02
+   },
+   "odd_seasons": {
+    "a": -0.185,
+    "b": 3.168
+   }
+  },
+  "log_loss_base_rate": 0.5268,
+  "log_loss_out_of_sample": 0.2952,
+  "log_loss_out_of_sample_previous_form": 0.3209,
+  "opening_day_slope_per_expected_win": {
+   "fitted_on_opening_day_rows": 0.1647,
+   "implied_by_b": 0.1668
+  },
+  "priors": {
+   "club_seasons_next_season_fit": 1344,
+   "expansion_clubs": 10,
+   "r2_next_season": 0.264,
+   "r2_rest_of_season": 0.289,
+   "r2_rest_of_season_by_k": {
+    "120": 0.2889,
+    "150": 0.2871,
+    "200": 0.2813,
+    "60": 0.2699,
+    "90": 0.2862
+   },
+   "resid_sd_wins_next_season": 9.75
+  },
+  "seasons": 49
+ },
+ "_projection_report": {
+  "H": {
+   "h1": {
+    "corr_last_year_carried": 0.644,
+    "corr_model": 0.697,
+    "mean_actual": 0.685,
+    "mean_projected": 0.702,
+    "n": 20198,
+    "rmse_last_year_carried": 1.357,
+    "rmse_model": 1.154
+   },
+   "h3": {
+    "corr_last_year_carried": 0.517,
+    "corr_model": 0.614,
+    "mean_actual": 0.584,
+    "mean_projected": 0.584,
+    "n": 20198,
+    "rmse_last_year_carried": 1.538,
+    "rmse_model": 1.186
+   },
+   "h5": {
+    "corr_last_year_carried": 0.415,
+    "corr_model": 0.562,
+    "mean_actual": 0.431,
+    "mean_projected": 0.424,
+    "n": 20198,
+    "rmse_last_year_carried": 1.624,
+    "rmse_model": 1.087
+   }
+  },
+  "RP": {
+   "h1": {
+    "corr_last_year_carried": 0.297,
+    "corr_model": 0.361,
+    "mean_actual": 0.253,
+    "mean_projected": 0.282,
+    "n": 12461,
+    "rmse_last_year_carried": 1.011,
+    "rmse_model": 0.821
+   },
+   "h3": {
+    "corr_last_year_carried": 0.197,
+    "corr_model": 0.277,
+    "mean_actual": 0.207,
+    "mean_projected": 0.212,
+    "n": 12461,
+    "rmse_last_year_carried": 1.038,
+    "rmse_model": 0.782
+   },
+   "h5": {
+    "corr_last_year_carried": 0.146,
+    "corr_model": 0.238,
+    "mean_actual": 0.149,
+    "mean_projected": 0.147,
+    "n": 12461,
+    "rmse_last_year_carried": 1.007,
+    "rmse_model": 0.685
+   }
+  },
+  "SP": {
+   "h1": {
+    "corr_last_year_carried": 0.523,
+    "corr_model": 0.574,
+    "mean_actual": 0.949,
+    "mean_projected": 0.986,
+    "n": 6462,
+    "rmse_last_year_carried": 1.889,
+    "rmse_model": 1.559
+   },
+   "h3": {
+    "corr_last_year_carried": 0.396,
+    "corr_model": 0.456,
+    "mean_actual": 0.766,
+    "mean_projected": 0.772,
+    "n": 6462,
+    "rmse_last_year_carried": 2.064,
+    "rmse_model": 1.552
+   },
+   "h5": {
+    "corr_last_year_carried": 0.315,
+    "corr_model": 0.402,
+    "mean_actual": 0.554,
+    "mean_projected": 0.554,
+    "n": 6462,
+    "rmse_last_year_carried": 2.122,
+    "rmse_model": 1.38
+   }
+  }
+ },
+ "_prospects_report": {
+  "in_sample": {
+   "correlation": 0.4113,
+   "mean_rating": 0.3025,
+   "mean_war6": 0.3082,
+   "n": 130865,
+   "r2": 0.1678,
+   "top_tenth_share_of_war6": 0.6497
+  },
+  "in_season": {
+   "at_the_deadline": {
+    "no_line": {
+     "double_a": {
+      "players": 16654,
+      "rating_after": 0.3385,
+      "rating_before": 0.454,
+      "reached": 0.2282,
+      "war6": 0.3381
+     },
+     "high_a": {
+      "players": 20667,
+      "rating_after": 0.3069,
+      "rating_before": 0.3315,
+      "reached": 0.1778,
+      "war6": 0.3126
+     },
+     "single_a_and_below": {
+      "players": 83418,
+      "rating_after": 0.2217,
+      "rating_before": 0.2239,
+      "reached": 0.1117,
+      "war6": 0.2263
+     },
+     "triple_a": {
+      "players": 7169,
+      "rating_after": 0.2105,
+      "rating_before": 0.3566,
+      "reached": 0.2214,
+      "war6": 0.1999
+     }
+    },
+    "to_date": {
+     "double_a": {
+      "players": 18415,
+      "rating_after": 0.5848,
+      "rating_before": 0.5607,
+      "reached": 0.302,
+      "war6": 0.5904
+     },
+     "high_a": {
+      "players": 20948,
+      "rating_after": 0.3495,
+      "rating_before": 0.348,
+      "reached": 0.1888,
+      "war6": 0.3569
+     },
+     "single_a_and_below": {
+      "players": 83537,
+      "rating_after": 0.226,
+      "rating_before": 0.225,
+      "reached": 0.113,
+      "war6": 0.2304
+     },
+     "triple_a": {
+      "players": 9782,
+      "rating_after": 0.7028,
+      "rating_before": 0.5982,
+      "reached": 0.4294,
+      "war6": 0.6995
+     }
+    }
+   },
+   "days_measured": [
+    "04-01",
+    "05-01",
+    "06-01",
+    "07-01",
+    "08-01",
+    "09-01"
+   ],
+   "on_1_june": {
+    "no_line": {
+     "double_a": {
+      "players": 17247,
+      "rating_after": 0.4187,
+      "rating_before": 0.4877,
+      "reached": 0.2548,
+      "war6": 0.4201
+     },
+     "high_a": {
+      "players": 20807,
+      "rating_after": 0.3339,
+      "rating_before": 0.3402,
+      "reached": 0.1834,
+      "war6": 0.3405
+     },
+     "single_a_and_below": {
+      "players": 83478,
+      "rating_after": 0.2241,
+      "rating_before": 0.2245,
+      "reached": 0.1124,
+      "war6": 0.2285
+     },
+     "triple_a": {
+      "players": 7651,
+      "rating_after": 0.29,
+      "rating_before": 0.3964,
+      "reached": 0.2704,
+      "war6": 0.2793
+     }
+    },
+    "to_date": {
+     "double_a": {
+      "players": 18596,
+      "rating_after": 0.613,
+      "rating_before": 0.5712,
+      "reached": 0.3088,
+      "war6": 0.6198
+     },
+     "high_a": {
+      "players": 20950,
+      "rating_after": 0.3497,
+      "rating_before": 0.348,
+      "reached": 0.1889,
+      "war6": 0.357
+     },
+     "single_a_and_below": {
+      "players": 83537,
+      "rating_after": 0.226,
+      "rating_before": 0.225,
+      "reached": 0.113,
+      "war6": 0.2304
+     },
+     "triple_a": {
+      "players": 10892,
+      "rating_after": 0.8646,
+      "rating_before": 0.6562,
+      "reached": 0.4875,
+      "war6": 0.8637
+     }
+    }
+   }
+  },
+  "influence": {
+   "largest_change_any_rating": 0.1289,
+   "players_removed_one_at_a_time": [
+    {
+     "change_in_mean_rating": -0.00344,
+     "largest_change_any_rating": 0.0521,
+     "player": "Matt Holliday",
+     "rows": 6,
+     "typical_change": 0.0,
+     "war6_total_over_rows": 142.7
+    },
+    {
+     "change_in_mean_rating": -0.00322,
+     "largest_change_any_rating": 0.0778,
+     "player": "Joey Votto",
+     "rows": 5,
+     "typical_change": 0.0,
+     "war6_total_over_rows": 138.3
+    },
+    {
+     "change_in_mean_rating": -0.00328,
+     "largest_change_any_rating": 0.1239,
+     "player": "Melvin Mora",
+     "rows": 7,
+     "typical_change": 0.0,
+     "war6_total_over_rows": 132.4
+    },
+    {
+     "change_in_mean_rating": -0.00195,
+     "largest_change_any_rating": 0.0776,
+     "player": "Andrew McCutchen",
+     "rows": 4,
+     "typical_change": 0.0,
+     "war6_total_over_rows": 130.8
+    },
+    {
+     "change_in_mean_rating": -0.00285,
+     "largest_change_any_rating": 0.0625,
+     "player": "Mookie Betts",
+     "rows": 3,
+     "typical_change": 0.0,
+     "war6_total_over_rows": 127.6
+    },
+    {
+     "change_in_mean_rating": -0.00255,
+     "largest_change_any_rating": 0.0869,
+     "player": "Josh Hamilton",
+     "rows": 5,
+     "typical_change": 0.0,
+     "war6_total_over_rows": 125.2
+    },
+    {
+     "change_in_mean_rating": -0.00262,
+     "largest_change_any_rating": 0.0699,
+     "player": "Nolan Arenado",
+     "rows": 4,
+     "typical_change": 0.0,
+     "war6_total_over_rows": 124.4
+    },
+    {
+     "change_in_mean_rating": -0.0029,
+     "largest_change_any_rating": 0.1036,
+     "player": "Roy Oswalt",
+     "rows": 4,
+     "typical_change": 0.00072,
+     "war6_total_over_rows": 121.3
+    },
+    {
+     "change_in_mean_rating": -0.00256,
+     "largest_change_any_rating": 0.0795,
+     "player": "Bobby Abreu",
+     "rows": 5,
+     "typical_change": 0.0,
+     "war6_total_over_rows": 121.2
+    },
+    {
+     "change_in_mean_rating": -0.00309,
+     "largest_change_any_rating": 0.1289,
+     "player": "Tommy Pham",
+     "rows": 8,
+     "typical_change": 0.0,
+     "war6_total_over_rows": 117.4
+    },
+    {
+     "change_in_mean_rating": -0.00223,
+     "largest_change_any_rating": 0.0489,
+     "player": "Grady Sizemore",
+     "rows": 4,
+     "typical_change": 0.0,
+     "war6_total_over_rows": 111.7
+    },
+    {
+     "change_in_mean_rating": -0.00259,
+     "largest_change_any_rating": 0.0958,
+     "player": "Ender Inciarte",
+     "rows": 6,
+     "typical_change": 0.0,
+     "war6_total_over_rows": 111.4
+    }
+   ]
+  },
+  "out_of_fold": {
+   "bands": [
+    {
+     "chance": 0.956,
+     "from": 0,
+     "n": 131,
+     "players": 97,
+     "rating": 11.7001,
+     "reached": 0.9695,
+     "se": 1.2078,
+     "to": 0.001,
+     "war6": 12.7812,
+     "z": -0.9
+    },
+    {
+     "chance": 0.8518,
+     "from": 0,
+     "n": 1309,
+     "players": 874,
+     "rating": 5.7758,
+     "reached": 0.8442,
+     "se": 0.3365,
+     "to": 0.01,
+     "war6": 5.8966,
+     "z": -0.36
+    },
+    {
+     "chance": 0.6915,
+     "from": 0,
+     "n": 6543,
+     "players": 3590,
+     "rating": 2.8641,
+     "reached": 0.6907,
+     "se": 0.121,
+     "to": 0.05,
+     "war6": 2.8963,
+     "z": -0.27
+    },
+    {
+     "chance": 0.5917,
+     "from": 0,
+     "n": 13086,
+     "players": 6385,
+     "rating": 1.9469,
+     "reached": 0.5967,
+     "se": 0.074,
+     "to": 0.1,
+     "war6": 1.9673,
+     "z": -0.28
+    },
+    {
+     "chance": 0.6514,
+     "from": 0.01,
+     "n": 5234,
+     "players": 3279,
+     "rating": 2.1359,
+     "reached": 0.6523,
+     "se": 0.1027,
+     "to": 0.05,
+     "war6": 2.1459,
+     "z": -0.1
+    },
+    {
+     "chance": 0.4918,
+     "from": 0.05,
+     "n": 6543,
+     "players": 4636,
+     "rating": 1.0298,
+     "reached": 0.5027,
+     "se": 0.0551,
+     "to": 0.1,
+     "war6": 1.0384,
+     "z": -0.16
+    },
+    {
+     "chance": 0.3184,
+     "from": 0.1,
+     "n": 19630,
+     "players": 11287,
+     "rating": 0.4496,
+     "reached": 0.3107,
+     "se": 0.0213,
+     "to": 0.25,
+     "war6": 0.4091,
+     "z": 1.9
+    },
+    {
+     "chance": 0.1533,
+     "from": 0.25,
+     "n": 32716,
+     "players": 18652,
+     "rating": 0.1425,
+     "reached": 0.152,
+     "se": 0.0091,
+     "to": 0.5,
+     "war6": 0.1436,
+     "z": -0.12
+    },
+    {
+     "chance": 0.0372,
+     "from": 0.5,
+     "n": 65433,
+     "players": 32046,
+     "rating": 0.0228,
+     "reached": 0.0376,
+     "se": 0.0027,
+     "to": 1.0,
+     "war6": 0.0284,
+     "z": -2.1
+    }
+   ],
+   "bands_raw_scores": [
+    {
+     "chance": 0.9639,
+     "from": 0,
+     "n": 131,
+     "players": 98,
+     "rating": 14.5059,
+     "reached": 0.9771,
+     "se": 1.221,
+     "to": 0.001,
+     "war6": 12.8962,
+     "z": 1.32
+    },
+    {
+     "chance": 0.8723,
+     "from": 0,
+     "n": 1309,
+     "players": 882,
+     "rating": 6.291,
+     "reached": 0.8426,
+     "se": 0.3407,
+     "to": 0.01,
+     "war6": 5.9696,
+     "z": 0.94
+    },
+    {
+     "chance": 0.7198,
+     "from": 0,
+     "n": 6543,
+     "players": 3569,
+     "rating": 3.0007,
+     "reached": 0.6988,
+     "se": 0.121,
+     "to": 0.05,
+     "war6": 2.9183,
+     "z": 0.68
+    },
+    {
+     "chance": 0.6104,
+     "from": 0,
+     "n": 13086,
+     "players": 6352,
+     "rating": 2.0137,
+     "reached": 0.5995,
+     "se": 0.0736,
+     "to": 0.1,
+     "war6": 1.9639,
+     "z": 0.68
+    },
+    {
+     "chance": 0.6816,
+     "from": 0.01,
+     "n": 5234,
+     "players": 3258,
+     "rating": 2.1777,
+     "reached": 0.6628,
+     "se": 0.1013,
+     "to": 0.05,
+     "war6": 2.1552,
+     "z": 0.22
+    },
+    {
+     "chance": 0.501,
+     "from": 0.05,
+     "n": 6543,
+     "players": 4603,
+     "rating": 1.0267,
+     "reached": 0.5002,
+     "se": 0.054,
+     "to": 0.1,
+     "war6": 1.0096,
+     "z": 0.32
+    },
+    {
+     "chance": 0.3089,
+     "from": 0.1,
+     "n": 19630,
+     "players": 11354,
+     "rating": 0.4321,
+     "reached": 0.3082,
+     "se": 0.0213,
+     "to": 0.25,
+     "war6": 0.4152,
+     "z": 0.79
+    },
+    {
+     "chance": 0.1447,
+     "from": 0.25,
+     "n": 32716,
+     "players": 18958,
+     "rating": 0.1319,
+     "reached": 0.1509,
+     "se": 0.0093,
+     "to": 0.5,
+     "war6": 0.1461,
+     "z": -1.52
+    },
+    {
+     "chance": 0.0405,
+     "from": 0.5,
+     "n": 65433,
+     "players": 31914,
+     "rating": 0.0228,
+     "reached": 0.0383,
+     "se": 0.0025,
+     "to": 1.0,
+     "war6": 0.026,
+     "z": -1.28
+    }
+   ],
+   "by_block_of_seasons": [
+    {
+     "chance": 0.1977,
+     "group": "1990-1994",
+     "n": 21684,
+     "rating": 0.4179,
+     "reached": 0.1836,
+     "war6": 0.319
+    },
+    {
+     "chance": 0.1989,
+     "group": "1995-1999",
+     "n": 23005,
+     "rating": 0.3811,
+     "reached": 0.1808,
+     "war6": 0.3022
+    },
+    {
+     "chance": 0.1834,
+     "group": "2000-2004",
+     "n": 23782,
+     "rating": 0.3357,
+     "reached": 0.1759,
+     "war6": 0.3631
+    },
+    {
+     "chance": 0.135,
+     "group": "2005-2009",
+     "n": 33547,
+     "rating": 0.2369,
+     "reached": 0.139,
+     "war6": 0.2726
+    },
+    {
+     "chance": 0.1278,
+     "group": "2010-2013",
+     "n": 28847,
+     "rating": 0.232,
+     "reached": 0.1509,
+     "war6": 0.301
+    }
+   ],
+   "by_cohort": [
+    {
+     "chance": 0.1976,
+     "group": "1990-1994",
+     "n": 30955,
+     "rating": 0.3835,
+     "reached": 0.1877,
+     "war6": 0.2856
+    },
+    {
+     "chance": 0.1934,
+     "group": "1995-1999",
+     "n": 23673,
+     "rating": 0.3635,
+     "reached": 0.17,
+     "war6": 0.3108
+    },
+    {
+     "chance": 0.172,
+     "group": "2000-2004",
+     "n": 24075,
+     "rating": 0.3124,
+     "reached": 0.1721,
+     "war6": 0.3547
+    },
+    {
+     "chance": 0.1328,
+     "group": "2005-2009",
+     "n": 36210,
+     "rating": 0.2321,
+     "reached": 0.1374,
+     "war6": 0.2759
+    },
+    {
+     "chance": 0.1124,
+     "group": "2010-2013",
+     "n": 15952,
+     "rating": 0.254,
+     "reached": 0.1496,
+     "war6": 0.3512
+    }
+   ],
+   "correlation": 0.3924,
+   "highest_rating": 13.701,
+   "highest_raw_score": 41.409,
+   "how": "five blocks of seasons by cohort: a player belongs to the block of his first winter in the table with all his rows, and is rated by curves and tables fitted on the other four blocks",
+   "mean_rating": 0.3091,
+   "mean_war6": 0.3082,
+   "n": 130865,
+   "r2": 0.1538,
+   "raw_scores_before_the_tables": {
+    "correlation": 0.3967,
+    "mean_rating": 0.3106,
+    "mean_war6": 0.3082,
+    "n": 130865,
+    "r2": 0.1568,
+    "top_tenth_share_of_war6": 0.6372
+   },
+   "reach_auc": 0.8424,
+   "reach_log_loss": 0.3276,
+   "tenths": [
+    {
+     "chance": 0.0078,
+     "n": 13087,
+     "rating": 0.0025,
+     "reached": 0.0098,
+     "war6": 0.0076
+    },
+    {
+     "chance": 0.018,
+     "n": 13087,
+     "rating": 0.0084,
+     "reached": 0.0165,
+     "war6": 0.0076
+    },
+    {
+     "chance": 0.0309,
+     "n": 13087,
+     "rating": 0.0171,
+     "reached": 0.0313,
+     "war6": 0.0238
+    },
+    {
+     "chance": 0.0505,
+     "n": 13087,
+     "rating": 0.0314,
+     "reached": 0.0494,
+     "war6": 0.0345
+    },
+    {
+     "chance": 0.0786,
+     "n": 13087,
+     "rating": 0.0544,
+     "reached": 0.0809,
+     "war6": 0.0684
+    },
+    {
+     "chance": 0.1151,
+     "n": 13086,
+     "rating": 0.0914,
+     "reached": 0.1156,
+     "war6": 0.099
+    },
+    {
+     "chance": 0.162,
+     "n": 13086,
+     "rating": 0.152,
+     "reached": 0.1615,
+     "war6": 0.1311
+    },
+    {
+     "chance": 0.2343,
+     "n": 13086,
+     "rating": 0.2647,
+     "reached": 0.229,
+     "war6": 0.2599
+    },
+    {
+     "chance": 0.3496,
+     "n": 13086,
+     "rating": 0.5226,
+     "reached": 0.3399,
+     "war6": 0.4828
+    },
+    {
+     "chance": 0.5917,
+     "n": 13086,
+     "rating": 1.9469,
+     "reached": 0.5967,
+     "war6": 1.9673
+    }
+   ],
+   "top_tenth_share_of_war6": 0.6383,
+   "years_to_correlation_among_reached": 0.6188,
+   "years_to_mean_actual_among_reached": 2.205,
+   "years_to_mean_predicted_among_reached": 2.201
+  },
+  "pedigree": {
+   "out_of_fold": {
+    "bands": [
+     {
+      "chance": 0.8115,
+      "from": 0,
+      "n": 98,
+      "players": 85,
+      "rating": 4.7321,
+      "reached": 0.7551,
+      "se": 1.0953,
+      "to": 0.001,
+      "war6": 5.4564,
+      "z": -0.66
+     },
+     {
+      "chance": 0.6181,
+      "from": 0,
+      "n": 975,
+      "players": 641,
+      "rating": 2.819,
+      "reached": 0.5877,
+      "se": 0.2715,
+      "to": 0.01,
+      "war6": 2.7509,
+      "z": 0.25
+     },
+     {
+      "chance": 0.444,
+      "from": 0,
+      "n": 4877,
+      "players": 2211,
+      "rating": 1.5581,
+      "reached": 0.43,
+      "se": 0.1035,
+      "to": 0.05,
+      "war6": 1.5189,
+      "z": 0.38
+     },
+     {
+      "chance": 0.3588,
+      "from": 0,
+      "n": 9754,
+      "players": 3866,
+      "rating": 1.1336,
+      "reached": 0.3494,
+      "se": 0.0641,
+      "to": 0.1,
+      "war6": 1.0727,
+      "z": 0.95
+     },
+     {
+      "chance": 0.4005,
+      "from": 0.01,
+      "n": 3902,
+      "players": 2063,
+      "rating": 1.243,
+      "reached": 0.3906,
+      "se": 0.0957,
+      "to": 0.05,
+      "war6": 1.2111,
+      "z": 0.33
+     },
+     {
+      "chance": 0.2735,
+      "from": 0.05,
+      "n": 4877,
+      "players": 2828,
+      "rating": 0.7092,
+      "reached": 0.2688,
+      "se": 0.0567,
+      "to": 0.1,
+      "war6": 0.6266,
+      "z": 1.46
+     },
+     {
+      "chance": 0.1798,
+      "from": 0.1,
+      "n": 14631,
+      "players": 7510,
+      "rating": 0.4325,
+      "reached": 0.1821,
+      "se": 0.0339,
+      "to": 0.25,
+      "war6": 0.4624,
+      "z": -0.88
+     },
+     {
+      "chance": 0.1223,
+      "from": 0.25,
+      "n": 24385,
+      "players": 13376,
+      "rating": 0.2643,
+      "reached": 0.1254,
+      "se": 0.02,
+      "to": 0.5,
+      "war6": 0.271,
+      "z": -0.33
+     },
+     {
+      "chance": 0.0563,
+      "from": 0.5,
+      "n": 48770,
+      "players": 18434,
+      "rating": 0.086,
+      "reached": 0.0535,
+      "se": 0.0078,
+      "to": 1.0,
+      "war6": 0.0797,
+      "z": 0.81
+     }
+    ],
+    "correlation": 0.1917,
+    "mean_rating": 0.2873,
+    "mean_war6": 0.2842,
+    "n": 97540,
+    "r2": 0.0367,
+    "reach_auc": 0.7388,
+    "tenths": [
+     {
+      "chance": 0.0142,
+      "n": 9754,
+      "rating": 0.0057,
+      "reached": 0.0083,
+      "war6": 0.014
+     },
+     {
+      "chance": 0.0481,
+      "n": 9754,
+      "rating": 0.0416,
+      "reached": 0.0514,
+      "war6": 0.066
+     },
+     {
+      "chance": 0.0635,
+      "n": 9754,
+      "rating": 0.0894,
+      "reached": 0.0717,
+      "war6": 0.1015
+     },
+     {
+      "chance": 0.0685,
+      "n": 9754,
+      "rating": 0.1295,
+      "reached": 0.0556,
+      "war6": 0.091
+     },
+     {
+      "chance": 0.0874,
+      "n": 9754,
+      "rating": 0.1639,
+      "reached": 0.0809,
+      "war6": 0.128
+     },
+     {
+      "chance": 0.1049,
+      "n": 9754,
+      "rating": 0.2155,
+      "reached": 0.1051,
+      "war6": 0.1984
+     },
+     {
+      "chance": 0.1302,
+      "n": 9754,
+      "rating": 0.2801,
+      "reached": 0.136,
+      "war6": 0.2982
+     },
+     {
+      "chance": 0.1509,
+      "n": 9754,
+      "rating": 0.3489,
+      "reached": 0.1493,
+      "war6": 0.3701
+     },
+     {
+      "chance": 0.1896,
+      "n": 9754,
+      "rating": 0.4649,
+      "reached": 0.1959,
+      "war6": 0.5023
+     },
+     {
+      "chance": 0.3588,
+      "n": 9754,
+      "rating": 1.1336,
+      "reached": 0.3494,
+      "war6": 1.0727
+     }
+    ],
+    "top_tenth_share_of_war6": 0.3774
+   },
+   "table": {
+    "mornings": [
+     1969,
+     1989
+    ],
+    "players": 32415,
+    "reached": 0.1204,
+    "rows": 97540,
+    "war6": 0.2842
+   }
+  },
+  "table": {
+   "mornings": [
+    1990,
+    2013
+   ],
+   "players": 42592,
+   "reached": 0.1631,
+   "regular_if_reached": 0.1198,
+   "rows": 130865,
+   "star_if_reached": 0.0305,
+   "war6": 0.3082,
+   "war6_if_reached": 1.89
+  },
+  "traded": {
+   "how": "stats-era trades for decision seasons to 2014, each rated by a fold that never saw the player and read with a traded reading fitted without his block of decision seasons",
+   "league_reading": {
+    "bands": [
+     {
+      "chance": 0.9599,
+      "from": 0,
+      "n": 2,
+      "players": 2,
+      "rating": 11.6569,
+      "reached": 1.0,
+      "se": 2.3476,
+      "se_pooled": 4.2446,
+      "to": 0.001,
+      "war6": 5.49,
+      "z": 2.63,
+      "z_pooled": 1.45
+     },
+     {
+      "chance": 0.9156,
+      "from": 0,
+      "n": 18,
+      "players": 18,
+      "rating": 7.1363,
+      "reached": 0.9444,
+      "se": 1.3409,
+      "se_pooled": 1.4149,
+      "to": 0.01,
+      "war6": 3.6791,
+      "z": 2.58,
+      "z_pooled": 2.44
+     },
+     {
+      "chance": 0.8426,
+      "from": 0,
+      "n": 89,
+      "players": 89,
+      "rating": 4.5542,
+      "reached": 0.8202,
+      "se": 0.6624,
+      "se_pooled": 0.6363,
+      "to": 0.05,
+      "war6": 3.4747,
+      "z": 1.63,
+      "z_pooled": 1.7
+     },
+     {
+      "chance": 0.8047,
+      "from": 0,
+      "n": 178,
+      "players": 178,
+      "rating": 3.5564,
+      "reached": 0.7753,
+      "se": 0.4499,
+      "se_pooled": 0.4499,
+      "to": 0.1,
+      "war6": 3.1786,
+      "z": 0.84,
+      "z_pooled": 0.84
+     },
+     {
+      "chance": 0.8242,
+      "from": 0.01,
+      "n": 71,
+      "players": 71,
+      "rating": 3.8996,
+      "reached": 0.7887,
+      "se": 0.7574,
+      "se_pooled": 0.7124,
+      "to": 0.05,
+      "war6": 3.4229,
+      "z": 0.63,
+      "z_pooled": 0.67
+     },
+     {
+      "chance": 0.7667,
+      "from": 0.05,
+      "n": 89,
+      "players": 89,
+      "rating": 2.5586,
+      "reached": 0.7303,
+      "se": 0.6075,
+      "se_pooled": 0.6363,
+      "to": 0.1,
+      "war6": 2.8826,
+      "z": -0.53,
+      "z_pooled": -0.51
+     },
+     {
+      "chance": 0.644,
+      "from": 0.1,
+      "n": 268,
+      "players": 268,
+      "rating": 1.4927,
+      "reached": 0.694,
+      "se": 0.2894,
+      "to": 0.25,
+      "war6": 1.8306,
+      "z": -1.17
+     },
+     {
+      "chance": 0.482,
+      "from": 0.25,
+      "n": 446,
+      "players": 446,
+      "rating": 0.7248,
+      "reached": 0.5673,
+      "se": 0.128,
+      "to": 0.5,
+      "war6": 0.7756,
+      "z": -0.4
+     },
+     {
+      "chance": 0.2167,
+      "from": 0.5,
+      "n": 892,
+      "players": 892,
+      "rating": 0.1958,
+      "reached": 0.3655,
+      "se": 0.053,
+      "to": 1.0,
+      "war6": 0.3328,
+      "z": -2.58
+     }
+    ],
+    "chance": 0.4059,
+    "correlation": 0.2578,
+    "mean_rating": 0.8582,
+    "mean_war6": 0.9525,
+    "n": 1784,
+    "r2": 0.0581,
+    "top_tenth_share_of_war6": 0.333
+   },
+   "n": 1784,
+   "one_trade_removed": {
+    "largest_change_any_rating": 0.0521,
+    "largest_change_own_rating": 0.0496,
+    "trades": 1784,
+    "typical_change_own_rating": 0.00107
+   },
+   "reached": 0.5062,
+   "traded_reading": {
+    "bands": [
+     {
+      "chance": 0.9085,
+      "from": 0,
+      "n": 2,
+      "players": 2,
+      "rating": 3.6374,
+      "reached": 1.0,
+      "se": 5.2573,
+      "se_pooled": 4.1383,
+      "to": 0.001,
+      "war6": 7.525,
+      "z": -0.74,
+      "z_pooled": -0.94
+     },
+     {
+      "chance": 0.8759,
+      "from": 0,
+      "n": 18,
+      "players": 18,
+      "rating": 3.5416,
+      "reached": 0.9444,
+      "se": 1.229,
+      "se_pooled": 1.3794,
+      "to": 0.01,
+      "war6": 2.864,
+      "z": 0.55,
+      "z_pooled": 0.49
+     },
+     {
+      "chance": 0.8257,
+      "from": 0,
+      "n": 89,
+      "players": 89,
+      "rating": 3.0566,
+      "reached": 0.7865,
+      "se": 0.6126,
+      "se_pooled": 0.6204,
+      "to": 0.05,
+      "war6": 3.0286,
+      "z": 0.05,
+      "z_pooled": 0.05
+     },
+     {
+      "chance": 0.7938,
+      "from": 0,
+      "n": 178,
+      "players": 178,
+      "rating": 2.7028,
+      "reached": 0.7921,
+      "se": 0.4387,
+      "se_pooled": 0.4387,
+      "to": 0.1,
+      "war6": 2.9963,
+      "z": -0.67,
+      "z_pooled": -0.67
+     },
+     {
+      "chance": 0.8129,
+      "from": 0.01,
+      "n": 71,
+      "players": 71,
+      "rating": 2.9336,
+      "reached": 0.7465,
+      "se": 0.7018,
+      "se_pooled": 0.6945,
+      "to": 0.05,
+      "war6": 3.0704,
+      "z": -0.19,
+      "z_pooled": -0.2
+     },
+     {
+      "chance": 0.7619,
+      "from": 0.05,
+      "n": 89,
+      "players": 89,
+      "rating": 2.349,
+      "reached": 0.7978,
+      "se": 0.628,
+      "se_pooled": 0.6204,
+      "to": 0.1,
+      "war6": 2.964,
+      "z": -0.98,
+      "z_pooled": -0.99
+     },
+     {
+      "chance": 0.6878,
+      "from": 0.1,
+      "n": 268,
+      "players": 268,
+      "rating": 1.5584,
+      "reached": 0.6903,
+      "se": 0.293,
+      "to": 0.25,
+      "war6": 1.9438,
+      "z": -1.32
+     },
+     {
+      "chance": 0.576,
+      "from": 0.25,
+      "n": 446,
+      "players": 446,
+      "rating": 0.931,
+      "reached": 0.5561,
+      "se": 0.1326,
+      "to": 0.5,
+      "war6": 0.7653,
+      "z": 1.25
+     },
+     {
+      "chance": 0.3592,
+      "from": 0.5,
+      "n": 892,
+      "players": 892,
+      "rating": 0.3704,
+      "reached": 0.3688,
+      "se": 0.0533,
+      "to": 1.0,
+      "war6": 0.3403,
+      "z": 0.56
+     }
+    ],
+    "bands_in_league_order": [
+     {
+      "chance": 0.9414,
+      "from": 0,
+      "n": 2,
+      "players": 2,
+      "rating": 2.8787,
+      "reached": 1.0,
+      "se": 2.3476,
+      "se_pooled": 4.2446,
+      "to": 0.001,
+      "war6": 5.49,
+      "z": -1.11,
+      "z_pooled": -0.62
+     },
+     {
+      "chance": 0.8813,
+      "from": 0,
+      "n": 18,
+      "players": 18,
+      "rating": 2.9844,
+      "reached": 0.9444,
+      "se": 1.3409,
+      "se_pooled": 1.4149,
+      "to": 0.01,
+      "war6": 3.6791,
+      "z": -0.52,
+      "z_pooled": -0.49
+     },
+     {
+      "chance": 0.8282,
+      "from": 0,
+      "n": 89,
+      "players": 89,
+      "rating": 3.034,
+      "reached": 0.8202,
+      "se": 0.6624,
+      "se_pooled": 0.6363,
+      "to": 0.05,
+      "war6": 3.4747,
+      "z": -0.67,
+      "z_pooled": -0.69
+     },
+     {
+      "chance": 0.8001,
+      "from": 0,
+      "n": 178,
+      "players": 178,
+      "rating": 2.6838,
+      "reached": 0.7753,
+      "se": 0.4499,
+      "se_pooled": 0.4499,
+      "to": 0.1,
+      "war6": 3.1786,
+      "z": -1.1,
+      "z_pooled": -1.1
+     },
+     {
+      "chance": 0.8147,
+      "from": 0.01,
+      "n": 71,
+      "players": 71,
+      "rating": 3.0466,
+      "reached": 0.7887,
+      "se": 0.7574,
+      "se_pooled": 0.7124,
+      "to": 0.05,
+      "war6": 3.4229,
+      "z": -0.5,
+      "z_pooled": -0.53
+     },
+     {
+      "chance": 0.7721,
+      "from": 0.05,
+      "n": 89,
+      "players": 89,
+      "rating": 2.3335,
+      "reached": 0.7303,
+      "se": 0.6075,
+      "se_pooled": 0.6363,
+      "to": 0.1,
+      "war6": 2.8826,
+      "z": -0.9,
+      "z_pooled": -0.86
+     },
+     {
+      "chance": 0.689,
+      "from": 0.1,
+      "n": 268,
+      "players": 268,
+      "rating": 1.5655,
+      "reached": 0.694,
+      "se": 0.2894,
+      "to": 0.25,
+      "war6": 1.8306,
+      "z": -0.92
+     },
+     {
+      "chance": 0.5789,
+      "from": 0.25,
+      "n": 446,
+      "players": 446,
+      "rating": 0.9326,
+      "reached": 0.5673,
+      "se": 0.128,
+      "to": 0.5,
+      "war6": 0.7756,
+      "z": 1.23
+     },
+     {
+      "chance": 0.3561,
+      "from": 0.5,
+      "n": 892,
+      "players": 892,
+      "rating": 0.3712,
+      "reached": 0.3655,
+      "se": 0.053,
+      "to": 1.0,
+      "war6": 0.3328,
+      "z": 0.72
+     }
+    ],
+    "chance": 0.5061,
+    "correlation": 0.2604,
+    "mean_rating": 0.9217,
+    "mean_war6": 0.9525,
+    "n": 1784,
+    "r2": 0.0668,
+    "top_tenth_share_of_war6": 0.3139
+   },
+   "war6": 0.9525
+  },
+  "unknown": "a player who could not be identified is given the average over every traded minor leaguer (1799 of them): the old flat value",
+  "what": "war6 = chance he reaches the majors x WAR over his first six big-league seasons if he does; two generalised linear models per role (hitters, pitchers) fitted on every minor leaguer with a line in each season, each read through a short table measured out of fold (the value table stops at what its best band delivered); for a minor leaguer in a trade, one more reading fitted on all trades at once. research/prospects.md has the tables."
+ },
+ "_roster_report": {
+  "club_seasons": 1408,
+  "delivery_by_place": {
+   "H": [
+    {
+     "delivered_per_man": 1.914,
+     "hi": 1.061,
+     "lo": 1.032,
+     "men": 11893,
+     "place": 1,
+     "projected_per_man": 1.83,
+     "rate": 1.046,
+     "se": 0.008
+    },
+    {
+     "delivered_per_man": 0.329,
+     "hi": 0.975,
+     "lo": 0.849,
+     "men": 8894,
+     "place": 2,
+     "projected_per_man": 0.359,
+     "rate": 0.917,
+     "se": 0.033
+    },
+    {
+     "delivered_per_man": 0.078,
+     "hi": 1.037,
+     "lo": 0.28,
+     "men": 848,
+     "place": 3,
+     "projected_per_man": 0.123,
+     "rate": 0.634,
+     "se": 0.19
+    },
+    {
+     "delivered_per_man": 0.07,
+     "hi": 0.447,
+     "lo": 0.324,
+     "men": 10014,
+     "place": 4,
+     "projected_per_man": 0.186,
+     "rate": 0.379,
+     "se": 0.032
+    }
+   ],
+   "RP": [
+    {
+     "delivered_per_man": 1.112,
+     "hi": 1.191,
+     "lo": 1.052,
+     "men": 1408,
+     "place": 1,
+     "projected_per_man": 0.995,
+     "rate": 1.117,
+     "se": 0.035
+    },
+    {
+     "delivered_per_man": 0.795,
+     "hi": 1.21,
+     "lo": 1.002,
+     "men": 1408,
+     "place": 2,
+     "projected_per_man": 0.72,
+     "rate": 1.104,
+     "se": 0.053
+    },
+    {
+     "delivered_per_man": 0.582,
+     "hi": 1.152,
+     "lo": 0.917,
+     "men": 1408,
+     "place": 3,
+     "projected_per_man": 0.562,
+     "rate": 1.035,
+     "se": 0.061
+    },
+    {
+     "delivered_per_man": 0.4,
+     "hi": 1.008,
+     "lo": 0.766,
+     "men": 1405,
+     "place": 4,
+     "projected_per_man": 0.451,
+     "rate": 0.886,
+     "se": 0.059
+    },
+    {
+     "delivered_per_man": 0.318,
+     "hi": 1.033,
+     "lo": 0.716,
+     "men": 1399,
+     "place": 5,
+     "projected_per_man": 0.36,
+     "rate": 0.882,
+     "se": 0.082
+    },
+    {
+     "delivered_per_man": 0.278,
+     "hi": 1.133,
+     "lo": 0.825,
+     "men": 1388,
+     "place": 6,
+     "projected_per_man": 0.288,
+     "rate": 0.966,
+     "se": 0.08
+    },
+    {
+     "delivered_per_man": 0.224,
+     "hi": 1.138,
+     "lo": 0.807,
+     "men": 1342,
+     "place": 7,
+     "projected_per_man": 0.233,
+     "rate": 0.958,
+     "se": 0.09
+    },
+    {
+     "delivered_per_man": 0.124,
+     "hi": 0.775,
+     "lo": 0.483,
+     "men": 1254,
+     "place": 8,
+     "projected_per_man": 0.196,
+     "rate": 0.633,
+     "se": 0.077
+    },
+    {
+     "delivered_per_man": 0.112,
+     "hi": 0.903,
+     "lo": 0.454,
+     "men": 1156,
+     "place": 9,
+     "projected_per_man": 0.165,
+     "rate": 0.679,
+     "se": 0.114
+    },
+    {
+     "delivered_per_man": 0.097,
+     "hi": 0.913,
+     "lo": 0.455,
+     "men": 1027,
+     "place": 10,
+     "projected_per_man": 0.143,
+     "rate": 0.676,
+     "se": 0.126
+    },
+    {
+     "delivered_per_man": 0.067,
+     "hi": 0.768,
+     "lo": 0.536,
+     "men": 4140,
+     "place": 11,
+     "projected_per_man": 0.104,
+     "rate": 0.647,
+     "se": 0.058
+    }
+   ],
+   "SP": [
+    {
+     "delivered_per_man": 2.904,
+     "hi": 1.1,
+     "lo": 1.021,
+     "men": 1408,
+     "place": 1,
+     "projected_per_man": 2.738,
+     "rate": 1.06,
+     "se": 0.02
+    },
+    {
+     "delivered_per_man": 1.878,
+     "hi": 1.061,
+     "lo": 0.946,
+     "men": 1408,
+     "place": 2,
+     "projected_per_man": 1.873,
+     "rate": 1.002,
+     "se": 0.03
+    },
+    {
+     "delivered_per_man": 1.329,
+     "hi": 1.057,
+     "lo": 0.896,
+     "men": 1406,
+     "place": 3,
+     "projected_per_man": 1.354,
+     "rate": 0.982,
+     "se": 0.041
+    },
+    {
+     "delivered_per_man": 0.942,
+     "hi": 1.054,
+     "lo": 0.906,
+     "men": 1401,
+     "place": 4,
+     "projected_per_man": 0.959,
+     "rate": 0.982,
+     "se": 0.037
+    },
+    {
+     "delivered_per_man": 0.581,
+     "hi": 1.019,
+     "lo": 0.789,
+     "men": 1361,
+     "place": 5,
+     "projected_per_man": 0.641,
+     "rate": 0.906,
+     "se": 0.06
+    },
+    {
+     "delivered_per_man": 0.371,
+     "hi": 1.033,
+     "lo": 0.727,
+     "men": 1246,
+     "place": 6,
+     "projected_per_man": 0.423,
+     "rate": 0.877,
+     "se": 0.077
+    },
+    {
+     "delivered_per_man": 0.216,
+     "hi": 0.834,
+     "lo": 0.518,
+     "men": 1040,
+     "place": 7,
+     "projected_per_man": 0.315,
+     "rate": 0.686,
+     "se": 0.087
+    },
+    {
+     "delivered_per_man": 0.185,
+     "hi": 0.893,
+     "lo": 0.495,
+     "men": 792,
+     "place": 8,
+     "projected_per_man": 0.265,
+     "rate": 0.697,
+     "se": 0.103
+    },
+    {
+     "delivered_per_man": 0.096,
+     "hi": 0.628,
+     "lo": 0.23,
+     "men": 532,
+     "place": 9,
+     "projected_per_man": 0.232,
+     "rate": 0.414,
+     "se": 0.104
+    },
+    {
+     "delivered_per_man": 0.05,
+     "hi": 0.435,
+     "lo": 0.077,
+     "men": 330,
+     "place": 10,
+     "projected_per_man": 0.207,
+     "rate": 0.243,
+     "se": 0.095
+    },
+    {
+     "delivered_per_man": 0.009,
+     "hi": 0.293,
+     "lo": -0.15,
+     "men": 406,
+     "place": 11,
+     "projected_per_man": 0.177,
+     "rate": 0.05,
+     "se": 0.111
+    }
+   ]
+  },
+  "fade_slopes": {
+   "bullpen": [
+    1.025,
+    0.564,
+    0.447,
+    0.346,
+    0.193
+   ],
+   "lineup": [
+    0.813,
+    0.651,
+    0.509,
+    0.406,
+    0.322
+   ],
+   "rotation": [
+    1.13,
+    0.828,
+    0.699,
+    0.578,
+    0.519
+   ]
+  },
+  "fade_through_five_seasons": {
+   "bullpen": [
+    1.0,
+    0.55,
+    0.44,
+    0.34,
+    0.19
+   ],
+   "lineup": [
+    1.0,
+    0.8,
+    0.63,
+    0.5,
+    0.4
+   ],
+   "rotation": [
+    1.0,
+    0.73,
+    0.62,
+    0.51,
+    0.46
+   ]
+  },
+  "home_margin_profile": [
+   {
+    "first_string_off_own_position": 0.1895,
+    "first_string_where_never_played": 0.0598,
+    "margin": 0.0,
+    "r2_depth_chart": 0.2265,
+    "regulars": 10203,
+    "regulars_who_played_mostly_there": 0.795,
+    "rmse_depth_chart": 1.8507
+   },
+   {
+    "first_string_off_own_position": 0.1243,
+    "first_string_where_never_played": 0.05,
+    "margin": 0.25,
+    "r2_depth_chart": 0.2324,
+    "regulars": 10237,
+    "regulars_who_played_mostly_there": 0.8192,
+    "rmse_depth_chart": 1.8437
+   },
+   {
+    "first_string_off_own_position": 0.0953,
+    "first_string_where_never_played": 0.0392,
+    "margin": 0.5,
+    "r2_depth_chart": 0.2327,
+    "regulars": 10206,
+    "regulars_who_played_mostly_there": 0.8269,
+    "rmse_depth_chart": 1.8433
+   },
+   {
+    "first_string_off_own_position": 0.0742,
+    "first_string_where_never_played": 0.032,
+    "margin": 0.75,
+    "r2_depth_chart": 0.2344,
+    "regulars": 10153,
+    "regulars_who_played_mostly_there": 0.8345,
+    "rmse_depth_chart": 1.8412
+   },
+   {
+    "first_string_off_own_position": 0.0614,
+    "first_string_where_never_played": 0.026,
+    "margin": 1.0,
+    "r2_depth_chart": 0.2329,
+    "regulars": 10108,
+    "regulars_who_played_mostly_there": 0.8371,
+    "rmse_depth_chart": 1.843
+   },
+   {
+    "first_string_off_own_position": 0.0446,
+    "first_string_where_never_played": 0.0175,
+    "margin": 2.0,
+    "r2_depth_chart": 0.2312,
+    "regulars": 10020,
+    "regulars_who_played_mostly_there": 0.8431,
+    "rmse_depth_chart": 1.845
+   }
+  ],
+  "home_margin_profile_at_start_discount": [
+   {
+    "first_string_off_own_position": 0.1834,
+    "first_string_where_never_played": 0.0513,
+    "margin": 0.0,
+    "r2_depth_chart": 0.2283,
+    "regulars": 10218,
+    "regulars_who_played_mostly_there": 0.7972,
+    "rmse_depth_chart": 1.8486
+   },
+   {
+    "first_string_off_own_position": 0.122,
+    "first_string_where_never_played": 0.0416,
+    "margin": 0.25,
+    "r2_depth_chart": 0.2311,
+    "regulars": 10239,
+    "regulars_who_played_mostly_there": 0.82,
+    "rmse_depth_chart": 1.8452
+   },
+   {
+    "first_string_off_own_position": 0.0922,
+    "first_string_where_never_played": 0.0333,
+    "margin": 0.5,
+    "r2_depth_chart": 0.2344,
+    "regulars": 10194,
+    "regulars_who_played_mostly_there": 0.8288,
+    "rmse_depth_chart": 1.8412
+   },
+   {
+    "first_string_off_own_position": 0.0712,
+    "first_string_where_never_played": 0.026,
+    "margin": 0.75,
+    "r2_depth_chart": 0.2346,
+    "regulars": 10143,
+    "regulars_who_played_mostly_there": 0.8365,
+    "rmse_depth_chart": 1.841
+   },
+   {
+    "first_string_off_own_position": 0.0588,
+    "first_string_where_never_played": 0.0216,
+    "margin": 1.0,
+    "r2_depth_chart": 0.2334,
+    "regulars": 10089,
+    "regulars_who_played_mostly_there": 0.8386,
+    "rmse_depth_chart": 1.8425
+   },
+   {
+    "first_string_off_own_position": 0.0441,
+    "first_string_where_never_played": 0.0161,
+    "margin": 2.0,
+    "r2_depth_chart": 0.2313,
+    "regulars": 10014,
+    "regulars_who_played_mostly_there": 0.8437,
+    "rmse_depth_chart": 1.845
+   }
+  ],
+  "method": "weights = wins delivered for the club per win of projection, by place, relative to the regulars; see research/roster.md",
+  "off_position_profile": [
+   {
+    "at_dh": 91,
+    "delivered_relative": 0.887,
+    "dh_relative": 0.842,
+    "field_relative": 0.928,
+    "in_the_field": 103,
+    "men_off_position": 194,
+    "off": 0.6
+   },
+   {
+    "at_dh": 106,
+    "delivered_relative": 0.928,
+    "dh_relative": 0.9,
+    "field_relative": 0.951,
+    "in_the_field": 129,
+    "men_off_position": 235,
+    "off": 0.7
+   },
+   {
+    "at_dh": 114,
+    "delivered_relative": 0.936,
+    "dh_relative": 0.911,
+    "field_relative": 0.955,
+    "in_the_field": 150,
+    "men_off_position": 264,
+    "off": 0.75
+   },
+   {
+    "at_dh": 119,
+    "delivered_relative": 0.978,
+    "dh_relative": 0.948,
+    "field_relative": 0.999,
+    "in_the_field": 169,
+    "men_off_position": 288,
+    "off": 0.8
+   },
+   {
+    "at_dh": 130,
+    "delivered_relative": 0.988,
+    "dh_relative": 0.969,
+    "field_relative": 1.001,
+    "in_the_field": 179,
+    "men_off_position": 309,
+    "off": 0.85
+   },
+   {
+    "at_dh": 145,
+    "delivered_relative": 0.974,
+    "dh_relative": 0.947,
+    "field_relative": 0.992,
+    "in_the_field": 198,
+    "men_off_position": 343,
+    "off": 0.9
+   },
+   {
+    "at_dh": 153,
+    "delivered_relative": 0.964,
+    "dh_relative": 0.942,
+    "field_relative": 0.979,
+    "in_the_field": 218,
+    "men_off_position": 371,
+    "off": 0.95
+   },
+   {
+    "at_dh": 163,
+    "delivered_relative": 0.914,
+    "dh_relative": 0.946,
+    "field_relative": 0.894,
+    "in_the_field": 245,
+    "men_off_position": 408,
+    "off": 1.0
+   }
+  ],
+  "out_of_sample": [
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.359,
+    "r2_sum_of_projections": 0.35,
+    "rmse_depth_chart": 6.753,
+    "rmse_league_average": 8.434,
+    "rmse_sum_of_projections": 6.798,
+    "seasons_ahead": 0,
+    "target": "lineup"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.219,
+    "r2_sum_of_projections": 0.2,
+    "rmse_depth_chart": 4.744,
+    "rmse_league_average": 5.369,
+    "rmse_sum_of_projections": 4.804,
+    "seasons_ahead": 0,
+    "target": "rotation"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.029,
+    "r2_sum_of_projections": 0.028,
+    "rmse_depth_chart": 2.93,
+    "rmse_league_average": 2.973,
+    "rmse_sum_of_projections": 2.932,
+    "seasons_ahead": 0,
+    "target": "bullpen"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.198,
+    "r2_sum_of_projections": 0.178,
+    "rmse_depth_chart": 5.955,
+    "rmse_league_average": 6.647,
+    "rmse_sum_of_projections": 6.026,
+    "seasons_ahead": 0,
+    "target": "pitching"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.386,
+    "r2_sum_of_projections": 0.372,
+    "rmse_depth_chart": 8.386,
+    "rmse_league_average": 10.705,
+    "rmse_sum_of_projections": 8.48,
+    "seasons_ahead": 0,
+    "target": "club"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.218,
+    "r2_sum_of_projections": 0.209,
+    "rmse_depth_chart": 7.445,
+    "rmse_league_average": 8.418,
+    "rmse_sum_of_projections": 7.487,
+    "seasons_ahead": 1,
+    "target": "lineup"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.095,
+    "r2_sum_of_projections": 0.087,
+    "rmse_depth_chart": 5.102,
+    "rmse_league_average": 5.362,
+    "rmse_sum_of_projections": 5.124,
+    "seasons_ahead": 1,
+    "target": "rotation"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.005,
+    "r2_sum_of_projections": 0.005,
+    "rmse_depth_chart": 3.072,
+    "rmse_league_average": 3.08,
+    "rmse_sum_of_projections": 3.072,
+    "seasons_ahead": 1,
+    "target": "bullpen"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.078,
+    "r2_sum_of_projections": 0.071,
+    "rmse_depth_chart": 6.408,
+    "rmse_league_average": 6.674,
+    "rmse_sum_of_projections": 6.434,
+    "seasons_ahead": 1,
+    "target": "pitching"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.231,
+    "r2_sum_of_projections": 0.223,
+    "rmse_depth_chart": 9.426,
+    "rmse_league_average": 10.747,
+    "rmse_sum_of_projections": 9.473,
+    "seasons_ahead": 1,
+    "target": "club"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.12,
+    "r2_sum_of_projections": 0.11,
+    "rmse_depth_chart": 7.881,
+    "rmse_league_average": 8.402,
+    "rmse_sum_of_projections": 7.924,
+    "seasons_ahead": 2,
+    "target": "lineup"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.054,
+    "r2_sum_of_projections": 0.05,
+    "rmse_depth_chart": 5.245,
+    "rmse_league_average": 5.392,
+    "rmse_sum_of_projections": 5.255,
+    "seasons_ahead": 2,
+    "target": "rotation"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.005,
+    "r2_sum_of_projections": 0.007,
+    "rmse_depth_chart": 3.085,
+    "rmse_league_average": 3.093,
+    "rmse_sum_of_projections": 3.083,
+    "seasons_ahead": 2,
+    "target": "bullpen"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.044,
+    "r2_sum_of_projections": 0.041,
+    "rmse_depth_chart": 6.59,
+    "rmse_league_average": 6.739,
+    "rmse_sum_of_projections": 6.599,
+    "seasons_ahead": 2,
+    "target": "pitching"
+   },
+   {
+    "n": 1408,
+    "r2_depth_chart": 0.115,
+    "r2_sum_of_projections": 0.109,
+    "rmse_depth_chart": 10.139,
+    "rmse_league_average": 10.777,
+    "rmse_sum_of_projections": 10.171,
+    "seasons_ahead": 2,
+    "target": "club"
+   },
+   {
+    "n": 11893,
+    "r2_depth_chart": 0.234,
+    "r2_sum_of_projections": 0.181,
+    "rmse_depth_chart": 1.841,
+    "rmse_league_average": 2.104,
+    "rmse_sum_of_projections": 1.904,
+    "seasons_ahead": 0,
+    "target": "any position"
+   },
+   {
+    "n": 11893,
+    "r2_depth_chart": 0.129,
+    "r2_sum_of_projections": 0.096,
+    "rmse_depth_chart": 1.966,
+    "rmse_league_average": 2.106,
+    "rmse_sum_of_projections": 2.002,
+    "seasons_ahead": 1,
+    "target": "any position"
+   },
+   {
+    "n": 11893,
+    "r2_depth_chart": 0.067,
+    "r2_sum_of_projections": 0.053,
+    "rmse_depth_chart": 2.028,
+    "rmse_league_average": 2.1,
+    "rmse_sum_of_projections": 2.043,
+    "seasons_ahead": 2,
+    "target": "any position"
+   }
+  ],
+  "seasons": [
+   1969,
+   2019
+  ],
+  "squeeze_rule": "LINEUP: the acquisition test read the way that counts both men (the newcomer and the man he pushed aside) wherever they played that season: wins lost per win of cost the chart predicted, kept between 0 and 1 and rounded to the nearest 0.05. An incumbent who is moved on and plays elsewhere is not lost wins; that is trading from surplus. The honest range runs from the newcomer's own line alone (the low end) to the reading that counts only what the club itself got from the two men (the high end). ROTATION and BULLPEN: 0, stated and not fitted. The cost of crowding a staff cannot be tested with this design (the cost the chart predicts for a pitcher is small and tied up with how deep the staff already is, and the test cannot separate depth from crowding), so pitchers are counted the old way. That is not a finding that crowding pitchers costs nothing. IN SEASON: every share is multiplied by in_season_share, stated at 0.5: the test needs whole seasons and cannot be run for a move inside one, and an in-season chart cannot see injuries or this season's form. A judgment call.",
+  "squeeze_test": {
+   "bullpen": {
+    "average_cost_predicted": 0.104,
+    "average_projection": 0.612,
+    "cases": 1115,
+    "cost_90th_percentile": 0.149,
+    "cost_follows_incumbent_projection": 0.697,
+    "found": false,
+    "hi": 0.864,
+    "lo": -4.411,
+    "newcomer_alone": {
+     "coefficient": -1.532,
+     "hi": 0.574,
+     "lo": -4.039,
+     "se": 1.014
+    },
+    "newcomer_alone_any_club": {
+     "coefficient": -1.35,
+     "hi": 0.835,
+     "lo": -3.776,
+     "se": 1.052
+    },
+    "pair_coefficient": -1.663,
+    "pair_for_the_club": {
+     "coefficient": -1.663,
+     "hi": 0.864,
+     "lo": -4.411,
+     "se": 1.144
+    },
+    "pair_wherever_they_played": {
+     "coefficient": -1.151,
+     "hi": 1.376,
+     "lo": -3.768,
+     "se": 1.208
+    },
+    "pair_with_incumbent_projection_held": {
+     "coefficient": 1.878,
+     "hi": 5.296,
+     "lo": -2.025,
+     "se": 1.617
+    },
+    "range": {
+     "both_men_wherever_they_played": 1.0,
+     "high_for_the_club_only": 1.0,
+     "low_newcomer_alone": 1.0
+    },
+    "se": 1.144,
+    "share": 0.0,
+    "testable": false
+   },
+   "lineup": {
+    "average_cost_predicted": 0.099,
+    "average_projection": 1.916,
+    "cases": 1351,
+    "cost_90th_percentile": 0.189,
+    "cost_follows_incumbent_projection": 0.478,
+    "found": false,
+    "hi": 0.073,
+    "lo": -3.433,
+    "newcomer_alone": {
+     "coefficient": -0.293,
+     "hi": 0.663,
+     "lo": -1.355,
+     "se": 0.672
+    },
+    "newcomer_alone_any_club": {
+     "coefficient": -0.317,
+     "hi": 0.585,
+     "lo": -1.364,
+     "se": 0.677
+    },
+    "pair_coefficient": -1.659,
+    "pair_for_the_club": {
+     "coefficient": -1.659,
+     "hi": 0.073,
+     "lo": -3.433,
+     "se": 0.902
+    },
+    "pair_wherever_they_played": {
+     "coefficient": -0.721,
+     "hi": 0.905,
+     "lo": -2.528,
+     "se": 0.926
+    },
+    "pair_with_incumbent_projection_held": {
+     "coefficient": -1.056,
+     "hi": 1.042,
+     "lo": -3.163,
+     "se": 1.026
+    },
+    "range": {
+     "both_men_wherever_they_played": 0.72,
+     "high_for_the_club_only": 1.0,
+     "low_newcomer_alone": 0.29
+    },
+    "se": 0.902,
+    "share": 0.7,
+    "testable": true
+   },
+   "rotation": {
+    "average_cost_predicted": 0.215,
+    "average_projection": 1.796,
+    "cases": 635,
+    "cost_90th_percentile": 0.377,
+    "cost_follows_incumbent_projection": 0.553,
+    "found": false,
+    "hi": 3.454,
+    "lo": -0.035,
+    "newcomer_alone": {
+     "coefficient": 1.606,
+     "hi": 3.199,
+     "lo": 0.051,
+     "se": 0.727
+    },
+    "newcomer_alone_any_club": {
+     "coefficient": 1.804,
+     "hi": 3.366,
+     "lo": 0.287,
+     "se": 0.727
+    },
+    "pair_coefficient": 1.661,
+    "pair_for_the_club": {
+     "coefficient": 1.661,
+     "hi": 3.454,
+     "lo": -0.035,
+     "se": 0.875
+    },
+    "pair_wherever_they_played": {
+     "coefficient": 2.089,
+     "hi": 3.977,
+     "lo": 0.451,
+     "se": 0.89
+    },
+    "pair_with_incumbent_projection_held": {
+     "coefficient": 1.2,
+     "hi": 3.153,
+     "lo": -0.693,
+     "se": 1.053
+    },
+    "range": {
+     "both_men_wherever_they_played": 0.0,
+     "high_for_the_club_only": 0.0,
+     "low_newcomer_alone": 0.0
+    },
+    "se": 0.875,
+    "share": 0.0,
+    "testable": false
+   }
+  },
+  "weights_by_half": {
+   "fitted on even seasons, tested on odd": {
+    "bullpen": {
+     "b": [
+      1.0,
+      1.0,
+      0.98,
+      0.94,
+      0.94,
+      0.94,
+      0.93,
+      0.69,
+      0.69,
+      0.69
+     ],
+     "rest": 0.65
+    },
+    "lineup": {
+     "rest": 0.32,
+     "w": [
+      1.0,
+      0.87,
+      0.69
+     ]
+    },
+    "rotation": {
+     "a": [
+      1.0,
+      0.99,
+      0.99,
+      0.91,
+      0.88,
+      0.84,
+      0.84,
+      0.79,
+      0.35,
+      0.1
+     ],
+     "rest": 0.1
+    }
+   },
+   "fitted on odd seasons, tested on even": {
+    "bullpen": {
+     "b": [
+      1.0,
+      1.0,
+      1.0,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.66,
+      0.58,
+      0.58
+     ],
+     "rest": 0.58
+    },
+    "lineup": {
+     "rest": 0.41,
+     "w": [
+      1.0,
+      0.88,
+      0.53
+     ]
+    },
+    "rotation": {
+     "a": [
+      1.0,
+      1.0,
+      0.98,
+      0.98,
+      0.91,
+      0.91,
+      0.54,
+      0.54,
+      0.47,
+      0.38
+     ],
+     "rest": 0.0
+    }
+   }
+  }
+ },
+ "_rule5_report": {
+  "kept": 482,
+  "last_man_war": 0.106,
+  "mean_war_year1_if_kept": 0.084,
+  "mean_war_years2to6_if_kept": 0.912,
+  "picks": 630,
+  "returned_share": 0.235,
+  "share_of_all_picks_with_5plus_over_six": 0.076,
+  "share_of_all_picks_with_zero_or_less_over_six": 0.54,
+  "t_values": {
+   "later": {
+    "age": -2.54,
+    "const": 5.73,
+    "first_round": 2.24,
+    "pitcher": -1.86
+   },
+   "stick": {
+    "const": 26.57,
+    "first_round": 1.11,
+    "mlb_time": 4.04,
+    "pitcher": -2.4
+   },
+   "year1": {
+    "age": 2.27,
+    "const": 2.33,
+    "mlb_time": -1.73
+   }
+  }
+ },
+ "_tokens_report": {
+  "minor": {
+   "mean_war_next_six_seasons": 0.947,
+   "n": 2827,
+   "share_five_plus": 0.072,
+   "share_reached_majors": 0.498,
+   "share_zero_or_less": 0.719
+  },
+  "ptbnl": {
+   "mean_war_next_six_seasons": 0.834,
+   "n": 834,
+   "share_five_plus": 0.065,
+   "share_reached_majors": 0.621,
+   "share_zero_or_less": 0.7
+  }
+ },
+ "control": {
+  "contract_cap": 3,
+  "cost_share": {
+   "1987_1999": [
+    0.17,
+    0.123,
+    0.156,
+    0.338,
+    0.501,
+    0.622
+   ],
+   "2000_on": [
+    0.142,
+    0.099,
+    0.115,
+    0.261,
+    0.398,
+    0.549
+   ],
+   "through_1986": [
+    0.271,
+    0.21,
+    0.368,
+    0.423,
+    0.522,
+    0.701
+   ]
+  }
+ },
+ "market": {
+  "growth": 0.0,
+  "price": {
+   "1977": 183092,
+   "1978": 215820,
+   "1979": 318988,
+   "1980": 453579,
+   "1981": 581865,
+   "1982": 672884,
+   "1983": 721549,
+   "1984": 687425,
+   "1985": 584885,
+   "1986": 586325,
+   "1987": 726513,
+   "1988": 1005881,
+   "1989": 1279982,
+   "1990": 1573399,
+   "1991": 1874357,
+   "1992": 2150836,
+   "1993": 2191779,
+   "1994": 1999638,
+   "1995": 1863983,
+   "1996": 2020856,
+   "1997": 2540287,
+   "1998": 3104036,
+   "1999": 3431628,
+   "2000": 3918569,
+   "2001": 4504837,
+   "2002": 4080104,
+   "2003": 3374168,
+   "2004": 3541317,
+   "2005": 4334367,
+   "2006": 5525466,
+   "2007": 6760765,
+   "2008": 7466982,
+   "2009": 6670606,
+   "2010": 5896818,
+   "2011": 6307323,
+   "2012": 7010494,
+   "2013": 7978399,
+   "2014": 9456667,
+   "2015": 9911859,
+   "2016": 9324247,
+   "2017": 8773986,
+   "2018": 8264433,
+   "2019": 8288529,
+   "2020": 8051342,
+   "2021": 7918993,
+   "2022": 9037644
+  },
+  "today": 2021,
+  "trend_growth_per_year": 0.0845
+ },
+ "odds": {
+  "a": -0.2,
+  "b": 3.54,
+  "beta1": 0.423,
+  "beta2": 0.155,
+  "exp1": -19.6,
+  "gamma": 0.6,
+  "k": 118.0,
+  "k0": 69.0,
+  "kappa": 0.0309,
+  "pennant_logit_per_win": 0.0897,
+  "phi": 0.68,
+  "sd_E": 6.1
+ },
+ "projection": {
+  "H": {
+   "R": 0.6929,
+   "a0": 28.4391,
+   "c0": 0.1335,
+   "c1": 0.4582,
+   "c2": 0.09,
+   "c3": 0.0711,
+   "mu": 0.6958,
+   "q0": 0.9024,
+   "q1": 0.028,
+   "qa": 31.0001,
+   "s1": 0.2534,
+   "s2": 0.0295,
+   "sd": {
+    "h1": 1.151,
+    "h3": 1.186,
+    "h5": 1.084
+   },
+   "w2": 0.6491,
+   "w3": 0.4926
+  },
+  "RP": {
+   "R": 1.9905,
+   "a0": 27.3847,
+   "c0": -0.1413,
+   "c1": 0.3234,
+   "c2": 0.0749,
+   "c3": 0.1197,
+   "mu": 1.6465,
+   "q0": 0.8702,
+   "q1": 0.0201,
+   "qa": 31.8299,
+   "s1": 0.2028,
+   "s2": 0.0069,
+   "sd": {
+    "h1": 0.808,
+    "h3": 0.774,
+    "h5": 0.671
+   },
+   "w2": 0.4508,
+   "w3": 0.1951
+  },
+  "SP": {
+   "R": 0.8137,
+   "a0": 27.7223,
+   "c0": 0.0158,
+   "c1": 0.4399,
+   "c2": 0.1635,
+   "c3": 0.0372,
+   "mu": 2.213,
+   "q0": 0.8851,
+   "q1": 0.0078,
+   "qa": 33.3044,
+   "s1": 0.1931,
+   "s2": 0.0226,
+   "sd": {
+    "h1": 1.562,
+    "h3": 1.549,
+    "h5": 1.395
+   },
+   "w2": 0.591,
+   "w3": 0.4431
+  }
+ },
+ "prospects": {
+  "calibration": {
+   "pedigree": {
+    "chance": {
+     "chance": [
+      0.0,
+      0.00262,
+      0.00909,
+      0.02848,
+      0.04699,
+      0.05053,
+      0.08318,
+      0.13639,
+      0.16129,
+      0.23578,
+      0.32529,
+      0.42829,
+      0.53469,
+      0.58808,
+      0.66316,
+      0.82759,
+      1.0
+     ],
+     "raw": [
+      0.0,
+      0.00663,
+      0.0149,
+      0.02785,
+      0.04361,
+      0.06286,
+      0.08673,
+      0.12267,
+      0.1727,
+      0.24198,
+      0.34265,
+      0.44358,
+      0.54553,
+      0.64501,
+      0.74559,
+      0.85896,
+      1.0
+     ],
+     "rows": [
+      0,
+      3813,
+      3409,
+      5583,
+      6235,
+      16247,
+      17108,
+      20376,
+      9678,
+      8737,
+      3400,
+      1527,
+      735,
+      386,
+      190,
+      116,
+      0
+     ]
+    },
+    "value": {
+     "cap": 5.76625,
+     "cap_players": 113,
+     "cap_rows": 132,
+     "raw": [
+      0.0,
+      0.59331,
+      0.88588,
+      1.26427,
+      1.76126,
+      2.25882,
+      2.72918,
+      3.35881,
+      4.4099,
+      5.53491
+     ],
+     "rows": [
+      0,
+      263,
+      397,
+      1221,
+      1780,
+      3292,
+      2637,
+      1638,
+      379,
+      132
+     ],
+     "value": [
+      0.0,
+      0.5766,
+      0.88077,
+      1.22198,
+      1.81278,
+      2.38276,
+      2.64799,
+      3.20977,
+      4.37416,
+      5.76625
+     ]
+    }
+   },
+   "stats": {
+    "chance": {
+     "chance": [
+      0.0,
+      0.00608,
+      0.01177,
+      0.02124,
+      0.03573,
+      0.05921,
+      0.08846,
+      0.13309,
+      0.17828,
+      0.25991,
+      0.34893,
+      0.44647,
+      0.52811,
+      0.61962,
+      0.70806,
+      0.80053,
+      0.87391,
+      0.93,
+      0.95683,
+      0.98958,
+      1.0
+     ],
+     "raw": [
+      0.0,
+      0.00493,
+      0.01498,
+      0.02736,
+      0.04228,
+      0.06183,
+      0.08684,
+      0.12307,
+      0.17367,
+      0.24531,
+      0.34697,
+      0.44715,
+      0.54734,
+      0.6471,
+      0.74843,
+      0.83555,
+      0.8987,
+      0.94146,
+      0.96901,
+      0.98852,
+      1.0
+     ],
+     "rows": [
+      0,
+      10196,
+      9856,
+      13512,
+      11671,
+      14778,
+      11045,
+      14847,
+      9771,
+      12258,
+      7397,
+      5044,
+      3628,
+      2650,
+      1973,
+      1133,
+      571,
+      300,
+      139,
+      96,
+      0
+     ]
+    },
+    "value": {
+     "cap": 12.87828,
+     "cap_players": 108,
+     "cap_rows": 148,
+     "raw": [
+      0.0,
+      0.36515,
+      0.62987,
+      0.87337,
+      1.23512,
+      1.73675,
+      2.23481,
+      2.73262,
+      3.43906,
+      4.44554,
+      5.42246,
+      6.7817,
+      8.88075,
+      12.94754
+     ],
+     "rows": [
+      0,
+      1641,
+      2513,
+      2667,
+      4627,
+      3137,
+      2058,
+      1415,
+      1565,
+      716,
+      361,
+      352,
+      139,
+      148
+     ],
+     "value": [
+      0.0,
+      0.41345,
+      0.70085,
+      0.90233,
+      1.21015,
+      1.80793,
+      2.08003,
+      3.08638,
+      3.29774,
+      4.37685,
+      5.52414,
+      6.1622,
+      8.64886,
+      12.87828
+     ]
+    }
+   }
+  },
+  "comps": {
+   "pedigree": {
+    "edges": [
+     0.0,
+     0.02,
+     0.05,
+     0.1,
+     0.2,
+     0.35,
+     0.5,
+     0.75,
+     1.0,
+     1.5
+    ],
+    "rows": [
+     {
+      "from": 0.0,
+      "mean_rating": 0.0058,
+      "mean_war6": 0.0139,
+      "n": 9857,
+      "reached": 0.0086,
+      "regular": 0.0006,
+      "star": 0.0001,
+      "to": 0.02
+     },
+     {
+      "from": 0.02,
+      "mean_rating": 0.0343,
+      "mean_war6": 0.0629,
+      "n": 6416,
+      "reached": 0.0475,
+      "regular": 0.0041,
+      "star": 0.0008,
+      "to": 0.05
+     },
+     {
+      "from": 0.05,
+      "mean_rating": 0.0755,
+      "mean_war6": 0.0812,
+      "n": 10470,
+      "reached": 0.0691,
+      "regular": 0.0048,
+      "star": 0.0008,
+      "to": 0.1
+     },
+     {
+      "from": 0.1,
+      "mean_rating": 0.1475,
+      "mean_war6": 0.1152,
+      "n": 24694,
+      "reached": 0.0695,
+      "regular": 0.0075,
+      "star": 0.0014,
+      "to": 0.2
+     },
+     {
+      "from": 0.2,
+      "mean_rating": 0.2742,
+      "mean_war6": 0.2897,
+      "n": 22066,
+      "reached": 0.1307,
+      "regular": 0.0195,
+      "star": 0.0047,
+      "to": 0.35
+     },
+     {
+      "from": 0.35,
+      "mean_rating": 0.4099,
+      "mean_war6": 0.4393,
+      "n": 11625,
+      "reached": 0.1697,
+      "regular": 0.0295,
+      "star": 0.0077,
+      "to": 0.5
+     },
+     {
+      "from": 0.5,
+      "mean_rating": 0.6074,
+      "mean_war6": 0.5688,
+      "n": 5940,
+      "reached": 0.2448,
+      "regular": 0.037,
+      "star": 0.0098,
+      "to": 0.75
+     },
+     {
+      "from": 0.75,
+      "mean_rating": 0.8581,
+      "mean_war6": 0.7714,
+      "n": 2569,
+      "reached": 0.3153,
+      "regular": 0.0487,
+      "star": 0.0136,
+      "to": 1.0
+     },
+     {
+      "from": 1.0,
+      "mean_rating": 1.205,
+      "mean_war6": 1.2197,
+      "n": 2103,
+      "reached": 0.3885,
+      "regular": 0.0751,
+      "star": 0.0281,
+      "to": 1.5
+     },
+     {
+      "from": 1.5,
+      "mean_rating": 2.3068,
+      "mean_war6": 2.2566,
+      "n": 1800,
+      "reached": 0.5383,
+      "regular": 0.1344,
+      "star": 0.0494,
+      "to": null
+     }
+    ]
+   },
+   "stats": {
+    "edges": [
+     0.0,
+     0.02,
+     0.05,
+     0.1,
+     0.2,
+     0.35,
+     0.5,
+     0.75,
+     1.0,
+     1.5,
+     2.0,
+     3.0,
+     5.0
+    ],
+    "rows": [
+     {
+      "from": 0.0,
+      "mean_rating": 0.0082,
+      "mean_war6": 0.0125,
+      "n": 36068,
+      "reached": 0.0176,
+      "regular": 0.0007,
+      "star": 0.0002,
+      "to": 0.02
+     },
+     {
+      "from": 0.02,
+      "mean_rating": 0.033,
+      "mean_war6": 0.0326,
+      "n": 20971,
+      "reached": 0.0515,
+      "regular": 0.0016,
+      "star": 0.0001,
+      "to": 0.05
+     },
+     {
+      "from": 0.05,
+      "mean_rating": 0.0724,
+      "mean_war6": 0.0901,
+      "n": 17545,
+      "reached": 0.0993,
+      "regular": 0.0047,
+      "star": 0.001,
+      "to": 0.1
+     },
+     {
+      "from": 0.1,
+      "mean_rating": 0.1437,
+      "mean_war6": 0.1274,
+      "n": 17607,
+      "reached": 0.1549,
+      "regular": 0.0068,
+      "star": 0.0009,
+      "to": 0.2
+     },
+     {
+      "from": 0.2,
+      "mean_rating": 0.2661,
+      "mean_war6": 0.2646,
+      "n": 12244,
+      "reached": 0.2313,
+      "regular": 0.0163,
+      "star": 0.0027,
+      "to": 0.35
+     },
+     {
+      "from": 0.35,
+      "mean_rating": 0.4185,
+      "mean_war6": 0.3838,
+      "n": 6650,
+      "reached": 0.3017,
+      "regular": 0.0245,
+      "star": 0.0048,
+      "to": 0.5
+     },
+     {
+      "from": 0.5,
+      "mean_rating": 0.6118,
+      "mean_war6": 0.5651,
+      "n": 6351,
+      "reached": 0.3746,
+      "regular": 0.0361,
+      "star": 0.0083,
+      "to": 0.75
+     },
+     {
+      "from": 0.75,
+      "mean_rating": 0.8658,
+      "mean_war6": 0.8484,
+      "n": 3536,
+      "reached": 0.4615,
+      "regular": 0.0543,
+      "star": 0.0127,
+      "to": 1.0
+     },
+     {
+      "from": 1.0,
+      "mean_rating": 1.2167,
+      "mean_war6": 1.2487,
+      "n": 3976,
+      "reached": 0.5335,
+      "regular": 0.0858,
+      "star": 0.0184,
+      "to": 1.5
+     },
+     {
+      "from": 1.5,
+      "mean_rating": 1.7299,
+      "mean_war6": 1.6166,
+      "n": 1921,
+      "reached": 0.6106,
+      "regular": 0.1156,
+      "star": 0.0255,
+      "to": 2.0
+     },
+     {
+      "from": 2.0,
+      "mean_rating": 2.4332,
+      "mean_war6": 2.5099,
+      "n": 2179,
+      "reached": 0.6985,
+      "regular": 0.167,
+      "star": 0.0491,
+      "to": 3.0
+     },
+     {
+      "from": 3.0,
+      "mean_rating": 3.793,
+      "mean_war6": 3.8336,
+      "n": 1190,
+      "reached": 0.7672,
+      "regular": 0.2563,
+      "star": 0.0773,
+      "to": 5.0
+     },
+     {
+      "from": 5.0,
+      "mean_rating": 7.4971,
+      "mean_war6": 7.7984,
+      "n": 627,
+      "reached": 0.9234,
+      "regular": 0.4466,
+      "star": 0.1978,
+      "to": null
+     }
+    ]
+   },
+   "traded": {
+    "pedigree": {
+     "edges": [
+      0.0,
+      0.2,
+      0.35,
+      0.5,
+      0.75,
+      1.0
+     ],
+     "rows": [
+      {
+       "from": 0.0,
+       "mean_rating": 0.1349,
+       "mean_war6": 0.5606,
+       "n": 17,
+       "reached": 0.4706,
+       "regular": 0.0588,
+       "star": 0.0,
+       "to": 0.2
+      },
+      {
+       "from": 0.2,
+       "mean_rating": 0.2864,
+       "mean_war6": 0.5436,
+       "n": 36,
+       "reached": 0.5,
+       "regular": 0.0556,
+       "star": 0.0,
+       "to": 0.35
+      },
+      {
+       "from": 0.35,
+       "mean_rating": 0.433,
+       "mean_war6": 0.6369,
+       "n": 69,
+       "reached": 0.4203,
+       "regular": 0.0435,
+       "star": 0.0,
+       "to": 0.5
+      },
+      {
+       "from": 0.5,
+       "mean_rating": 0.6289,
+       "mean_war6": 0.7262,
+       "n": 108,
+       "reached": 0.4444,
+       "regular": 0.037,
+       "star": 0.0093,
+       "to": 0.75
+      },
+      {
+       "from": 0.75,
+       "mean_rating": 0.8898,
+       "mean_war6": 0.6574,
+       "n": 166,
+       "reached": 0.4759,
+       "regular": 0.0361,
+       "star": 0.0181,
+       "to": 1.0
+      },
+      {
+       "from": 1.0,
+       "mean_rating": 1.3886,
+       "mean_war6": 1.3768,
+       "n": 485,
+       "reached": 0.4701,
+       "regular": 0.0948,
+       "star": 0.0268,
+       "to": null
+      }
+     ]
+    },
+    "stats": {
+     "edges": [
+      0.0,
+      0.2,
+      0.35,
+      0.5,
+      0.75,
+      1.0,
+      1.5,
+      2.0,
+      3.0
+     ],
+     "rows": [
+      {
+       "from": 0.0,
+       "mean_rating": 0.1208,
+       "mean_war6": 0.0745,
+       "n": 184,
+       "reached": 0.2065,
+       "regular": 0.0,
+       "star": 0.0,
+       "to": 0.2
+      },
+      {
+       "from": 0.2,
+       "mean_rating": 0.2729,
+       "mean_war6": 0.1809,
+       "n": 215,
+       "reached": 0.3116,
+       "regular": 0.0,
+       "star": 0.0,
+       "to": 0.35
+      },
+      {
+       "from": 0.35,
+       "mean_rating": 0.4207,
+       "mean_war6": 0.3671,
+       "n": 235,
+       "reached": 0.434,
+       "regular": 0.0085,
+       "star": 0.0,
+       "to": 0.5
+      },
+      {
+       "from": 0.5,
+       "mean_rating": 0.611,
+       "mean_war6": 0.6033,
+       "n": 328,
+       "reached": 0.4909,
+       "regular": 0.0427,
+       "star": 0.0061,
+       "to": 0.75
+      },
+      {
+       "from": 0.75,
+       "mean_rating": 0.8683,
+       "mean_war6": 0.7514,
+       "n": 215,
+       "reached": 0.5674,
+       "regular": 0.0419,
+       "star": 0.0093,
+       "to": 1.0
+      },
+      {
+       "from": 1.0,
+       "mean_rating": 1.214,
+       "mean_war6": 1.3765,
+       "n": 289,
+       "reached": 0.6159,
+       "regular": 0.083,
+       "star": 0.0277,
+       "to": 1.5
+      },
+      {
+       "from": 1.5,
+       "mean_rating": 1.7275,
+       "mean_war6": 1.9332,
+       "n": 128,
+       "reached": 0.6641,
+       "regular": 0.1484,
+       "star": 0.0391,
+       "to": 2.0
+      },
+      {
+       "from": 2.0,
+       "mean_rating": 2.5228,
+       "mean_war6": 3.1404,
+       "n": 161,
+       "reached": 0.795,
+       "regular": 0.2236,
+       "star": 0.0683,
+       "to": 3.0
+      },
+      {
+       "from": 3.0,
+       "mean_rating": 3.4255,
+       "mean_war6": 1.7249,
+       "n": 29,
+       "reached": 0.7586,
+       "regular": 0.1379,
+       "star": 0.0,
+       "to": null
+      }
+     ]
+    }
+   }
+  },
+  "fitted_on": {
+   "data_through": 2025,
+   "full_season_war": true,
+   "mornings": [
+    1990,
+    2013
+   ],
+   "pedigree_mornings": [
+    1969,
+    1989
+   ]
+  },
+  "in_season": {
+   "day_of_year": [
+    91,
+    121,
+    152,
+    182,
+    213,
+    244
+   ],
+   "no_line": {
+    "reach": {
+     "double_a": [
+      0.0144,
+      -0.0541,
+      -0.1169,
+      -0.1789,
+      -0.2459,
+      -0.3131
+     ],
+     "high_a": [
+      0.0041,
+      -0.0099,
+      -0.0231,
+      -0.037,
+      -0.0542,
+      -0.0778
+     ],
+     "single_a_and_below": [
+      0.007,
+      0.0035,
+      0.0021,
+      -0.0006,
+      -0.0036,
+      -0.008
+     ],
+     "triple_a": [
+      0.0176,
+      -0.1342,
+      -0.2663,
+      -0.404,
+      -0.5196,
+      -0.6386
+     ]
+    },
+    "value": {
+     "double_a": [
+      0.0061,
+      -0.054,
+      -0.108,
+      -0.1641,
+      -0.1942,
+      -0.2345
+     ],
+     "high_a": [
+      0.0046,
+      -0.0011,
+      -0.008,
+      -0.0292,
+      -0.0512,
+      -0.0852
+     ],
+     "single_a_and_below": [
+      0.0008,
+      -0.0023,
+      -0.0031,
+      -0.0041,
+      -0.0075,
+      -0.0098
+     ],
+     "triple_a": [
+      -0.0095,
+      -0.1355,
+      -0.2109,
+      -0.2418,
+      -0.3064,
+      -0.3992
+     ]
+    },
+    "years": {
+     "double_a": [
+      0.0034,
+      0.0731,
+      0.138,
+      0.2032,
+      0.2713,
+      0.3408
+     ],
+     "high_a": [
+      0.0007,
+      0.0145,
+      0.0277,
+      0.0426,
+      0.0594,
+      0.082
+     ],
+     "single_a_and_below": [
+      0.0,
+      0.0026,
+      0.0037,
+      0.0056,
+      0.0079,
+      0.0117
+     ],
+     "triple_a": [
+      0.0061,
+      0.1735,
+      0.3035,
+      0.4413,
+      0.5556,
+      0.6745
+     ]
+    }
+   },
+   "to_date": {
+    "reach": {
+     "double_a": [
+      0.1431,
+      0.1299,
+      0.1176,
+      0.1045,
+      0.0879,
+      0.0689
+     ],
+     "high_a": [
+      0.0138,
+      0.0103,
+      0.0092,
+      0.0089,
+      0.0085,
+      0.0081
+     ],
+     "single_a_and_below": [
+      0.0084,
+      0.0079,
+      0.0077,
+      0.0077,
+      0.0077,
+      0.0076
+     ],
+     "triple_a": [
+      0.841,
+      0.7046,
+      0.5801,
+      0.4607,
+      0.3447,
+      0.2368
+     ]
+    },
+    "value": {
+     "double_a": [
+      0.0431,
+      0.0347,
+      0.0313,
+      0.0202,
+      0.0122,
+      -0.0055
+     ],
+     "high_a": [
+      0.0031,
+      0.002,
+      0.0007,
+      0.0006,
+      0.0004,
+      0.0005
+     ],
+     "single_a_and_below": [
+      -0.0001,
+      -0.0002,
+      -0.0002,
+      -0.0002,
+      -0.0002,
+      -0.0
+     ],
+     "triple_a": [
+      0.2087,
+      0.1773,
+      0.1361,
+      0.1069,
+      0.0707,
+      0.0392
+     ]
+    },
+    "years": {
+     "double_a": [
+      -0.1311,
+      -0.12,
+      -0.109,
+      -0.0953,
+      -0.0784,
+      -0.0566
+     ],
+     "high_a": [
+      -0.0079,
+      -0.0056,
+      -0.0047,
+      -0.0045,
+      -0.0043,
+      -0.0036
+     ],
+     "single_a_and_below": [
+      -0.0012,
+      -0.0008,
+      -0.0006,
+      -0.0006,
+      -0.0006,
+      -0.0006
+     ],
+     "triple_a": [
+      -0.8272,
+      -0.7163,
+      -0.6057,
+      -0.4909,
+      -0.3747,
+      -0.2539
+     ]
+    }
+   }
+  },
+  "pedigree": {
+   "reach": {
+    "age_old": -0.46448,
+    "age_young": -0.20736,
+    "const": -2.36462,
+    "drafted": 1.25113,
+    "high_school": -0.82863,
+    "pick": -0.7481,
+    "pro_seasons": 0.28014
+   },
+   "value": {
+    "age_old": -0.19729,
+    "age_young": -0.04961,
+    "const": 0.77493,
+    "drafted": -0.10868,
+    "high_school": 0.12807,
+    "pick": -0.15401,
+    "pro_seasons": -0.07323
+   },
+   "years": {
+    "age_old": -0.06508,
+    "age_young": -0.1253,
+    "const": 0.5394,
+    "drafted": -0.059,
+    "high_school": -0.01177,
+    "pick": 0.14099,
+    "pro_seasons": -0.1548
+   }
+  },
+  "shape": {
+   "age_clip": [
+    -5.0,
+    8.0
+   ],
+   "ballast": {
+    "bb": 150.0,
+    "k": 100.0,
+    "ops": 300.0,
+    "runs": 450.0,
+    "so": 150.0,
+    "walks": 200.0
+   },
+   "decay": 0.5,
+   "fade_years": 6.0,
+   "pedigree_age_clip": [
+    16.0,
+    34.0
+   ],
+   "pedigree_age_knot": 22.0,
+   "pedigree_pro_clip": [
+    1.0,
+    12.0
+   ],
+   "pedigree_typical_age": {
+    "1": 21.0,
+    "10": 28.0,
+    "11": 29.0,
+    "12": 33.0,
+    "2": 21.0,
+    "3": 22.0,
+    "4": 23.0,
+    "5": 24.0,
+    "6": 25.0,
+    "7": 25.0,
+    "8": 26.0,
+    "9": 27.0
+   },
+   "pick_ref": 300.0,
+   "position_share": {
+    "catcher": 0.1895,
+    "centre_field": 0.2883,
+    "outfield": 0.3406,
+    "shortstop": 0.2276
+   },
+   "pro_clip": [
+    1.0,
+    10.0
+   ],
+   "pro_ref": 3.0,
+   "pt_cap": {
+    "hitter": 650.0,
+    "pitcher": 600.0
+   },
+   "pt_ref": 300.0,
+   "rate_ballast": 100.0,
+   "run_ratio_cap": 9.99,
+   "typical_age": {
+    "double_a": 24.0,
+    "foreign_rookie": 18.0,
+    "high_a": 23.0,
+    "mexican": 27.0,
+    "rookie": 20.0,
+    "short_a": 21.0,
+    "single_a": 22.0,
+    "triple_a": 25.0
+   }
+  },
+  "spread": {
+   "in_season": {
+    "players": [
+     6666,
+     4797,
+     12461,
+     7697,
+     10872,
+     13631,
+     21315,
+     55243
+    ],
+    "shares": [
+     [
+      0.0071,
+      0.0845,
+      0.1506,
+      0.1952,
+      0.2098,
+      0.1961,
+      0.1089,
+      0.0297,
+      0.0105,
+      0.005,
+      0.0016,
+      0.0009
+     ],
+     [
+      0.0037,
+      0.0647,
+      0.1201,
+      0.1702,
+      0.1992,
+      0.2098,
+      0.1672,
+      0.0485,
+      0.0117,
+      0.0023,
+      0.0025,
+      0.0002
+     ],
+     [
+      0.0004,
+      0.0337,
+      0.0894,
+      0.1533,
+      0.1965,
+      0.2093,
+      0.1842,
+      0.086,
+      0.0264,
+      0.0131,
+      0.0052,
+      0.0024
+     ],
+     [
+      0.0,
+      0.0144,
+      0.0733,
+      0.1352,
+      0.1731,
+      0.1907,
+      0.1922,
+      0.1384,
+      0.0535,
+      0.0155,
+      0.01,
+      0.0038
+     ],
+     [
+      0.0001,
+      0.0076,
+      0.0437,
+      0.0909,
+      0.1554,
+      0.1969,
+      0.2063,
+      0.1593,
+      0.0904,
+      0.0358,
+      0.0087,
+      0.0049
+     ],
+     [
+      0.0,
+      0.0008,
+      0.0183,
+      0.0642,
+      0.1249,
+      0.1701,
+      0.1971,
+      0.1876,
+      0.1399,
+      0.0634,
+      0.0242,
+      0.0094
+     ],
+     [
+      0.0,
+      0.0,
+      0.0155,
+      0.0433,
+      0.0981,
+      0.1449,
+      0.191,
+      0.2083,
+      0.1573,
+      0.0867,
+      0.0389,
+      0.0159
+     ],
+     [
+      0.0,
+      0.0005,
+      0.0005,
+      0.0165,
+      0.0471,
+      0.1115,
+      0.1551,
+      0.1872,
+      0.1996,
+      0.1563,
+      0.0865,
+      0.0393
+     ]
+    ],
+    "years": [
+     1.139,
+     1.452,
+     2.004,
+     2.491,
+     3.018,
+     3.504,
+     4.128,
+     5.833
+    ]
+   },
+   "morning": {
+    "players": [
+     4580,
+     13725,
+     10531,
+     11599,
+     13702,
+     14165,
+     14233,
+     18555,
+     29775
+    ],
+    "shares": [
+     [
+      0.0632,
+      0.1294,
+      0.1707,
+      0.1974,
+      0.1827,
+      0.1888,
+      0.0496,
+      0.0125,
+      0.0034,
+      0.0018,
+      0.0005,
+      0.0
+     ],
+     [
+      0.0376,
+      0.0943,
+      0.1546,
+      0.1967,
+      0.2086,
+      0.1935,
+      0.0776,
+      0.0213,
+      0.0105,
+      0.0034,
+      0.0013,
+      0.0007
+     ],
+     [
+      0.0138,
+      0.0702,
+      0.1275,
+      0.1673,
+      0.193,
+      0.199,
+      0.1373,
+      0.0547,
+      0.0167,
+      0.0129,
+      0.0052,
+      0.0023
+     ],
+     [
+      0.0076,
+      0.0448,
+      0.0912,
+      0.1583,
+      0.1969,
+      0.2044,
+      0.1592,
+      0.0891,
+      0.0341,
+      0.0086,
+      0.0047,
+      0.0011
+     ],
+     [
+      0.0007,
+      0.0182,
+      0.0639,
+      0.126,
+      0.1689,
+      0.199,
+      0.1877,
+      0.1394,
+      0.0632,
+      0.0228,
+      0.0087,
+      0.0017
+     ],
+     [
+      0.0,
+      0.0181,
+      0.0477,
+      0.1056,
+      0.1476,
+      0.1978,
+      0.2067,
+      0.1492,
+      0.073,
+      0.0332,
+      0.0145,
+      0.0065
+     ],
+     [
+      0.0,
+      0.0066,
+      0.0265,
+      0.0739,
+      0.14,
+      0.1605,
+      0.1914,
+      0.1796,
+      0.1357,
+      0.0609,
+      0.0183,
+      0.0068
+     ],
+     [
+      0.0,
+      0.0,
+      0.0185,
+      0.0444,
+      0.1121,
+      0.1676,
+      0.2002,
+      0.2055,
+      0.1357,
+      0.0753,
+      0.0326,
+      0.0081
+     ],
+     [
+      0.0014,
+      0.002,
+      0.011,
+      0.0297,
+      0.0764,
+      0.1297,
+      0.1689,
+      0.189,
+      0.1811,
+      0.1116,
+      0.0664,
+      0.0328
+     ]
+    ],
+    "years": [
+     0.633,
+     1.009,
+     1.484,
+     2.012,
+     2.504,
+     3.003,
+     3.499,
+     4.109,
+     5.572
+    ]
+   }
+  },
+  "stats": {
+   "hitter": {
+    "reach": {
+     "age": -0.49023,
+     "bats_left": -0.03592,
+     "bats_switch": 0.16237,
+     "catcher": 0.9524,
+     "centre_field": 0.54459,
+     "drafted": 0.36094,
+     "high_school": -0.42045,
+     "home_runs": 0.23735,
+     "level:double_a": -2.26637,
+     "level:foreign_rookie": -3.46975,
+     "level:high_a": -2.91879,
+     "level:mexican": -7.07999,
+     "level:rookie": -2.69441,
+     "level:short_a": -2.47736,
+     "level:single_a": -3.03546,
+     "level:triple_a": -1.41586,
+     "ops": 0.33985,
+     "outfield": -0.18273,
+     "pick": -0.72622,
+     "playing_time": 0.32234,
+     "pro_seasons": -0.02886,
+     "shortstop": 0.93927,
+     "split_levels": -0.30699,
+     "steals": 0.09323,
+     "strikeouts": -0.19023,
+     "walks": -0.03497
+    },
+    "value": {
+     "age": -0.30668,
+     "bats_left": -0.14766,
+     "bats_switch": -0.09257,
+     "catcher": -0.0657,
+     "centre_field": 0.31183,
+     "drafted": 0.15471,
+     "high_school": -0.17653,
+     "home_runs": 0.01115,
+     "level:double_a": -0.2261,
+     "level:foreign_rookie": -0.01212,
+     "level:high_a": -0.26523,
+     "level:mexican": -0.60169,
+     "level:rookie": -0.03973,
+     "level:short_a": -0.14043,
+     "level:single_a": -0.2881,
+     "level:triple_a": -0.26395,
+     "ops": 0.22636,
+     "outfield": 0.09538,
+     "pick": -0.21557,
+     "playing_time": -0.00285,
+     "pro_seasons": -0.07076,
+     "shortstop": 0.32596,
+     "split_levels": -0.10033,
+     "steals": 0.03898,
+     "strikeouts": -0.13172,
+     "walks": 0.04523
+    },
+    "years": {
+     "age": 0.00551,
+     "bats_left": -0.02009,
+     "bats_switch": -0.10135,
+     "catcher": -0.0567,
+     "centre_field": -0.13137,
+     "drafted": 1e-05,
+     "high_school": 0.13479,
+     "home_runs": -0.04237,
+     "level:double_a": 0.45435,
+     "level:foreign_rookie": 1.80131,
+     "level:high_a": 1.01209,
+     "level:mexican": 1.82117,
+     "level:rookie": 1.47738,
+     "level:short_a": 1.37312,
+     "level:single_a": 1.28121,
+     "level:triple_a": -0.03859,
+     "ops": -0.08876,
+     "outfield": 0.06868,
+     "pick": 0.1092,
+     "playing_time": -0.03986,
+     "pro_seasons": -0.02129,
+     "shortstop": -0.02476,
+     "split_levels": 0.05993,
+     "steals": -0.0389,
+     "strikeouts": 0.00993,
+     "walks": 0.01558
+    }
+   },
+   "pitcher": {
+    "reach": {
+     "age": -0.29224,
+     "drafted": 0.19224,
+     "high_school": -0.07196,
+     "level:double_a": -1.54901,
+     "level:foreign_rookie": -2.76822,
+     "level:high_a": -2.06121,
+     "level:mexican": -5.11993,
+     "level:rookie": -2.08279,
+     "level:short_a": -1.94518,
+     "level:single_a": -2.06104,
+     "level:triple_a": -1.052,
+     "pick": -0.55033,
+     "playing_time": 0.21044,
+     "pro_seasons": 0.00297,
+     "runs": -0.19264,
+     "split_levels": -0.07252,
+     "starter": 0.75376,
+     "strikeouts": 0.36458,
+     "throws_left": -0.00906,
+     "walks": -0.05972
+    },
+    "value": {
+     "age": -0.16594,
+     "drafted": -0.14231,
+     "high_school": -0.00473,
+     "level:double_a": -0.37855,
+     "level:foreign_rookie": -0.23975,
+     "level:high_a": -0.5593,
+     "level:mexican": -0.53796,
+     "level:rookie": -0.36995,
+     "level:short_a": -0.33383,
+     "level:single_a": -0.43436,
+     "level:triple_a": -0.33295,
+     "pick": -0.21945,
+     "playing_time": -0.03858,
+     "pro_seasons": -0.06393,
+     "runs": -0.15999,
+     "split_levels": 0.03532,
+     "starter": 0.63118,
+     "strikeouts": 0.16899,
+     "throws_left": -0.17831,
+     "walks": -0.05065
+    },
+    "years": {
+     "age": -0.03487,
+     "drafted": -0.02466,
+     "high_school": 0.13821,
+     "level:double_a": 0.22765,
+     "level:foreign_rookie": 1.4783,
+     "level:high_a": 0.70568,
+     "level:mexican": 1.291,
+     "level:rookie": 1.13436,
+     "level:short_a": 1.01219,
+     "level:single_a": 0.89185,
+     "level:triple_a": -0.17449,
+     "pick": 0.08985,
+     "playing_time": -0.04657,
+     "pro_seasons": -0.06958,
+     "runs": 0.03651,
+     "split_levels": 0.02148,
+     "starter": -0.05503,
+     "strikeouts": -0.09286,
+     "throws_left": 0.06415,
+     "walks": 0.02376
+    }
+   }
+  },
+  "traded": {
+   "pedigree": {
+    "cap": 2.0364,
+    "cap_from_rating": 1.574,
+    "cap_players": 88,
+    "reach": [
+     0.2252,
+     0.2166
+    ],
+    "trades": 881,
+    "value": [
+     0.1107,
+     1.0176
+    ]
+   },
+   "stats": {
+    "cap": 3.2151,
+    "cap_from_rating": 2.1191,
+    "cap_players": 178,
+    "reach": [
+     0.3796,
+     0.6949
+    ],
+    "trades": 1784,
+    "value": [
+     0.1457,
+     0.8082
+    ]
+   }
+  },
+  "unknown": {
+   "n": 1799,
+   "p_reach": 0.5042,
+   "war6": 0.9513,
+   "war6_if_reached": 1.8868,
+   "years_to": 1.545
+  },
+  "usual": {
+   "hitter": {
+    "double_a": {
+     "age": 0.0,
+     "bats_left": 0.2688,
+     "bats_switch": 0.1238,
+     "catcher": -0.0053,
+     "centre_field": -0.0009,
+     "drafted": 0.7583,
+     "high_school": 0.2016,
+     "home_runs": 1.3747,
+     "ops": 0.0383,
+     "outfield": -0.0011,
+     "pick": -0.0794,
+     "playing_time": 0.6746,
+     "pro_seasons": 1.9533,
+     "shortstop": 0.0003,
+     "split_levels": 0.4157,
+     "steals": 1.562,
+     "strikeouts": -0.0524,
+     "walks": -0.045
+    },
+    "foreign_rookie": {
+     "age": 0.0,
+     "bats_left": 0.1041,
+     "bats_switch": 0.1547,
+     "catcher": 0.0021,
+     "centre_field": 0.0018,
+     "drafted": 0.0021,
+     "high_school": 0.0018,
+     "home_runs": 0.3991,
+     "ops": -0.1859,
+     "outfield": 0.001,
+     "pick": 0.0016,
+     "playing_time": -1.4547,
+     "pro_seasons": -1.3248,
+     "shortstop": -0.001,
+     "split_levels": 0.0117,
+     "steals": 1.8643,
+     "strikeouts": 0.3145,
+     "walks": -0.0359
+    },
+    "high_a": {
+     "age": 0.0,
+     "bats_left": 0.2536,
+     "bats_switch": 0.1189,
+     "catcher": -0.0025,
+     "centre_field": 0.0003,
+     "drafted": 0.7193,
+     "high_school": 0.1951,
+     "home_runs": 1.1234,
+     "ops": -0.1278,
+     "outfield": 0.0028,
+     "pick": 0.0239,
+     "playing_time": 0.3468,
+     "pro_seasons": 0.5119,
+     "shortstop": 0.0012,
+     "split_levels": 0.3517,
+     "steals": 1.7023,
+     "strikeouts": 0.0939,
+     "walks": -0.0623
+    },
+    "mexican": {
+     "age": 0.0,
+     "bats_left": 0.2391,
+     "bats_switch": 0.0728,
+     "catcher": -0.0043,
+     "centre_field": -0.0153,
+     "drafted": 0.0914,
+     "high_school": 0.0346,
+     "home_runs": 1.044,
+     "ops": -0.4501,
+     "outfield": -0.0086,
+     "pick": 0.0022,
+     "playing_time": -0.8675,
+     "pro_seasons": 3.9303,
+     "shortstop": 0.0139,
+     "split_levels": 0.0,
+     "steals": 0.8005,
+     "strikeouts": 0.4396,
+     "walks": -0.5335
+    },
+    "rookie": {
+     "age": 0.0,
+     "bats_left": 0.2057,
+     "bats_switch": 0.1233,
+     "catcher": 0.0078,
+     "centre_field": 0.0013,
+     "drafted": 0.5646,
+     "high_school": 0.2975,
+     "home_runs": 0.6265,
+     "ops": -0.1784,
+     "outfield": -0.0008,
+     "pick": 0.1871,
+     "playing_time": -1.586,
+     "pro_seasons": -1.4133,
+     "shortstop": -0.0013,
+     "split_levels": 0.122,
+     "steals": 1.6172,
+     "strikeouts": 0.2422,
+     "walks": -0.0481
+    },
+    "short_a": {
+     "age": 0.0,
+     "bats_left": 0.2571,
+     "bats_switch": 0.0974,
+     "catcher": 0.0016,
+     "centre_field": 0.0017,
+     "drafted": 0.7438,
+     "high_school": 0.1412,
+     "home_runs": 0.7424,
+     "ops": -0.1208,
+     "outfield": -0.0006,
+     "pick": 0.2384,
+     "playing_time": -1.184,
+     "pro_seasons": -1.2918,
+     "shortstop": 0.0005,
+     "split_levels": 0.2194,
+     "steals": 1.6188,
+     "strikeouts": 0.1414,
+     "walks": -0.006
+    },
+    "single_a": {
+     "age": 0.0,
+     "bats_left": 0.2497,
+     "bats_switch": 0.1171,
+     "catcher": -0.0019,
+     "centre_field": 0.0009,
+     "drafted": 0.6965,
+     "high_school": 0.2255,
+     "home_runs": 1.0405,
+     "ops": -0.1416,
+     "outfield": 0.0007,
+     "pick": 0.051,
+     "playing_time": 0.1574,
+     "pro_seasons": -0.3555,
+     "shortstop": -0.0016,
+     "split_levels": 0.2989,
+     "steals": 1.8494,
+     "strikeouts": 0.1506,
+     "walks": -0.1015
+    },
+    "triple_a": {
+     "age": 0.0,
+     "bats_left": 0.2634,
+     "bats_switch": 0.1243,
+     "catcher": -0.0085,
+     "centre_field": -0.0031,
+     "drafted": 0.7882,
+     "high_school": 0.1839,
+     "home_runs": 1.4464,
+     "ops": -0.1155,
+     "outfield": 0.0005,
+     "pick": -0.0654,
+     "playing_time": 0.5838,
+     "pro_seasons": 3.3386,
+     "shortstop": -0.0017,
+     "split_levels": 0.5031,
+     "steals": 1.3797,
+     "strikeouts": -0.0584,
+     "walks": -0.0952
+    }
+   },
+   "pedigree": {
+    "age_old": 1.5395,
+    "age_young": -0.9059,
+    "drafted": 0.4188,
+    "high_school": 0.1864,
+    "pick": -0.0578,
+    "pro_seasons": 0.4294
+   },
+   "pitcher": {
+    "double_a": {
+     "age": 0.0,
+     "drafted": 0.7834,
+     "high_school": 0.1835,
+     "pick": -0.0668,
+     "playing_time": -0.3451,
+     "pro_seasons": 1.6692,
+     "runs": -0.1137,
+     "split_levels": 0.4985,
+     "starter": 0.418,
+     "strikeouts": 0.2074,
+     "throws_left": 0.2757,
+     "walks": -0.0173
+    },
+    "foreign_rookie": {
+     "age": 0.0,
+     "drafted": 0.0005,
+     "high_school": 0.0002,
+     "pick": 0.0004,
+     "playing_time": -2.0193,
+     "pro_seasons": -1.2457,
+     "runs": 0.0987,
+     "split_levels": 0.0084,
+     "starter": 0.3119,
+     "strikeouts": -0.0736,
+     "throws_left": 0.217,
+     "walks": 0.1241
+    },
+    "high_a": {
+     "age": 0.0,
+     "drafted": 0.7541,
+     "high_school": 0.1736,
+     "pick": 0.0341,
+     "playing_time": -0.6149,
+     "pro_seasons": 0.4731,
+     "runs": 0.0076,
+     "split_levels": 0.4091,
+     "starter": 0.3914,
+     "strikeouts": 0.0824,
+     "throws_left": 0.2749,
+     "walks": 0.0639
+    },
+    "mexican": {
+     "age": 0.0,
+     "drafted": 0.0518,
+     "high_school": 0.0225,
+     "pick": 0.0027,
+     "playing_time": -1.6838,
+     "pro_seasons": 3.4082,
+     "runs": 0.0947,
+     "split_levels": 0.0,
+     "starter": 0.2724,
+     "strikeouts": -0.136,
+     "throws_left": 0.254,
+     "walks": 0.1598
+    },
+    "rookie": {
+     "age": 0.0,
+     "drafted": 0.5702,
+     "high_school": 0.2473,
+     "pick": 0.2068,
+     "playing_time": -2.0086,
+     "pro_seasons": -1.3376,
+     "runs": 0.0806,
+     "split_levels": 0.1395,
+     "starter": 0.3251,
+     "strikeouts": -0.0242,
+     "throws_left": 0.2479,
+     "walks": 0.1022
+    },
+    "short_a": {
+     "age": 0.0,
+     "drafted": 0.754,
+     "high_school": 0.1227,
+     "pick": 0.2345,
+     "playing_time": -1.735,
+     "pro_seasons": -1.2587,
+     "runs": 0.0532,
+     "split_levels": 0.2259,
+     "starter": 0.3578,
+     "strikeouts": 0.0459,
+     "throws_left": 0.2657,
+     "walks": 0.05
+    },
+    "single_a": {
+     "age": 0.0,
+     "drafted": 0.7234,
+     "high_school": 0.2074,
+     "pick": 0.0876,
+     "playing_time": -0.7729,
+     "pro_seasons": -0.3918,
+     "runs": 0.0575,
+     "split_levels": 0.3265,
+     "starter": 0.4041,
+     "strikeouts": 0.0538,
+     "throws_left": 0.2585,
+     "walks": 0.0961
+    },
+    "triple_a": {
+     "age": 0.0,
+     "drafted": 0.7901,
+     "high_school": 0.1584,
+     "pick": -0.0614,
+     "playing_time": -0.1862,
+     "pro_seasons": 2.8791,
+     "runs": -0.0926,
+     "split_levels": 0.5964,
+     "starter": 0.421,
+     "strikeouts": 0.0624,
+     "throws_left": 0.2649,
+     "walks": -0.0771
+    }
+   }
+  }
+ },
+ "roster": {
+  "bullpen": {
+   "b": [
+    1.0,
+    1.0,
+    1.0,
+    0.89,
+    0.89,
+    0.89,
+    0.89,
+    0.64,
+    0.64,
+    0.64
+   ],
+   "rest": 0.63
+  },
+  "fade": {
+   "bullpen": [
+    1.0,
+    0.55,
+    0.44
+   ],
+   "lineup": [
+    1.0,
+    0.8,
+    0.63
+   ],
+   "rotation": [
+    1.0,
+    0.73,
+    0.62
+   ]
+  },
+  "home_margin": 0.75,
+  "in_season_share": 0.5,
+  "lineup": {
+   "rest": 0.36,
+   "w": [
+    1.0,
+    0.88,
+    0.61
+   ]
+  },
+  "off_position": 0.96,
+  "rotation": {
+   "a": [
+    1.0,
+    0.99,
+    0.97,
+    0.97,
+    0.9,
+    0.87,
+    0.68,
+    0.68,
+    0.41,
+    0.24
+   ],
+   "rest": 0.05
+  },
+  "squeeze": {
+   "bullpen": 0.0,
+   "lineup": 0.7,
+   "rotation": 0.0
+  }
+ },
+ "rule5": {
+  "arrives_in": 2,
+  "fee_wins": 0.013,
+  "later": {
+   "age": -0.1445,
+   "const": 1.214,
+   "first_round": 1.0043,
+   "pitcher": -0.5009
+  },
+  "later_floor": 0.1,
+  "roster_spot_wins": 0.106,
+  "stick": {
+   "const": 0.7678,
+   "first_round": 0.0654,
+   "mlb_time": 0.1577,
+   "pitcher": -0.0816
+  },
+  "year1": {
+   "age": 0.0396,
+   "const": 0.0941,
+   "mlb_time": -0.1562
+  }
+ },
+ "tokens": {
+  "minor": {
+   "arrives_in": 3,
+   "war": 0.947
+  },
+  "ptbnl": {
+   "arrives_in": 2,
+   "war": 0.834
+  }
+ },
+ "verdict": {
+  "fa": {
+   "abs": 0.75,
+   "rel": 0.3
+  },
+  "rule5": {
+   "abs": 0.35,
+   "rel": 0.0
+  },
+  "trade": {
+   "abs": 1.0,
+   "rel": 0.5
+  }
+ }
+}

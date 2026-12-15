@@ -1,0 +1,22 @@
+# PROGRESS_FIX (grade v2 review fixes) - started 05:05
+Backups of the files as the review left them: grade_v2/fix/orig/ (roster.py grade.py pool.py roster_fit.py tests constants.json pool_review.pkl)
+- [done] Reproduced findings 2-4 with the reviewer's story_artifacts.py (fix/story_before.log): 46 newcomers over better incumbents (33 in season); 48 idle removed; 66 sides with a prospect in a regular place; 24 past-control rows.
+- [done] F3 newcomer rule: roster._deal_hitters withdraws an in-season newcomer's claim when the starter there projects better by > rc newcomer_margin. Fitted by roster_fit.newcomer_margin() (CLI `python -m pipeline.roster_fit newcomer`) on 1,669 in-season trade arrivals 1970-2019 vs who started most over the next 30 games: margin 0 -> 59.1% right (newcomer first string 27.3%, really 27.7%); old rule 37.0%. Saved roster.newcomer_margin = 0.0.
+- [done] F4 prospects/control: roster Entry.on_card + Piece.arrives; a man is off the card (no place, no value in chart AND old) after control ends and a prospect before round(years_to). Prospects take no home margin; a pid-None man never displaces / is displaced in a story. slot = roster.OFF_CARD.
+- [done] F2 idle: roster story removed.sidelined; roster_fit typical_fit fits hitter_removed (not sidelined) and hitter_removed_sidelined (0.64 = 1 - bench rest 0.36; 196 in season, 129 winter); grade.typical_vec uses it -> Duffy/Wiggins need 0.000.
+- [done] F5 same-day: grade._withhold_same_day: club moved a big-league hitter same day in a move the file cannot order -> fit := typical, need.withheld set, fit_chart kept. F1734 need 0.
+- [done] F7 hinges: Grade.hinges (inputs whose switch-off changes the verdict); pool.restamp updates it.
+- [done] F4 note: the "no named displacement / no home margin" rule keys on Entry.home / Piece.home=False (grade passes it for minor leaguers), not on pid None (roster tests use pid-None what-if pieces).
+- [done] F10 no-leak winter test: cut at each decision day (2 busiest days per sampled winter), later Fg/R kept only for men in the moves (World.wreck contract_pids). Ran alone: 111 decisions identical, 161 s with 3 days (now 2).
+- [done] F11 housekeeping: league.pkl moved to fix/league.pkl.moved_from_repo_root; fit.fit_verdict_bars keeps "before" when bars unchanged, adds v1 mix (fixed a late-binding closure bug in my first edit).
+- [done] tests: 8 new tests in tests/test_grade_v2.py (Healy/Munson, Duffy, typical sidelined, prospects off card, past control, F1734 withheld, hinges, no position falls on ADD (needs rebuilt pool)).
+- [next] rebuild pool; report script fix/make_report.py (copy of scr/make_report.py) with report fixes; famous; backtest; bounds_effect; full suite.
+- [done] newcomer rule generalised (any claim of a newcomer, incl. starts brought from his old club, is dropped where the starter projects better by > margin); refit margin 0.0 (59.0% vs 37.0%); typical refit; pool rebuilt (pool_fix2.log): trades 716 (187/187/171/171), fa 701 (141/148/203/209), r5 642; bars trade 1.129/0.564, fa unchanged.
+- [done] test_grade_v2: 25 passed (position-fall test: in season none; winter only within home margin off-position).
+- [running] backtest, bounds_effect (fix/bounds_effect.py -> grade_v2/bounds_effect.json); famous done (clean, 30 s).
+- [done] reports: famous (30 s, clean), backtest (2m52, clean: trades 1,422 corr 0.28; signings 0.35), bounds_effect (763 touched, max 0.0499, 0 verdict/key changes), grade_v2.md via fix/make_report.py (480 lines, byte-identical on a second run). Report fixes: shares from constants, v1-bars rows computed, yes-share table, ties sorted, section 8.
+- [running] full suite -> fix/pytest_all.log
+- [done] LEAK found by full suite: T82435-HOU same_day_hitters read a non-mover's season-in-progress line (book.state at the date). Fixed: classify from completed seasons (as of 1 Jan in season). leakdbg.py shows no diff. Rebuilding everything.
+- [done] reviewer's tm.py (copied to fix/tm.py, pointed at the repo): 60 decisions regraded with the future destroyed, see fix/tm_out
+- [done] final pool (pool_fix3.log, 142 s), backtest, famous, grade_v2.md regenerated after the leak fix. Full suite: 260 passed, 1 failed (test_days, the known old day files), 9m27s (fix/pytest_all2.log). RATING_CHANGES.md unchanged (03:53), prospect_value md5 47b999d1.
+- OPEN: need is never the key reason (owner decision); Rule 5 framing (words stage); in-season pitcher "displaces" names (roster ruling: words stage must not print them); test_days until pipeline.days is rerun.

@@ -1,0 +1,154 @@
+/* PLACEHOLDER LOOK. Deliberately plain: this file exists so the game can be played and tested
+   before a visual direction is chosen. It will be replaced by the chosen direction. */
+
+:root {
+  --ink: #16181d; --paper: #f6f5f1; --card: #ffffff; --line: #d9d6cc; --muted: #6a6d75;
+  --green: #2e9e5b; --yellow: #d9b02b; --orange: #dd7a2b; --red: #c8413b; --accent: #1f4fd8;
+}
+body { background: var(--paper); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.top { border-bottom: 1px solid var(--line); }
+.wordmark { font-weight: 800; letter-spacing: .12em; color: inherit; text-decoration: none; }
+.top-meta, .q-count, .q-kind, .fine, .luck-note, .credits { color: var(--muted); font-size: .8rem; }
+.top-about, .linklike { background: none; border: 0; text-decoration: underline; color: var(--muted); font-size: .8rem; padding: 0; }
+.eyebrow { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.ask { font-size: 1.15rem; }
+.club { background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: .75rem; }
+.club-line { font-weight: 600; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: .5rem; }
+.card-title .pos { font-weight: 800; font-size: 1.1rem; }
+.card-title .role { color: var(--muted); font-size: .85rem; }
+.card-name { font-weight: 800; }
+.card-after { border-top: 1px dashed var(--line); padding-top: .4rem; font-size: .9rem; }
+.stats { font-variant-numeric: tabular-nums; font-size: .9rem; }
+.stats thead th { color: var(--muted); font-weight: 600; font-size: .72rem; }
+.stats .when { font-weight: 400; color: var(--muted); }
+.stats .war { font-weight: 700; }
+.stats .idle td { color: var(--muted); font-style: italic; }
+.career, .honours, .pedigree, .control, .money, .card-note { font-size: .85rem; }
+.control { font-weight: 600; }
+.terms { background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: .75rem; }
+.terms-big { font-size: 1.4rem; font-weight: 800; }
+.call, .chip, .btn, .recap-item { border: 1px solid var(--ink); border-radius: .5rem; background: var(--card); font-weight: 600; font-size: .9rem; }
+.call[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.btn-primary { background: var(--ink); color: var(--paper); }
+.pip, .sq { background: var(--line); border-radius: .15rem; }
+.pip-now { outline: 2px solid var(--ink); }
+.pip-green, .sq-green { background: var(--green); } .pip-yellow, .sq-yellow { background: var(--yellow); }
+.pip-orange, .sq-orange { background: var(--orange); } .pip-red, .sq-red { background: var(--red); }
+.tag { display: inline-block; align-self: flex-start; font-weight: 700; padding: .15rem .5rem; border-radius: 1rem; background: var(--ink); color: var(--paper); font-size: .85rem; }
+.headline { font-weight: 600; }
+.score-n { font-size: 4.5rem; font-weight: 800; line-height: 1; }
+.title { font-size: 1.6rem; }
+.stats-row dt { font-size: .68rem; color: var(--muted); text-transform: uppercase; }
+.stats-row dd { font-weight: 800; font-size: 1.2rem; }
+.recap-points { font-weight: 800; text-align: center; border-radius: .3rem; color: #fff; }
+.recap-tag { font-size: .75rem; color: var(--muted); }
+.recap-head { font-size: .88rem; }
+.how li { margin-block: .6rem; }
+.intro-title { font-size: 1.7rem; line-height: 1.15; }
+dialog { border: 1px solid var(--line); border-radius: .75rem; }
+dialog h3 { font-size: 1rem; margin-top: 1rem; }
+.loading { color: var(--muted); padding: 2rem 0; text-align: center; }
+.club-wl { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.club-when { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.club-detail { font-weight: 600; }
+.club-payroll { font-size: .85rem; color: var(--muted); }
+.terms-facts dt { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.terms-facts dd { font-weight: 800; }
+.terms-line { font-size: .85rem; color: var(--muted); }
+
+.next-bar { background: linear-gradient(to bottom, transparent, var(--paper) 1rem); }
+
+/* ---- words and screens v2 ---- */
+.q-section { font-weight: 800; font-size: .8rem; }
+.section-extra { color: var(--muted); }
+.q-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; padding: .1rem .45rem; border: 1px solid var(--ink); border-radius: 1rem; }
+.prompt { font-size: .95rem; font-weight: 700; }
+.reasons .prompt { font-size: 1.05rem; }
+.reason { border: 1px solid var(--ink); border-radius: .5rem; background: var(--card); font-weight: 500; font-size: .95rem; line-height: 1.3; }
+.reason:active, .reason:hover { background: var(--paper); }
+.reason-key { font-weight: 800; color: var(--muted); }
+.club-note { font-size: .85rem; font-style: italic; }
+
+/* strip: band by letter AND colour AND shape (strong: solid, fine: outline, weak: hatched) */
+.cell { border-radius: .3rem; font-size: .72rem; line-height: 1.1; border: 1px solid transparent; }
+.cell-pos { font-weight: 700; }
+.cell-band { font-weight: 800; font-size: .8rem; }
+.band-strong { background: #2e7d4f; color: #fff; }
+.band-fine { background: var(--card); color: var(--ink); border-color: var(--line); }
+.band-weak { background: repeating-linear-gradient(135deg, #f3d6d3 0 4px, #fff 0 8px); color: #8a1f1a; border-color: #c8413b; }
+.cell.is-touched { outline: 2px solid var(--accent); outline-offset: 1px; }
+.strip-line { font-size: .85rem; font-weight: 600; }
+.strip-caption { font-size: .72rem; color: var(--muted); }
+
+.sum { background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: .6rem .75rem; }
+.sum-label { font-size: .68rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.sum-items { font-size: .88rem; font-weight: 600; }
+.tag-chip { font-size: .78rem; padding: .1rem .45rem; border-radius: 1rem; border: 1px solid var(--line); background: var(--paper); }
+.tag-control { font-weight: 700; }
+.fit { font-size: .85rem; font-weight: 600; color: var(--accent); }
+.stats th.war, .stats td.war { font-weight: 700; }
+.coffee-note { font-style: italic; color: var(--muted); }
+.prospect-head { font-size: .92rem; font-weight: 600; }
+.scout { font-size: .85rem; }
+.scout-label { color: var(--muted); }
+.scout-band { font-weight: 800; }
+.record summary { font-size: .85rem; font-weight: 700; color: var(--accent); }
+.standing, .card-odds { font-size: .85rem; }
+.stats-minor { font-size: .82rem; }
+.stats .idx { font-weight: 700; }
+
+.call-line { font-size: .9rem; padding: .5rem .7rem; border-radius: .5rem; background: var(--card); border: 1px solid var(--line); border-left: .4rem solid var(--line); }
+.call-line.grade-green { border-left-color: var(--green); } .call-line.grade-yellow { border-left-color: var(--yellow); }
+.call-line.grade-orange { border-left-color: var(--orange); } .call-line.grade-red { border-left-color: var(--red); }
+.cl-you, .cl-sharp { font-weight: 700; }
+.cl-reason.hit { color: var(--green); font-weight: 700; } .cl-reason.miss { color: var(--muted); }
+.cl-points { font-weight: 800; }
+.screen-reveal .headline { font-size: 1.35rem; line-height: 1.25; font-weight: 800; }
+.headline-meta { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .85rem; color: var(--muted); }
+.twist { font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: .78rem; color: var(--accent); }
+.summary { font-size: 1rem; }
+.hinge { font-size: .95rem; font-weight: 600; }
+.memo { background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: 0 .75rem .75rem; }
+.memo summary { font-weight: 700; }
+.memo-list li, .memo-math li, .memo-key li { font-size: .9rem; padding-left: .6rem; border-left: 2px solid var(--line); }
+.memo-for li { border-left-color: var(--green); } .memo-against li { border-left-color: var(--red); }
+.key-reason { border-left-color: var(--accent) !important; font-weight: 600; }
+.wins { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wins[data-sign="neg"] { color: var(--red); } .wins[data-sign="pos"] { color: var(--green); }
+.memo-fair, .memo-young, .memo-stance, .memo-picked, .result-text, .club-after { font-size: .9rem; }
+.coach { background: #fff8d6; border: 1px solid var(--yellow); border-radius: .5rem; font-size: .9rem; }
+
+.teaser, .practice, .career-line { font-size: .9rem; color: var(--muted); }
+.practice { font-weight: 700; }
+.btn-extra { background: var(--card); }
+.btn-extra.is-done { opacity: .6; }
+.recap-item { font-weight: 400; }
+.recap-points { background: var(--ink); padding: .2rem 0; }
+.recap-item.sq-green .recap-points { background: var(--green); } .recap-item.sq-yellow .recap-points { background: var(--yellow); color: var(--ink); }
+.recap-item.sq-orange .recap-points { background: var(--orange); } .recap-item.sq-red .recap-points { background: var(--red); }
+.recap-head { font-weight: 600; }
+
+/* ---- words and screens v2, fixes of 15 December (plain look) ---- */
+.strip-note, .extra-score { font-size: .875rem; color: #555; }
+.men .man-name { font-weight: 700; }
+.man-card, .man-odds { color: #555; }
+.effect { font-size: .8125rem; color: #555; }
+.effect[data-sign="neg"] { color: #9b1c1c; }
+.screen-coach .coach p:first-child { font-weight: 700; }
+/* Fixes of 15 December: a reason fits one line at 390 wide */
+.reason { font-size: .875rem; padding: .4rem .55rem; gap: .4rem; }
+.reason-key { width: 1rem; }
+.reason { font-size: .85rem; }
+
+/* The ledger */
+.ledger .lg-name { font-weight: 700; }
+.ledger .lg-label, .ledger .lg-detail { color: #555; font-size: .875rem; }
+.ledger .lg-worth { font-weight: 700; }
+.ledger .lg-worth[data-sign="neg"] { color: #9b1c1c; }
+.ledger .lg-foot { border-top: 1px solid var(--line); padding-top: .3rem; }
+.ledger .lg-net .lg-name, .ledger .lg-net .lg-worth { font-size: 1.05rem; }
+.ledger .lg-head { color: #333; font-weight: 700; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; margin-top: .2rem; }
+/* pass 4: each table row on its two lines at 390 px (name line, detail line) */
+.ledger .lg-label, .ledger .lg-detail { font-size: .8125rem; }
+.ledger .lg-note { margin: .35rem 0 0; color: #555; font-size: .8125rem; }

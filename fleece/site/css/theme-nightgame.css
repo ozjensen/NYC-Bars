@@ -1,0 +1,1006 @@
+/* FLEECED · visual direction "NIGHT GAME"
+   ---------------------------------------------------------------------------------------------
+   An outfield scoreboard under the lights. The page is one wall of enamel-painted steel:
+
+     the WALL    deep scoreboard green. Every surface.
+     PAINT       white enamel lettering and ruled lines. Everything you read.
+     SLOTS       near-black windows cut in the wall. Number plates hang in them.
+     the LAMP    one warm incandescent colour, used only for things that are lit:
+                 the call you pressed, the buttons you press, bulbs, the lamp-bank score and clock.
+     TILES       green / yellow / orange / red enamel plates. Grades only, never decoration.
+
+   base.css owns the layout; this file owns the look and re-arranges a few blocks with grid.
+   Sections: 1 fonts · 2 tokens · 3 page · 4 header · 5 shared parts · 6 line score ·
+             7 club · 8 cards and stat tables · 9 contract · 10 answer bar · 11 the grade ·
+             12 what happened · 13 final board · 14 intro and notices · 15 dialog ·
+             16 footer · 17 wide screens · 18 motion */
+
+
+/* ---------- 1. Fonts (self-hosted, SIL Open Font License; licence texts sit beside the files) ---------- */
+
+@font-face { font-family: "Public Sans"; src: url("../fonts/nightgame/PublicSans-latin-var.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Big Shoulders"; src: url("../fonts/nightgame/BigShoulders-latin-var.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Big Shoulders Stencil"; src: url("../fonts/nightgame/BigShouldersStencil-latin-var.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Doto"; src: url("../fonts/nightgame/Doto-latin-var.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+
+
+/* ---------- 2. Tokens ---------- */
+
+:root {
+  /* palette */
+  --night: #060e0b;         /* the sky: page background, sticky rails, the grade and final boards */
+  --wall: #10271d;          /* enamel green steel */
+  --wall-lit: #153224;      /* the same steel where the floodlights catch it, at the top */
+  --wall-hi: #19382a;       /* a raised plate on the wall (anything you can press) */
+  --wall-hover: #21483a;    /* the same plate under a mouse */
+  --slot: #050b09;          /* a window in the wall where a number plate hangs */
+  --rule: #45655a;          /* painted rule, full strength */
+  --rule-soft: #264236;     /* painted rule, quiet */
+  --paint: #e9eee4;         /* white enamel: main lettering */
+  --paint-dim: #a9b9ad;     /* weathered paint: labels and secondary lines */
+  --ink: #07110d;           /* lettering on anything light (lamp, tile, white plate) */
+  --lamp: #ffd27a;          /* a lit incandescent bulb */
+  --lamp-hi: #ffe0a3;       /* the same bulb, hovered */
+  --lamp-low: #d9a94e;      /* its lower edge */
+  --lamp-off: #2b2a1c;      /* the same bulb, switched off */
+  --neg: #ff9a8b;           /* a negative number (always also carries its minus sign) */
+  --tile-green: #4fbd69;
+  --tile-yellow: #efd53c;
+  --tile-orange: #f0812f;
+  --tile-red: #e04b54;
+
+  /* type */
+  --f-read: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-paint: "Big Shoulders", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;     /* labels and every numeral on a plate */
+  --f-stencil: "Big Shoulders Stencil", "Big Shoulders", "Roboto Condensed", "Arial Narrow", Arial, sans-serif;  /* sign-writing: words only (a stencilled 4 reads as "4.") */
+  --f-lamp: "Doto", "Courier New", ui-monospace, monospace;
+  --fs-label: .8125rem;     /* 13px painted capitals (never below 12px) */
+  --fs-fine: .875rem;       /* 14px footnotes */
+  --fs-note: .9375rem;      /* 15px card notes and secondary copy */
+  --fs-body: 1rem;          /* 16px */
+  --fs-num: 1.0625rem;      /* 17px stat-table numerals */
+  --track: .1em;            /* letter-spacing for painted capitals */
+
+  /* space */
+  --edge: max(1rem, env(safe-area-inset-left));   /* the wall's side padding (same sum as base.css) */
+  --seam: 2px;              /* the strip of wall between two neighbouring slots */
+
+  /* strike lamps: every tile carries three, and yellow lights one, orange two, red three,
+     so a grade never depends on colour alone */
+  --strike-on: radial-gradient(circle closest-side, var(--ink) 0 84%, transparent 100%);
+  --strike-off: radial-gradient(circle closest-side, transparent 0 46%, rgb(7 17 13 / .55) 54% 84%, transparent 100%);
+  /* a covered slot: diagonal hatching where there is no plate to hang */
+  --covered: repeating-linear-gradient(135deg, var(--slot) 0 6px, #0d1a14 6px 12px);
+  /* four bolt heads, one in each corner of a dark board */
+  --bolt: radial-gradient(circle closest-side, var(--rule) 0 80%, transparent 100%);
+  --bolts: var(--bolt) 5px 5px / 5px 5px no-repeat, var(--bolt) calc(100% - 5px) 5px / 5px 5px no-repeat,
+           var(--bolt) 5px calc(100% - 5px) / 5px 5px no-repeat, var(--bolt) calc(100% - 5px) calc(100% - 5px) / 5px 5px no-repeat;
+  /* a faint grain so the wall reads as paint on steel rather than a flat fill */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+
+/* ---------- 3. Page ---------- */
+
+html { background: var(--night); color-scheme: dark; }
+body {
+  background: var(--night);
+  color: var(--paint);
+  font: 400 var(--fs-body)/1.45 var(--f-read);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+/* The header and the game area together are the wall. The floodlights catch its top edge:
+   a slightly lighter green that settles to the wall colour within a screen's height. */
+.top { background: var(--wall-lit) var(--grain); }
+#app { background: var(--grain), linear-gradient(var(--wall-lit), var(--wall) 26rem) var(--wall); padding-block: .9rem 2.25rem; border-bottom: 4px solid var(--slot); }
+.screen { gap: 1.1rem; }
+
+::selection { background: var(--lamp); color: var(--ink); }
+
+/* Keyboard focus: a white ring with a dark gap, so it shows on the wall, on a slot and on a lit panel alike. */
+:focus-visible { outline: 3px solid var(--paint); outline-offset: 3px; box-shadow: 0 0 0 3px var(--night); }
+.screen:focus, #app:focus { outline: none; }
+
+
+/* ---------- 4. Header: the sign along the top of the board ---------- */
+
+.top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: .6rem;
+  padding-block: .35rem;
+  border-bottom: 2px solid var(--paint);
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font: 800 1.875rem/1 var(--f-stencil);
+  letter-spacing: .05em;
+  color: var(--paint);
+  text-decoration: none;
+}
+.top-meta {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: .2rem;
+  margin: 0;
+  font: 700 var(--fs-label)/1 var(--f-paint);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  text-align: right;
+  color: var(--paint-dim);
+}
+#streak { color: var(--lamp); }
+.top-about {
+  min-height: 2.75rem;
+  padding: 0 .7rem;
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  font: 700 var(--fs-label)/1 var(--f-paint);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--paint);
+}
+
+
+/* ---------- 5. Shared parts ---------- */
+
+/* Painted capitals: every small label on the wall. */
+.eyebrow, .prompt, .q-count, .club-when, .stats thead th, .terms-facts dt, .grade-lines dt, .stats-row dt, .recap-tag, .next-set {
+  font: 700 var(--fs-label)/1.15 var(--f-paint);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--paint-dim);
+}
+
+/* A section heading painted on the wall above a thick rule ("YOU GET", "THE CONTRACT", "TODAY'S TEN"). */
+.side > .eyebrow, .terms > .eyebrow, .recap > .eyebrow, .happened > .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding-bottom: .45rem;
+  border-bottom: 3px solid var(--paint);
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: .07em;
+  color: var(--paint);
+}
+
+/* A number plate hanging in its slot: the slot is darker than the wall, lit from above. */
+.wl-w, .wl-l, .club-wl:not(:has(.wl-w)), .card-title .pos, .stats-row dd {
+  display: grid;
+  place-items: center;
+  background: var(--slot);
+  box-shadow: inset 0 2px 0 #000, inset 0 -1px 0 var(--rule-soft);
+  font-family: var(--f-paint);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--paint);
+}
+
+/* Buttons. The primary button is a lit panel. */
+.btn {
+  min-height: 3.375rem;
+  border: 0;
+  border-radius: 0;
+  font: 800 1.3125rem/1 var(--f-paint);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.btn-primary { background: var(--lamp); color: var(--ink); box-shadow: inset 0 -4px 0 var(--lamp-low); }
+.btn-primary:active { box-shadow: inset 0 -1px 0 var(--lamp-low); transform: translateY(2px); }
+.btn-primary:focus-visible { box-shadow: inset 0 -4px 0 var(--lamp-low), 0 0 0 3px var(--night); }
+
+.linklike {
+  min-height: 2.75rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: var(--fs-fine);
+  color: var(--paint);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.loading {
+  padding: 4rem 0;
+  text-align: center;
+  font: 700 1rem/1 var(--f-paint);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--paint-dim);
+}
+
+/* Tiles. A colour class sets the tile's enamel (--tile) and how many of its three strike lamps are on. */
+.pip-green, .sq-green, .grade-green { --tile: var(--tile-green); }
+.pip-yellow, .sq-yellow, .grade-yellow { --tile: var(--tile-yellow); --s1: var(--strike-on); }
+.pip-orange, .sq-orange, .grade-orange { --tile: var(--tile-orange); --s1: var(--strike-on); --s2: var(--strike-on); }
+.pip-red, .sq-red, .grade-red { --tile: var(--tile-red); --s1: var(--strike-on); --s2: var(--strike-on); --s3: var(--strike-on); }
+/* the tile itself: enamel colour, a lit top edge, and the row of strike lamps along the foot */
+.pip:is(.pip-green, .pip-yellow, .pip-orange, .pip-red), .squares .sq {
+  background:
+    var(--s1, var(--strike-off)) calc(50% - var(--strike-step)) var(--strike-y) / var(--strike-size) var(--strike-size) no-repeat,
+    var(--s2, var(--strike-off)) 50% var(--strike-y) / var(--strike-size) var(--strike-size) no-repeat,
+    var(--s3, var(--strike-off)) calc(50% + var(--strike-step)) var(--strike-y) / var(--strike-size) var(--strike-size) no-repeat,
+    var(--tile);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / .28), inset 0 -2px 0 rgb(0 0 0 / .22);
+}
+
+
+/* ---------- 6. Line score: ten frames ruled across the top of every question ---------- */
+
+.q-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: .5rem .75rem;
+}
+.q-kind { grid-area: 1 / 1; font: 800 1.375rem/1 var(--f-paint); letter-spacing: .07em; text-transform: uppercase; color: var(--paint); }
+.q-count { grid-area: 1 / 2; font-size: .9375rem; color: var(--paint-dim); }
+.pips {
+  grid-area: 2 / 1 / 3 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--seam);
+  margin: 0;
+  counter-reset: frame;
+}
+/* an empty frame: a slot with its number painted inside */
+.pip {
+  display: grid;
+  place-items: center;
+  width: auto;
+  height: 2rem;
+  background: var(--slot);
+  box-shadow: inset 0 2px 0 #000, inset 0 -1px 0 var(--rule-soft);
+  counter-increment: frame;
+  font: 700 var(--fs-label)/1 var(--f-paint);
+  color: var(--paint-dim);
+}
+.pip::before { content: counter(frame); }
+/* the frame being played: its number is lit */
+.pip-now { color: var(--lamp); box-shadow: inset 0 0 0 2px var(--lamp); font-weight: 800; }
+/* a frame already played: its tile is hung (drawn in section 5), so the painted number is covered */
+.pip { --strike-size: 6px; --strike-step: 8px; --strike-y: calc(100% - 5px); }
+.pip:is(.pip-green, .pip-yellow, .pip-orange, .pip-red)::before { content: none; }
+
+
+/* ---------- 7. Your club: two number plates and a row of standings bulbs ---------- */
+
+.club {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: .15rem .9rem;
+  padding-block: .7rem .85rem;
+  border-block: 1px solid var(--rule);
+}
+.club > .eyebrow { grid-column: 1 / -1; margin-bottom: .45rem; }
+.club-record { display: contents; }
+.club-wl { grid-column: 1; grid-row: 2 / span 3; display: flex; gap: var(--seam); }
+.wl-sep { display: none; }
+.wl-w, .wl-l, .club-wl:not(:has(.wl-w)) {
+  position: relative;
+  min-width: 3.6rem;
+  height: 3.5rem;
+  margin-top: 1.15rem;
+  padding-inline: .4rem;
+  font-size: 2.625rem;
+}
+.wl-w::before, .wl-l::before {
+  position: absolute;
+  inset: -1.15rem 0 auto;
+  text-align: center;
+  font: 700 var(--fs-label)/1 var(--f-paint);
+  letter-spacing: var(--track);
+  color: var(--paint-dim);
+}
+.wl-w::before { content: "W"; content: "W" / ""; }
+.wl-l::before { content: "L"; content: "L" / ""; }
+.club-when, .club-detail, .club-payroll { grid-column: 2; }
+.club-when { align-self: end; }
+.club-detail { font-size: var(--fs-note); font-weight: 600; line-height: 1.35; color: var(--paint); }
+.club-payroll { font-size: var(--fs-note); line-height: 1.35; color: var(--paint-dim); }
+.club:not(:has(.club-wl)) > * { grid-column: 1 / -1; }
+
+/* Standings bulbs: one bulb per club in the division, the lit one is yours (from data-of / data-place).
+   The data holds divisions of four to seven clubs and the old ten-club leagues; any other size
+   simply shows no bulbs. */
+.club::after {
+  content: "";
+  position: absolute;
+  top: .78rem;
+  right: 0;
+  width: calc(var(--of, 0) * 13px);
+  height: 9px;
+  background:
+    radial-gradient(circle closest-side, var(--lamp) 0 88%, transparent 100%) calc((var(--place, 1) - 1) * 13px) 0 / 13px 9px no-repeat,
+    radial-gradient(circle closest-side, var(--wall) 0 52%, var(--paint-dim) 56% 88%, transparent 100%) 0 0 / 13px 9px repeat-x;
+}
+.club[data-place=""] { --of: 0; }      /* place unknown: no bulbs */
+.club[data-of="4"] { --of: 4; }   .club[data-of="5"] { --of: 5; }   .club[data-of="6"] { --of: 6; }
+.club[data-of="7"] { --of: 7; }   .club[data-of="10"] { --of: 10; }
+.club[data-place="2"] { --place: 2; }   .club[data-place="3"] { --place: 3; }   .club[data-place="4"] { --place: 4; }
+.club[data-place="5"] { --place: 5; }   .club[data-place="6"] { --place: 6; }   .club[data-place="7"] { --place: 7; }
+.club[data-place="8"] { --place: 8; }   .club[data-place="9"] { --place: 9; }   .club[data-place="10"] { --place: 10; }
+
+/* The question, painted in two lines: what is on the table (quiet), then what you must decide (bright).
+   Each kind of question gets a measure that fits its first sentence and nothing more, so the line
+   breaks between the two sentences. If the wording ever changes it simply wraps where it wraps. */
+.ask { max-width: 100%; font: 800 1.375rem/1.12 var(--f-paint); letter-spacing: .04em; text-transform: uppercase; color: var(--paint); }
+.ask::first-line { color: var(--paint-dim); }
+.screen[data-kind="trade"] .ask { max-width: min(100%, 11em); }
+.screen[data-kind="fa"] .ask { max-width: min(100%, 14.8em); }
+.screen[data-kind="rule5"] .ask { max-width: min(100%, 12.1em); }
+
+
+/* ---------- 8. Scouting cards and stat tables ---------- */
+
+.deal { gap: 1.5rem; }
+.deal-trade { flex-direction: column; }     /* side by side only from 48rem up (section 17) */
+.side { gap: 0; }
+
+/* trades only: a painted plus on what you get, a minus on what you give up */
+.deal-trade .side > .eyebrow::before {
+  content: "";
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  background: linear-gradient(var(--paint) 0 0) center / 100% 4px no-repeat;
+}
+.deal-trade .gets > .eyebrow::before {
+  background: linear-gradient(var(--paint) 0 0) center / 100% 4px no-repeat, linear-gradient(var(--paint) 0 0) center / 4px 100% no-repeat;
+}
+
+/* A card is a ruled stretch of wall, not a box. */
+.card { gap: .55rem; padding: .85rem 0 1rem; border-bottom: 1px solid var(--rule); }
+.side > .card:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.card-title {
+  align-items: center;
+  gap: .65rem;
+  font: 800 1.25rem/1 var(--f-paint);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--paint);
+}
+.card-title .pos { min-width: 3rem; height: 2.125rem; padding-inline: .45rem; font-size: 1.5rem; letter-spacing: .04em; }
+.card-title .role { margin-inline-start: auto; font-size: var(--fs-label); font-weight: 700; letter-spacing: var(--track); color: var(--paint-dim); }
+
+/* The stat table is a block of hand-hung plates: season labels painted on the wall at the left,
+   every number in its own slot, columns of equal width so the eye runs straight down. */
+.stats {
+  border-collapse: separate;
+  border-spacing: var(--seam);
+  width: calc(100% + 2 * var(--seam));
+  margin: 0 calc(-1 * var(--seam));
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.stats thead th { padding: 0 .6rem .15rem; }
+.stats thead th:not(.when) { width: 4.25rem; }
+.stats thead th:last-child { color: var(--paint); }
+.stats tbody .when { padding: .3rem .5rem .3rem var(--seam); font: 400 var(--fs-note)/1.25 var(--f-read); color: var(--paint-dim); }
+.stats td {
+  padding: .44rem .6rem;
+  background: var(--slot);
+  box-shadow: inset 0 2px 0 #000;
+  font: 600 var(--fs-num)/1.2 var(--f-read);
+  color: var(--paint);
+}
+.stats .war { font-weight: 800; }
+.stats .war[data-sign="neg"] { color: var(--neg); }
+/* a season with no plates to hang: the slot is covered */
+.stats .idle td {
+  background: var(--covered);
+  font-weight: 400;
+  font-size: var(--fs-note);
+  color: var(--paint-dim);
+}
+/* the season still being played: the same plates, with an open top edge */
+.stats .partial td { box-shadow: inset 0 2px 0 var(--rule); }
+
+.fine { font-size: var(--fs-fine); line-height: 1.35; color: var(--paint-dim); }
+.card-note, .career, .honours, .pedigree, .control, .money { font-size: var(--fs-note); line-height: 1.4; color: var(--paint-dim); }
+.control { font-weight: 600; color: var(--paint); }
+.honours { font-weight: 600; color: var(--lamp); }
+
+/* Minor leaguers and players to be named: a covered slot where the plate would hang. */
+.card-minor, .card-ptbnl { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: .3rem .65rem; align-items: center; }
+.card-minor::before, .card-ptbnl::before {
+  content: "";
+  grid-area: 1 / 1;
+  height: 2.125rem;
+  background: var(--covered);
+  box-shadow: inset 0 2px 0 #000;
+}
+.card-minor .card-title, .card-ptbnl .card-title { grid-area: 1 / 2; }
+.card-minor .card-note, .card-ptbnl .card-note { grid-column: 1 / -1; }
+.card-minor > .card-name, .card-ptbnl > .card-name { grid-area: auto / 1 / auto / -1; }
+.card-minor > .card-after, .card-ptbnl > .card-after { grid-column: 1 / -1; }
+.card-minor.is-revealed::before, .card-ptbnl.is-revealed::before { grid-row: 2; }
+.card-minor.is-revealed .card-title, .card-ptbnl.is-revealed .card-title { grid-row: 2; }
+
+/* Rule 5 prospect: no table, so his one known line sits in a covered slot of its own. */
+.card-prospect .card-note {
+  padding: .5rem .6rem;
+  background: var(--covered);
+  box-shadow: inset 0 2px 0 #000;
+  text-align: center;
+}
+
+
+/* ---------- 9. The contract and the rule ---------- */
+
+.terms { display: flex; flex-direction: column; gap: .7rem; }
+.terms-facts { gap: var(--seam); }
+.terms-facts > div { display: flex; flex-direction: column; gap: .35rem; padding: .55rem .6rem .65rem; background: var(--slot); box-shadow: inset 0 2px 0 #000; }
+.terms-facts dd { font-size: var(--fs-note); font-weight: 700; line-height: 1.25; color: var(--paint); }
+.terms-line { font-size: var(--fs-note); line-height: 1.45; color: var(--paint-dim); }
+
+
+/* ---------- 10. Answer bar: the operator's rail at the foot of the board ---------- */
+
+/* Opaque, full width of the wall, and compact. It is sticky inside the question, so it never
+   covers the last card for good: scroll to the end and it sits below everything. */
+.answer-bar, .next-bar {
+  z-index: 2;
+  gap: .45rem;
+  background: var(--night);
+  /* paints the rail, and its white top rule, out to the wall's edges without widening the page */
+  border-image: linear-gradient(var(--paint) 0 2px, var(--night) 2px) fill 0 / 0 / 0 var(--edge);
+}
+.answer-bar { padding-block: .7rem max(.7rem, env(safe-area-inset-bottom)); }
+.next-bar { padding-block: .75rem max(.75rem, env(safe-area-inset-bottom)); }
+
+/* The four calls: one bar of four panels, yes on the left to no on the right.
+   Each carries its own mark (two pluses, a plus, a minus, two minuses) so the scale reads without colour. */
+.calls { gap: 0; }
+.call {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .22rem;
+  min-height: 3.5rem;
+  padding: .35rem 0 .4rem;
+  background: var(--wall-hi);
+  border: 1px solid var(--rule);
+  border-inline-start-width: 0;
+  border-radius: 0;
+  font: 800 1rem/1 var(--f-paint);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: var(--paint);
+}
+.call:first-child { border-inline-start-width: 1px; }
+.call::before { font: 800 1rem/.8 var(--f-paint); letter-spacing: .12em; color: var(--paint-dim); }
+.call-0::before { content: "++"; content: "++" / ""; }
+.call-1::before { content: "+"; content: "+" / ""; }
+.call-2::before { content: "\2212"; content: "\2212" / ""; }
+.call-3::before { content: "\2212\2212"; content: "\2212\2212" / ""; }
+/* the lit one */
+.call[aria-pressed="true"] { background: var(--lamp); border-color: var(--lamp); color: var(--ink); }
+.call[aria-pressed="true"]::before { color: var(--ink); }
+.call:focus-visible { z-index: 1; }
+
+/* The second tap: four plates, each with an unlit bulb that lights under the finger.
+   They open ABOVE the calls (order: -1), so the call you just pressed stays put under your thumb
+   and a hurried second tap can never land on a factor by accident. */
+.chips { order: -1; display: flex; flex-direction: column; gap: .45rem; padding-bottom: .2rem; }
+.chips .prompt { color: var(--lamp); }
+.chip-row { gap: .4rem; }
+.chip {
+  position: relative;
+  min-height: 2.875rem;
+  padding: .3rem .5rem .3rem 2.1rem;
+  background: var(--wall-hi);
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 3px 0 #000;
+  font: 600 var(--fs-note)/1.15 var(--f-read);
+  text-align: left;
+  color: var(--paint);
+}
+.chip::before {
+  content: "";
+  position: absolute;
+  left: .7rem;
+  top: 50%;
+  width: .8rem;
+  height: .8rem;
+  margin-top: -.4rem;
+  border: 2px solid var(--paint-dim);
+  border-radius: 50%;
+}
+.chip:active { border-color: var(--lamp); box-shadow: inset 0 1px 0 rgb(255 255 255 / .1); transform: translateY(3px); }
+.chip:active::before { border-color: var(--lamp); background: var(--lamp); }
+
+
+/* ---------- 11. The reveal, part one: the grade plate goes up ---------- */
+
+.grade {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .9rem 1rem;
+  padding: 1rem .9rem 1.1rem;
+  background: var(--bolts), var(--night);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--paint);
+}
+.grade > * { grid-column: 1 / -1; }
+.grade > .eyebrow { grid-area: 1 / 2; align-self: end; }
+.points { display: contents; }
+/* the plate: a big tile in the grade's colour, two hook holes at the top, the three strike lamps at the foot */
+.points-n {
+  grid-area: 1 / 1 / 3 / 2;
+  display: grid;
+  place-items: center;
+  width: 5.75rem;
+  height: 5.75rem;
+  padding-bottom: .3rem;
+  background:
+    radial-gradient(circle at 12px 10px, var(--night) 0 3px, transparent 3.6px),
+    radial-gradient(circle at calc(100% - 12px) 10px, var(--night) 0 3px, transparent 3.6px),
+    var(--s1, var(--strike-off)) calc(50% - 15px) calc(100% - 8px) / 9px 9px no-repeat,
+    var(--s2, var(--strike-off)) 50% calc(100% - 8px) / 9px 9px no-repeat,
+    var(--s3, var(--strike-off)) calc(50% + 15px) calc(100% - 8px) / 9px 9px no-repeat,
+    var(--tile, var(--paint));
+  box-shadow: inset 0 3px 0 rgb(255 255 255 / .28), inset 0 -3px 0 rgb(0 0 0 / .22);
+  font: 800 4.25rem/1 var(--f-paint);
+  color: var(--ink);
+  transform-origin: 12px 10px;      /* its left hook */
+}
+.points-of { grid-area: 2 / 2; align-self: start; font: 800 2.25rem/1 var(--f-paint); letter-spacing: .03em; color: var(--paint-dim); }
+
+/* The four calls again, as on the answer bar: yours is still lit, the sharp call is a white plate. */
+.scale { gap: 0; }
+.scale-step {
+  justify-content: center;
+  gap: .3rem;
+  min-height: 3.75rem;
+  padding: .45rem .1rem;
+  background: var(--wall);
+  border: 1px solid var(--rule);
+  border-inline-start-width: 0;
+  color: var(--paint-dim);
+}
+.scale-step:first-child { border-inline-start-width: 1px; }
+.scale-label { font: 800 1rem/1 var(--f-paint); letter-spacing: .05em; text-transform: uppercase; }
+.scale-mark { padding: .2rem .4rem; background: var(--ink); font: 800 .75rem/1 var(--f-paint); letter-spacing: .12em; text-transform: uppercase; }
+.scale-step.is-sharp { background: var(--paint); border-color: var(--paint); color: var(--ink); }
+.scale-step.is-yours { background: var(--lamp); border-color: var(--lamp); color: var(--ink); }
+.scale-step.is-sharp.is-yours { box-shadow: inset 0 0 0 4px var(--paint); }      /* lit and framed: you had it */
+.mark-sharp { color: var(--paint); }
+.mark-yours { color: var(--lamp); }
+
+/* The two scoring lines and the reasons. A lit bulb means you had it (or: this is the reason that
+   decided it); a hollow bulb means you did not. */
+.grade-lines { gap: 0; }
+.grade-lines > div, .why li { position: relative; padding: .7rem 0 .7rem 1.75rem; border-top: 1px solid var(--rule-soft); }
+.grade-lines > div::before, .why li::before {
+  content: "";
+  position: absolute;
+  left: .15rem;
+  top: .85rem;
+  width: .8rem;
+  height: .8rem;
+  border: 2px solid var(--paint-dim);
+  border-radius: 50%;
+}
+.grade-lines > .hit::before, .why .why-key::before { border-color: var(--lamp); background: var(--lamp); }
+.grade-lines > div:last-child { padding-bottom: 0; }
+.grade-lines dt { margin-bottom: .25rem; }
+.grade-lines dd { font-size: 1.125rem; font-weight: 700; line-height: 1.25; color: var(--paint); }
+.grade-lines .yours { margin-top: .15rem; font-size: var(--fs-note); font-weight: 400; color: var(--paint-dim); }
+.grade-lines .hit .yours { color: var(--lamp); }
+
+.verdict-line { padding-top: .85rem; border-top: 1px solid var(--rule-soft); font-size: var(--fs-body); line-height: 1.5; color: var(--paint); }
+.why { gap: 0; margin-top: -.15rem; }
+.why li { font-size: var(--fs-note); line-height: 1.45; color: var(--paint-dim); }
+.why li:last-child { padding-bottom: 0; }
+.why .why-key { color: var(--paint); }
+
+
+/* ---------- 12. The reveal, part two: what actually happened (the out-of-town board, with names) ---------- */
+
+.happened { gap: .75rem; margin-top: .4rem; }
+.tag {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .45rem .7rem .45rem .6rem;
+  border: 2px solid var(--paint);
+  font: 800 1.0625rem/1 var(--f-paint);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--paint);
+}
+/* lit bulb: the call was good. hollow bulb: it was not. */
+.tag::before { content: ""; flex: none; width: .75rem; height: .75rem; border: 2px solid var(--paint-dim); border-radius: 50%; }
+.tag-good_worked::before, .tag-good_bad_beat::before, .tag-good_push::before { border-color: var(--lamp); background: var(--lamp); }
+.headline { font-size: 1.125rem; font-weight: 700; line-height: 1.35; color: var(--paint); }
+.result-text { position: relative; padding-left: 1.5rem; font-size: var(--fs-body); line-height: 1.45; color: var(--paint); }
+/* an arrow for how it came out: up, down, or level */
+.result-text::before { content: ""; position: absolute; left: 0; top: .32em; width: .85rem; height: .75rem; background: var(--paint); }
+.result-won .result-text::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.result-lost .result-text::before { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.result-wash .result-text::before { top: .62em; height: 3px; }
+.club-after { font-size: var(--fs-note); line-height: 1.45; color: var(--paint-dim); }
+.happened .deal { margin-top: .6rem; }
+
+/* The name goes up: a white name plate slotted in above the card it belongs to. */
+.card-name {
+  padding: .42rem .6rem .4rem;
+  background: var(--paint);
+  font: 800 1.375rem/1 var(--f-paint);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.card-after { padding-top: .6rem; border-top: 1px dashed var(--rule); font-size: var(--fs-note); line-height: 1.45; color: var(--paint); }
+
+
+/* ---------- 13. The final board ---------- */
+
+/* The first five lines (day, score, title, ten frames, luck) share one dark board drawn by ::before,
+   so that block is the thing you would screenshot. */
+.screen-end { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.screen-end::before {
+  content: "";
+  grid-area: 1 / 1 / 6 / 2;
+  background: var(--bolts), var(--night);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--paint);
+}
+.screen-end > .eyebrow { grid-area: 1 / 1; margin-inline: 1rem; padding-block: .8rem .7rem; border-bottom: 1px solid var(--rule); font-size: .9375rem; color: var(--paint); }
+/* lamp bank dead centre, "/ 100" painted to its right */
+.score { grid-area: 2 / 1; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: .5rem; padding: 1.1rem .75rem 0; }
+.score-n { grid-column: 2; }
+.score-of { grid-column: 3; justify-self: start; }
+/* The score in lights. Doto's dots sit on a grid one tenth of the type size, so a radial-gradient of
+   the same pitch draws the unlit bulbs exactly behind the lit ones. Keep font-size a multiple of 10px. */
+.score-n, .countdown {
+  display: inline-block;
+  padding: .1em;
+  background: radial-gradient(circle at center, var(--lamp-off) 0 .043em, transparent .05em) 0 .05em / .1em .1em var(--slot);
+  font: 900 1em/1 var(--f-lamp);
+  font-variation-settings: "ROND" 100;
+  color: var(--lamp);
+}
+.score-n { min-width: 1.3em; font-size: 100px; text-align: right; }                       /* two digits wide */
+.screen-end[data-score="100"] .score-n { min-width: 1.9em; font-size: 80px; }           /* three */
+@media (min-width: 23.75rem) {
+  .score-n { font-size: 120px; }
+  .screen-end[data-score="100"] .score-n { font-size: 100px; }
+}
+.score-of { padding-bottom: .35rem; font: 800 1.375rem/1 var(--f-paint); letter-spacing: .04em; white-space: nowrap; color: var(--paint-dim); }
+
+/* the title: a white plate hung under the score */
+.title {
+  grid-area: 3 / 1;
+  justify-self: center;
+  max-width: calc(100% - 2rem);
+  margin-top: 1rem;
+  padding: .6rem 1rem .55rem;
+  background:
+    radial-gradient(circle at 10px 9px, var(--night) 0 3px, transparent 3.6px),
+    radial-gradient(circle at calc(100% - 10px) 9px, var(--night) 0 3px, transparent 3.6px),
+    var(--paint);
+  font: 800 2.375rem/.95 var(--f-stencil);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--ink);
+  transform-origin: 10px 9px;       /* its left hook */
+}
+/* top of the ladder: the plate is lit. bottom: it hangs by one hook. */
+.screen-end[data-title="Executive of the Year"] .title { background-color: var(--lamp); }
+.screen-end[data-title="Fired"] .title { transform: rotate(-4deg); }
+
+/* the day's line score: ten numbered frames */
+.squares {
+  grid-area: 4 / 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--seam);
+  padding: 1.2rem 1rem 0;
+  counter-reset: frame;
+}
+.squares .sq {
+  --strike-size: 6px; --strike-step: 8px; --strike-y: calc(100% - 5px);
+  position: relative;
+  width: auto;
+  height: auto;
+  aspect-ratio: 1;
+  margin-top: 1.05rem;
+  counter-increment: frame;
+}
+.squares .sq::before {
+  content: counter(frame);
+  position: absolute;
+  inset: -1.05rem 0 auto;
+  text-align: center;
+  font: 700 var(--fs-label)/1 var(--f-paint);
+  color: var(--paint-dim);
+}
+.luck { grid-area: 5 / 1; padding: .9rem 1rem 1.1rem; font-size: var(--fs-note); line-height: 1.45; color: var(--paint); }
+.luck-note { display: block; color: var(--paint-dim); }
+
+.screen-end > .btn { margin-top: 1rem; }
+.share-status { min-height: 1.4rem; margin-top: .55rem; font-size: var(--fs-note); line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; color: var(--lamp); }
+
+/* lifetime numbers: five small plates, labels painted underneath */
+.stats-row { gap: var(--seam); margin-top: 1rem; }
+.stats-row > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: .4rem; }
+.stats-row dd { height: 3rem; font-size: 1.875rem; }
+.stats-row dt { font-size: .75rem; letter-spacing: .08em; }
+
+/* today's ten, frame by frame */
+.recap { margin-top: 2rem; }
+.recap-list { gap: 0; }
+.recap-item { grid-template-columns: 2.75rem minmax(0, 1fr); gap: .75rem; padding-block: .7rem; border-bottom: 1px solid var(--rule-soft); }
+.recap-points {
+  display: grid;
+  place-items: center;
+  height: 2.75rem;
+  background: var(--tile, var(--slot));
+  font: 800 1.75rem/1 var(--f-paint);
+  color: var(--ink);
+}
+.recap-body { gap: .25rem; }
+.recap-tag { color: var(--paint); }
+.recap-head { font-size: var(--fs-note); line-height: 1.4; color: var(--paint-dim); }
+
+/* the clock to the next set, in lights */
+.next-set { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem; margin-top: 1.5rem; font-size: .9375rem; }
+.countdown { max-width: 100%; font-size: 30px; letter-spacing: 0; overflow-wrap: anywhere; }
+.countdown:empty { display: none; }
+
+
+/* ---------- 14. Intro and notices ---------- */
+
+.screen-intro, .screen-notice { padding-top: .4rem; }
+/* five empty frames, waiting (today's five) */
+.screen-intro::before, .screen-notice::before {
+  content: "";
+  height: 2rem;
+  background: repeating-linear-gradient(90deg, var(--slot) 0 calc(20% - var(--seam)), transparent calc(20% - var(--seam)) 20%);
+  margin-right: calc(-1 * var(--seam));
+}
+.screen-intro > .eyebrow { color: var(--lamp); margin-top: .5rem; }
+.intro-title, .screen-notice h1 {
+  font: 800 3rem/.92 var(--f-stencil);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--paint);
+}
+.how { counter-reset: step; border-top: 3px solid var(--paint); }
+.how li {
+  position: relative;
+  min-height: 4rem;
+  padding: .8rem 0 .8rem 3.4rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--fs-note);
+  line-height: 1.45;
+  color: var(--paint-dim);
+  counter-increment: step;
+}
+.how li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: .8rem;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--slot);
+  box-shadow: inset 0 2px 0 #000, inset 0 -1px 0 var(--rule-soft);
+  font: 800 1.75rem/1 var(--f-paint);
+  color: var(--paint);
+}
+.how strong { display: block; font: 800 1.1875rem/1.1 var(--f-paint); letter-spacing: .06em; text-transform: uppercase; color: var(--paint); }
+.screen-notice p { font-size: var(--fs-body); color: var(--paint-dim); }
+
+
+/* ---------- 15. "How it works" sheet ---------- */
+
+dialog {
+  background: var(--wall) var(--grain);
+  border: 2px solid var(--paint);
+  border-radius: 0;
+  padding: 0 1.1rem 1.5rem;
+  color: var(--paint);
+}
+dialog::backdrop { background: rgb(3 7 5 / .84); }
+/* the close button rides along at the top right while the sheet scrolls */
+dialog form { position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; height: 0; }
+.dialog-close {
+  min-height: 2.75rem;
+  margin: .6rem -.5rem 0 0;
+  padding: 0 .9rem;
+  background: var(--paint);
+  border: 0;
+  border-radius: 0;
+  font: 800 var(--fs-label)/1 var(--f-paint);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--ink);
+}
+dialog h2 { margin-block-start: 0; padding: 1.2rem 5rem .7rem 0; border-bottom: 3px solid var(--paint); font: 800 2rem/.95 var(--f-stencil); letter-spacing: .03em; text-transform: uppercase; }
+dialog h3 { margin-block-start: 1.4rem; font: 800 1.125rem/1 var(--f-paint); letter-spacing: .08em; text-transform: uppercase; color: var(--lamp); }
+dialog p, dialog li { font-size: var(--fs-note); line-height: 1.5; color: var(--paint); }
+dialog li + li { margin-top: .3rem; }
+dialog li::marker { color: var(--paint-dim); }
+dialog strong { font-weight: 700; }
+
+
+/* ---------- 16. Footer: the legal notice, painted at the foot of the wall ---------- */
+
+.credits { padding-block: 1.25rem 2rem; font-size: var(--fs-label); line-height: 1.5; color: var(--paint-dim); }
+.credits p + p { margin-top: .35rem; }
+
+
+/* ---------- 17. Wide screens ---------- */
+
+/* From a small tablet up, the wall stops short of the window edges and gets a steel frame. */
+@media (min-width: 36rem) {
+  .top, #app { border-inline: 1px solid var(--rule); }
+}
+
+/* Tablet: a wider wall, and every deal splits in two (get | give up, or player | contract). */
+@media (min-width: 48rem) {
+  .top, #app, .credits { max-width: 46rem; --edge: 1.5rem; padding-inline: var(--edge); }
+  .deal, .deal-trade { flex-direction: row; align-items: flex-start; gap: 1.5rem; }
+  .deal > * { flex: 1; min-width: 0; }
+  .intro-title, .screen-notice h1 { font-size: 4rem; }
+}
+
+/* Desktop: a wide wall in two columns. What you need to decide (or how you did) stays on the left
+   with the buttons; the cards run down the right. A last "1fr" row takes up the slack so the left
+   column keeps its natural spacing however long the right one is. */
+@media (min-width: 75rem) {
+  .top, #app, .credits { max-width: 70rem; --edge: 2rem; }
+  .screen-question, .screen-reveal { display: grid; column-gap: 2.5rem; align-items: start; }
+  .screen-question { grid-template: auto auto auto 1fr / 22rem minmax(0, 1fr); }
+  .screen-reveal { grid-template: auto auto 1fr / 22rem minmax(0, 1fr); }
+  .q-head { grid-column: 1 / -1; }
+  .screen-question > .club { grid-area: 2 / 1; }
+  .screen-question > .ask { grid-area: 3 / 1; }
+  .screen-question > .deal { grid-area: 2 / 2 / -1 / 3; }
+  .screen-question > .answer-bar { grid-area: 4 / 1; }
+  .screen-reveal > .grade { grid-area: 2 / 1; }
+  .screen-reveal > .happened { grid-area: 2 / 2 / -1 / 3; margin-top: 0; }
+  .screen-reveal > .next-bar { grid-area: 3 / 1; }
+  /* the rail becomes a console at the foot of the left column */
+  .answer-bar, .next-bar { --edge: 0px; align-self: end; bottom: 1.25rem; padding-inline: .75rem; }
+
+  .screen-end { grid-template: repeat(9, auto) 1fr / 26rem minmax(0, 1fr); column-gap: 2.5rem; align-items: start; }
+  .screen-end > .btn, .share-status, .stats-row, .next-set { grid-column: 1; }
+  .recap { grid-area: 1 / 2 / -1 / 3; margin-top: 0; }
+
+  .screen-intro { display: grid; grid-template-columns: minmax(0, 1fr) 25rem; column-gap: 3rem; align-items: start; }
+  .screen-intro::before { grid-column: 1 / -1; }
+  .screen-intro > * { grid-column: 1; }
+  .screen-intro > .how { grid-area: 2 / 2 / span 3 / 3; }
+  .intro-title { font-size: 5.5rem; }
+  .screen-notice { max-width: 40rem; }
+}
+
+
+/* ---------- 18. Motion (base.css switches all of it off for people who ask for less) ---------- */
+
+/* Every animation here starts from a state that already reads correctly (a plate hanging askew,
+   a lamp a touch too bright) and only settles, so nothing is ever blank or half-drawn mid-way. */
+
+/* The signature moment: the grade plate is hung by its left hook, the right side drops onto its own
+   hook, and the plate swings to rest. The frame's tile drops into the line score at the same time. */
+@keyframes plate-hang {
+  0%   { transform: translateY(-10px) rotate(-11deg); }
+  34%  { transform: translateY(0) rotate(3deg); }
+  54%  { transform: rotate(-1.6deg); }
+  74%  { transform: rotate(.7deg); }
+}
+@keyframes tile-drop {
+  0%   { transform: translateY(-9px); }
+  45%  { transform: translateY(0); }
+  65%  { transform: translateY(-3px); }
+}
+.points-n, .title { animation: plate-hang .7s cubic-bezier(.4, 0, .5, 1); }
+.screen-reveal .pip:is(.pip-green, .pip-yellow, .pip-orange, .pip-red):not(:has(+ :is(.pip-green, .pip-yellow, .pip-orange, .pip-red))) {
+  animation: tile-drop .45s cubic-bezier(.4, 0, .5, 1);
+}
+
+/* a lamp comes on a little hot, then settles: the pressed call and the final score */
+@keyframes lamp-on { from { background-color: var(--lamp-hi); } }
+@keyframes lamps-up { from { color: #fff3d6; } }
+.call[aria-pressed="true"] { animation: lamp-on .3s ease-out; }
+.score-n { animation: lamps-up .6s ease-out; }
+
+/* the factor plates step up from the rail */
+@keyframes step-up { from { transform: translateY(6px); } }
+.chips { animation: step-up .16s ease-out; }
+
+/* Colours ease in under a mouse or a press. The transition is declared on the hovered or pressed
+   state only, so nothing fades in from the browser's own button colours while this file is loading,
+   and a call that has just been lit shows its lamp at once. */
+:is(.btn, .chip, .top-about, .call:not([aria-pressed="true"])):is(:hover, :active) {
+  transition: background-color .12s ease-out, border-color .12s ease-out, transform .08s ease-out;
+}
+
+/* Hover, for mice only. On a touch screen "hover" sticks to whatever appears under the finger,
+   which would make a factor look chosen before it is. */
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover { background: var(--lamp-hi); }
+  .call:not([aria-pressed="true"]):hover, .chip:hover { background: var(--wall-hover); }
+  .chip:hover, .top-about:hover { border-color: var(--lamp); }
+  .chip:hover::before { border-color: var(--lamp); }
+  .linklike:hover, .wordmark:hover { color: var(--lamp); }
+}
+
+/* ---------- 19. Words and screens v2: the minimum for the new parts (awaiting the designer) ---------- */
+.reason { padding-left: 2.1rem; }
+.reason-key { display: none; }
+.cell { border: 1px solid var(--rule); font: 700 var(--fs-label)/1.1 var(--f-paint); color: var(--paint); }
+.band-strong { background: var(--tile-green); color: var(--ink); }
+.band-fine { background: var(--slot); }
+.band-weak { background: repeating-linear-gradient(135deg, var(--tile-red) 0 3px, var(--slot) 0 7px); }
+.cell.is-touched { outline: 2px solid var(--lamp); outline-offset: 1px; }
+.strip-line, .sum-items, .fit, .prospect-head, .summary, .hinge, .call-line { color: var(--paint); }
+.strip-caption, .sum-label, .tag-chip, .scout-label, .headline-meta, .teaser, .practice, .career-line { color: var(--paint-dim); font-size: var(--fs-fine); }
+.sum, .memo, .call-line, .coach { border: 1px solid var(--rule-soft); background: var(--slot); padding: .6rem .7rem; }
+.memo summary, .record summary { color: var(--lamp); font-weight: 700; }
+.screen-reveal .headline { color: var(--paint); font: 800 1.35rem/1.2 var(--f-read); }
+.wins[data-sign="neg"] { color: var(--neg); }
+.q-label, .twist { color: var(--lamp); }
+
+/* ---------- 20. Fixes of 15 December: panel, tables, reasons at phone width (minimum; awaiting the designer) ---------- */
+.club > .strip, .club > .club-note { grid-column: 1 / -1; }
+.club > * { min-width: 0; }
+.club-note { font-size: var(--fs-note); color: var(--paint-dim); }
+.reason { padding-left: 1.9rem; font-size: .875rem; }
+.chip.reason::before { left: .55rem; }
+/* pass 4: a reason may take two lines. The bulb becomes the reason's own number slot, so it sits level with the
+   first line whether the reason takes one line or two (base.css centres the text block in the button). */
+.chip.reason { padding-left: .55rem; gap: .55rem; }
+.chip.reason::before { display: none; }
+.chip.reason .reason-key {
+  display: block; flex: none; box-sizing: border-box; width: .8rem; height: .8rem;
+  margin-top: calc((1.15em - .8rem) / 2); overflow: hidden; color: transparent;
+  border: 2px solid var(--paint-dim); border-radius: 50%;
+}
+.chip.reason:active .reason-key { border-color: var(--lamp); background: var(--lamp); }
+@media (hover: hover) { .chip.reason:hover .reason-key { border-color: var(--lamp); } }
+.stats-minor { font-size: var(--fs-note); }
+.stats-minor thead th, .stats-minor thead th:not(.when) { width: auto; padding-inline: .15rem; }
+.stats-minor thead th.when, .stats-minor .when { width: 2.9rem; }
+.stats-minor td { padding: .35rem .15rem; font-size: var(--fs-note); }
+.stats .coffee-note { font-weight: 400; font-size: var(--fs-note); color: var(--paint-dim); }
+.men, .strip-note, .extra-score, .man-card, .man-odds { color: var(--paint-dim); font-size: var(--fs-note); }
+.man-name { color: var(--paint); font-weight: 700; }
+.effect { font-size: var(--fs-fine); color: var(--paint-dim); }
+.effect[data-sign="neg"] { color: var(--neg); }
+.recap-item, .recap-head { color: var(--paint); }
+/* the stat plates bleed one seam past the card on each side by design: let them, without a sideways scroll */
+.card { overflow-x: clip; overflow-clip-margin: var(--seam); }
+
+/* The ledger (pass 3) */
+.ledger .lg-name { color: var(--paint); font-weight: 700; }
+.ledger .lg-label, .ledger .lg-detail { color: var(--paint-dim); font-size: var(--fs-note); }
+.ledger .lg-worth { color: var(--paint); font-weight: 700; }
+.ledger .lg-worth[data-sign="neg"] { color: var(--neg); }
+.ledger .lg-foot { border-top: 1px solid var(--rule); padding-top: .3rem; }
+.ledger .lg-head { color: var(--paint-dim); font-weight: 700; font-size: var(--fs-note); text-transform: uppercase; letter-spacing: .04em; margin-top: .2rem; }
+/* pass 4: each table row on its two lines at 390 px (name line, detail line) */
+.ledger .lg-label, .ledger .lg-detail { font-size: .8125rem; }
+.ledger .lg-note { margin: .35rem 0 0; color: var(--paint-dim); font-size: .8125rem; }

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FLEECED · the daily GM test</title>
+  <meta name="description" content="Five real front-office decisions a day, shown blind. You are graded on the thinking, not the result.">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/theme.css" id="theme-css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="wordmark" href="./" aria-label="FLEECED, home">FLEECED</a>
+    <span class="top-meta"><span id="day-no"></span><span id="streak"></span></span>
+    <button class="top-about" type="button" id="about-open" aria-haspopup="dialog">How it works</button>
+  </header>
+
+  <main id="app" aria-live="polite">
+    <p class="loading">Loading today’s set…</p>
+  </main>
+
+  <noscript><p class="loading">FLEECED needs JavaScript to run.</p></noscript>
+
+  <footer class="credits">
+    <p>The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".</p>
+    <p>Player identities: the Chadwick Baseball Bureau Register, used under the Open Data Commons Attribution License.</p>
+    <p><button class="linklike" type="button" id="about-open-2">Scoring, data and credits</button></p>
+  </footer>
+
+  <dialog id="about" aria-labelledby="about-title">
+    <form method="dialog"><button class="dialog-close" aria-label="Close">Close</button></form>
+    <h2 id="about-title">How FLEECED works</h2>
+    <!-- One phone screen (360 x 640) before the fold. Every number here is filled by js/app.js from site/config.json
+         or site/days/index.json; with neither, the sentence reads without numbers. -->
+    <ul class="about-short">
+      <li id="about-day">Five real front-office decisions a day, shown blind: no names, no clubs, no years. You are graded on the thinking; results never count. Five more, the Extra innings, are just for fun.</li>
+      <li><strong>Two taps.</strong> First the call: Do it, Lean yes, Lean no or Walk away.<span id="about-lock"> It locks when you tap.</span> Then the reason. <span id="about-rule">The reason that counts is the one that moves the call the most if you take it away.</span></li>
+      <li id="about-bars">Do it or Walk away means a clear gap for a deal of that size. Anything closer is a Lean.</li>
+      <li><span id="about-points">Points for the call and for the reason, 100 in a day.</span> <span id="about-ladder"></span></li>
+      <li>Two things are rebuilt, not looked up. No source lists service time, so seasons of club control are worked out from a player’s debut and playing time, and trades where the record disagrees are left out. A signing’s length and dollars come from the public record, and a deal of more than one year is used only when a published report gives the same length.</li>
+    </ul>
+    <details class="about-more">
+      <summary>More: scoring, cards, pay, the memo, credits</summary>
+      <h3>Graded on the thinking</h3>
+      <p>The answer key is what a sharp front office would decide with only that day’s information: a projection of every player from his recent seasons and age, the years a club controls him, what he is paid, where your club stands, and how the move fits your roster.</p>
+      <ul>
+        <li id="about-call">For the call: 14 points if it matches, 8 if you are one step off, 2 if two off, 0 if three off.</li>
+        <li id="about-reason">6 more for picking the fact that decides it (two are accepted when they are close).</li>
+        <li id="about-total">Five questions, 100 points. Results never count: a good call that lost is still a good call.</li>
+        <li id="about-bars-more">On a big deal the bar for Do it or Walk away rises with the size of the deal.</li>
+      </ul>
+      <p>The frames along the top are the day’s questions. A played frame shows how close your call was: green for the sharp call, then yellow, orange and red for one, two and three steps off (with one, two or three dots as well as the colour).</p>
+      <h3>Your club’s strip</h3>
+      <p>Each position is marked strong, fine or weak against the rest of the league, on paper, with a letter (S, F, W) as well as a colour. Positions the move touches are outlined. On the question it is folded to one line: tap it to see every position. Bands only, never ranks, so the club stays anonymous. Whether your club is buying or selling is not shown: reading the standings is part of the test. Payroll is shown as a band (the league’s top, middle or bottom third), never a rank.</p>
+      <h3>Why a hole rarely decides it</h3>
+      <p>Each card says where a player would fit, and the strip shows the holes. They seldom decide a deal. A second-string hitter still counts for <span id="about-second">most</span>% of his projection, because clubs find at-bats for good players; a typical club gives up only about <span id="about-crowd">a little</span> wins of value for each win of hitter it adds to a full lineup; in season the depth chart counts at <span id="about-share">half</span>% because it cannot see injuries; and pitchers carry no roster term at all.<span id="about-need"> In these sets your club’s needs are the reason that counts in only a few of the scored questions.</span></p>
+      <h3>The cards</h3>
+      <p>WAR is wins above replacement. OPS+ and ERA+ are era-neutral: 100 is league average, higher is better. “A cup of coffee” means too little playing time to read (under 30 plate appearances or 10 innings). Honours are All-Star selections and major awards (MVP, Cy Young, Rookie of the Year) up to that day. In season, a projection on a card is for the rest of the season. The row at the top lists everyone in the deal; on a big trade only the first cards are open, and “more players” opens the rest.</p>
+      <p>A minor leaguer’s card leads with his level and how he did against his league, and a scout’s band from the prospect rating: Blue-chip (top 3% of all minor leaguers), Real prospect (next 7%), Fringe (next 20%) or Organisational depth (the rest). Tap “Scouting record” for his draft, his seasons and his numbers. A season with no data says “not on record”: missing data never depends on how his career turned out.</p>
+      <h3>Pay</h3>
+      <p>Salaries are never shown in the dollars of the day, because a million dollars meant something different in every era. “Paid like a 3-win player” converts a salary into wins at that winter’s going rate: what clubs were paying free agents per projected win. “Today’s money” restates the same pay at the going rate of the latest full winter in the data<span id="today-note"></span>. A player short of free agency is paid a fraction of his open-market value; the card gives the typical fraction for his service time. The reveal shows the real dollars.</p>
+      <h3>The memo</h3>
+      <p>After each answer, “Read the memo” gives the case for and against. A point tagged “without it: Lean no” is one whose removal would change the call; an untagged point leaves the call where it is. Then the table, man by man: the seasons your club would hold him, the WAR projected over them, his pay turned into wins at that winter’s going rate, what he then produced, and what that leaves him worth to a typical club. Each later season counts 8% less than the one before. Under the men come the roster fit (what the move does to your depth chart), your place in the race (a win counts for more to a club in a close race, and less to one far out of it) and the net. The lines add up to the net.</p>
+      <h3>Data and credits</h3>
+      <p>The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".</p>
+      <p>Player, team, award and salary tables: the Lahman Baseball Database, © 1996-2025 by SABR, used under the Creative Commons Attribution-ShareAlike 3.0 Unported License.</p>
+      <p>Player identities: the Chadwick Baseball Bureau Register, used under the Open Data Commons Attribution License.</p>
+      <p>WAR, OPS+ and ERA+: Baseball-Reference.com.</p>
+      <p>FLEECED is not affiliated with Major League Baseball or any club.</p>
+    </details>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

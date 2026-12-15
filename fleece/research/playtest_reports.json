@@ -1,0 +1,366 @@
+[
+ {
+  "days_played": "Days 58 and 18, picked at random. I played both all the way through in the default look at 390x844 and made every call myself as the persona. Day 58 scored 55 (Scout) and day 18 scored 64 (Scout). I also played day 58 again in #cardboard and in #nightgame to compare the looks. There were no console errors. Screenshots are in /tmp/claude-0/s/458394714326/scratchpad/playtest/casual/shots/ (folders d58, d18, d58-cardboard, d58-nightgame, plus the two montage PNGs). The script is /tmp/claude-0/s/458394714326/scratchpad/playtest/casual/play.cjs.",
+  "one_sentence": "You get a real old trade with the names hidden, you decide whether to pull the trigger, and then it tells you it was Brian Giles for Ricardo Rincon. That last part is great, but you have to wade through a stat sheet and a page of wonk-speak to reach it.",
+  "would_return": "Maybe, but not as it stands. The hook is real. Finding out that I had just judged Greinke-for-Segura, Byung-Hyun Kim for Shea Hillenbrand, or Giles for Rincon is the best thing on the screen. But one day took me roughly 8 to 10 minutes and I had 3 or 4. On the train I would have closed it around question 4 or 5, before the score screen, so I would never have seen the streak or the share button. I would come back tomorrow if a day fit in about 3 minutes and the names came first on every reveal. A daily habit dies when you can't finish the first sitting.",
+  "minutes_per_day": 9,
+  "best_moment": "Day 58, Q8. I was 44-54 and 14 games back in July. They offered me a 22-year-old shortstop and two minor leaguers for a 28-year-old starter on an expiring deal, with Cy Young on his card and a 10.4-WAR season three years back. I said Do it. Then I scrolled down: Jean Segura and two others for Zack Greinke, 27 July 2012. That is a real 'no way' moment, and it felt good to have been right. The 'Today's ten' list on the end screen, all ten real deals in one column (Bobby Bonds for Mickey Rivers and Ed Figueroa, Orel Hershiser's signing, Giles for Rincon), is the most fun thing in the game.",
+  "worst_moment": "Day 58, Q1 reveal. Above the fold there is a big '4 / 10', then 'Risk or The price', then 'You would get 2.1 projected WAR and give up 2.3 projected WAR ... that comes to +2.0 wins for you'. I get less WAR and that is +2 for me? Then three bullets with 'in a vacuum', 'every record at face value' and 'Aging curves moved the answer 0.5 wins toward yes'. The real names (Julio and Maine for Kris Benson) sit under the sticky 'Next decision' bar. A hurried player taps Next and never learns who it was. Close second: day 18, Q7. I was in first place, 1 game up, in July, and picked 'My record' as what mattered for a stretch-run reliever. I got 0 points and a note that my record moved the answer '0.5 wins toward no'. It felt like being marked wrong for knowing baseball.",
+  "words_on_a_question_screen": 200,
+  "findings": [
+   {
+    "title": "The real names, the payoff, are hidden below the fold under the Next button",
+    "category": "delight",
+    "evidence": "On every reveal (r1-top.png, r8-full.png, r10-full.png) the first 844px hold the grade box: score, the four calls, the sharp call, what mattered most, a WAR sentence and three model bullets. 'WHAT ACTUALLY HAPPENED' starts at about y=770, and the sticky 'Next decision' / 'See my score' bar covers the headline line. Reveal pages are 1,684 to 2,877px tall (2 to 3.4 screens) and 295 to 535 words. A player who taps the big black button never sees 'Zack Greinke' or 'Brian Giles'.",
+    "fix": "Flip the reveal order. Put the headline with the names and date at the top in large type ('July 27, 2012: Brewers got Jean Segura + 2 for ZACK GREINKE'). Then one line for your points, then a 'Good call that worked' tag, then the one-sentence summary. Fold the full memo and the player cards behind a 'Why' tap or under the button. The plan's memo puts the names last again; change that order before it is built.",
+    "effort": "small",
+    "impact": 5
+   },
+   {
+    "title": "A day is about 9 minutes; the persona has 3 or 4",
+    "category": "pace and length",
+    "evidence": "Day 58 question screens ran 114 to 243 words and 21 to 54 numbers. A trade screen (q1, q3, q5, q8) is 1,405 to 1,520px tall and needs 45 to 60 seconds of honest reading. A free-agent screen runs about 126 words and takes about 25 seconds. Reveals take 15 to 40 seconds even skimmed. Ten of each comes to about 8 to 10 minutes. I would have closed the tab around question 4 or 5, before the end screen, the streak and the share button.",
+    "fix": "Make the daily set 5 questions, or 6 at most (config questions_per_day). Offer 'Play 5 more' afterwards for keen players. The score stays out of 100: 5 questions times (14 for the call + 6 for the reason), or rescale. Wordle-class daily games live at 2 to 4 minutes.",
+    "effort": "small",
+    "impact": 5
+   },
+   {
+    "title": "On trade questions, 'You give up' is off screen while the call buttons are already live",
+    "category": "clarity",
+    "evidence": "Day 58, Q1 (q1-a-top.png): the first screen shows the club and the two players I get. The sticky 'Your call' bar with Do it / Lean yes / Lean no / Walk away covers the second card. 'YOU GIVE UP' starts at about y=880 of 1,439. Day 58, Q8 is the same: Greinke sits at y=930 and below. A hurried player can judge half the deal.",
+    "fix": "Show both sides of the deal on the first screen. Add a compact 'GET / GIVE' summary row near the top (e.g. 'GET: RP 27, SP 25 | GIVE: SP 31, 2.2 WAR last year'), with the full cards below. Or make the call bar appear only once the player has scrolled past the give-up card.",
+    "effort": "small",
+    "impact": 4
+   },
+   {
+    "title": "The reveal speaks model, not baseball",
+    "category": "clarity",
+    "evidence": "Every reveal carries 'in a vacuum (same aging, same years of control, an average club, every record at face value) the exchange comes to +1.0 wins', 'the projection discounts thin or uneven track records', and 'each win this season was worth about 2.5 times a normal win'. Day 58, Q1 says 'You would get 2.1 projected WAR and give up 2.3 ... that comes to +2.0 wins for you', which reads as a contradiction. The Rule 5 reveal says '+0.61 wins' and calls it 'Do it'.",
+    "fix": "The memo in the plan fixes the vocabulary. Make sure it also cuts the length: summary sentence plus one 'for' and one 'against' bullet visible, the rest behind a tap. Never show two WAR totals that point the opposite way from the verdict without one plain sentence saying why.",
+    "effort": "medium",
+    "impact": 4
+   },
+   {
+    "title": "The pay line is 20+ words a casual fan cannot use",
+    "category": "clarity",
+    "evidence": "Day 58, Q1 card: 'Pay: about 40% of his open-market value this season (arbitration years); the share rises each year until free agency' (21 words), repeated on almost every big-league card. On reserve-clause cards (day 58, Q3 and Q5) every card says 'no free agency yet, so there is no open-market salary to...'. By contrast the free-agent block's 'paid like a 1.3-win player ... about $10 million a year in today's money' lands at once.",
+    "fix": "Use one short form everywhere: 'Pay: cheap (about $3M today)' / 'Pay: fair' / 'Pay: like a 1.5-win player (~$12M today)'. Put the arbitration explanation in How it works. On reserve-clause cards drop the pay line, or say 'Reserve-clause era: cheap and his club controls him.'",
+    "effort": "small",
+    "impact": 3
+   },
+   {
+    "title": "The share squares cannot be decoded by the friend, and orange ranks below yellow",
+    "category": "sharing",
+    "evidence": "Share text: 'FLEECED #58  55/100 / Scout / \ud83d\udfe7\ud83d\udfe7\ud83d\udfe9\ud83d\udfe8\ud83d\udfe7\ud83d\udfe7\ud83d\udfe8\ud83d\udfe8\ud83d\udfe5\ud83d\udfe8 / Luck: 3/9 broke my way / url'. Green is 10, yellow 7, orange 4 and red 1, so orange is worse than yellow, the reverse of what Wordle trains. The friend can't tell that \ud83d\udfe7 means 'got the call two steps off'. 'Luck: 3/9 broke my way' means nothing to someone who hasn't played. There is no line that makes the friend curious.",
+    "fix": "Use a three-step scale people already read: \ud83d\udfe9 nailed it, \ud83d\udfe8 close, \u2b1b or \ud83d\udfe5 missed (add a fourth only if needed). Add one teaser line with no spoiler, e.g. 'Fleeced on #8 by a Cy Young winner' or 'Best call: a 1998 trade for a reliever'. Drop the luck line from the share or reword it ('Right call, bad result x3').",
+    "effort": "small",
+    "impact": 4
+   },
+   {
+    "title": "Being graded wrong on 'My record' in a pennant race feels unfair",
+    "category": "fairness",
+    "evidence": "Day 18, Q7: 52-46, 1st, 1 game up, 64 games left, getting a 36-year-old rental reliever. I picked 'My record' and got +0; the key was 'The price or His age'. Day 58, Q8: 14 games back in July, selling a rental ace. I picked 'My record' and got +0; the key was 'His age'. To a fan the race IS the reason in both. A summary in CLAUDE.md says the race was the hinge in only 11 of about 960 trade questions.",
+    "fix": "The plan's v2 grade with a 'race' input and FACT reasons ('14 games out', 'free agent this autumn') should fix the feel. Check in the validator that deadline deals by clubs far out or tightly in pick the race or control often enough to match fan intuition. When the race really isn't the hinge, the memo must say so in fan words ('You were 14 back, but even a contender should take this').",
+    "effort": "medium",
+    "impact": 3
+   },
+   {
+    "title": "Rule 5 questions are free points with a dull reveal",
+    "category": "fairness",
+    "evidence": "Day 58, Q10: the sharp call was 'Do it' for a pick worth '+0.61 wins'. The key was 'My record or The roster spot' (two keys, so nearly any sensible tap scores). The player never pitched again usefully and the tag said 'Good call, bad beat'. CLAUDE.md says no Rule 5 pick grades as a 'no', so once learned it is a free 7 to 10.",
+    "fix": "Keep Rule 5 picks rare and in the free 'bonus' slot, or drop them from the scored five until some can grade as a no. A static fix is to let them show only on days that need a breather.",
+    "effort": "small",
+    "impact": 2
+   },
+   {
+    "title": "Stats show all zeros after finishing a set, and a shared practice link leads to a different set",
+    "category": "coming back",
+    "evidence": "End screen for days 58 and 18 (practice via ?day=): 'STREAK 0 / BEST STREAK 0 / PLAYED 0 / AVERAGE 0 / BEST 0' right after a finished day looks broken. The share string says 'FLEECED #58' but the URL is the bare root, which opens today's set, not #58.",
+    "fix": "On practice sets hide the stats row or label it 'Practice: not counted toward your streak'. Put ?day=N in the share URL when the set is not today's, so a friend plays the same ten.",
+    "effort": "small",
+    "impact": 2
+   },
+   {
+    "title": "Small numbers on cards are noise, and some are misleading",
+    "category": "clarity",
+    "evidence": "Day 58, Q8: the 22-year-old shortstop's 'This season so far: 3 PA, OPS+ -100, WAR 0.0' is a meaningless sample shown in bold. On day 58, Q1, ERA+ 74/100/103 next to WAR -0.9/0.7/-0.1 is two scales telling the same story. I read WAR and ignored IP and ERA+.",
+    "fix": "Hide rate stats when PA under 30 or IP under 10 ('cup of coffee'). Consider showing only WAR plus one rate stat, with the WAR column visually first. The plan's prospect table (PA, OPS index, SO%, BB% per row, up to four rows per prospect) will add about 16 to 20 numbers per minor leaguer. Collapse it to one headline line ('AA at 21, hitting 30% better than his league') with the table on tap.",
+    "effort": "small",
+    "impact": 3
+   },
+   {
+    "title": "The end-screen recap is the best content, but its text is hard to read",
+    "category": "look",
+    "evidence": "'Today's ten' (end-shared.png) lists every real deal in a coloured band. The small tag text ('Bad call that burned', 'Bad call, result a wash') is dark-on-orange or dark-red-on-red and nearly unreadable in the default look. The recap is also where the 'no way' names finally come together.",
+    "fix": "Use a white card per row with a coloured left edge or a point badge instead of a full coloured fill. Make each row tappable to reopen that reveal. Put the recap ABOVE the stats row.",
+    "effort": "small",
+    "impact": 2
+   },
+   {
+    "title": "The default look is bland; both candidate looks are much better",
+    "category": "look",
+    "evidence": "The default is grey-on-off-white with no baseball feel (q1-a-top.png). #nightgame has a dark scoreboard green, a dot-matrix '55', and diamond markers in the progress squares. #cardboard is a tan baseball-card style with pink/navy and a torn-edge call bar. Both rendered cleanly at 390 with no errors.",
+    "fix": "Ship one of the two looks (see 'look'). Do not launch in the default.",
+    "effort": "small",
+    "impact": 2
+   }
+  ],
+  "keep": [
+   "The blind setup and the 'Ten real decisions. No names. No hindsight.' pitch. The intro is 72 words and I understood it in under 15 seconds.",
+   "The 'What actually happened' headline with the real date and names. It is the whole reason to play.",
+   "The 'Good call that worked / Good call, bad beat / Bad call that got away with it' tags: they make 'graded on the thinking' click without reading a word of help.",
+   "The free-agent contract block ('3 years / paid like a 1.3-win player / 11% of last season's payroll'): the clearest numbers in the game.",
+   "The 'Today's ten' recap on the end screen.",
+   "The four-way call (Do it / Lean yes / Lean no / Walk away). It is fast and you can change your mind before committing.",
+   "The 'Next set in 01:51:00' countdown and the progress squares filling in colour as you go.",
+   "No shot clock, no accounts, progress survives a reload."
+  ],
+  "cut": [
+   "Ten questions a day: cut to five (or six), with optional extra questions after.",
+   "The 'in a vacuum ... face value' bullets and the paired WAR totals at the top of the reveal.",
+   "The 21-word arbitration pay sentence on every card.",
+   "Rate stats for tiny samples (3 PA, OPS+ -100).",
+   "'Luck: 3/9 broke my way' in the share text, which the friend cannot read.",
+   "Two accepted keys ('Risk or The price') when it makes the reason tap nearly free; it also dilutes the lesson."
+  ],
+  "on_the_plan": "The plan is mostly right for a casual fan, but it adds reading to a game whose main problem is already too much reading.\n\nWhat helps:\n- The strength/weakness strip ('Weak: shortstop, bullpen') is exactly how fans think about a trade ('we need a shortstop'). It will make calls faster and feel smarter.\n- FACT reasons under 'What decides it?' ('He is a free agent in 2 months', '14 games out') are far better than abstract chips like 'Risk' / 'The price'. They should also fix the unfair feeling of picking 'My record' in a pennant race and getting zero.\n- The memo's vocabulary ban ('in a vacuum', 'face value') fixes the worst reveal text.\n\nWhat hurts:\n- Fact reasons add about 4 sentences (about 40 words) to every question.\n- Each prospect card adds a header, a pedigree line, a standing line and a table of up to 4 rows times 4 numbers. Day 58, Q8 would gain about 40 numbers. The FIT line adds one more sentence per card.\n- The memo has verdict, summary, up to 4 for/against bullets, a hinge, 2 or 3 math lines and a club_after strip, and only THEN the real names. That makes the payoff even further away than it is now.\n\nWhat is missing:\n1. Names-first reveal order. Put the headline at the top and the memo below or behind a tap.\n2. Fewer questions per day (5), so a day fits in 3 minutes.\n3. Both sides of a trade visible before the call bar.\n4. A share string a stranger can read (three-colour scale and a teaser line).\n5. A length budget the validator enforces. For example: question screen at most about 120 words at 390px, with both sides visible within two screens; memo at most about 60 words before the names. Prospect tables collapsed to a one-line summary by default.",
+  "look": "I would rather play in Nightgame. On a phone on a train the dark scoreboard green is easier on the eyes. The dot-matrix '55' on the end screen feels like a ballpark board, and that is the screenshot I would send a friend. The call buttons (++ / + / - / --) read at a glance. Cardboard is charming and the more distinctive brand (baseball-card tan, pink score stamp). But it is busier: torn edges, condensed all-caps headlines, pink and navy fills everywhere. The condensed caps question ('A TRADE IS ON THE TABLE. DO YOU MAKE IT?') is slower to read. Both are far better than the default grey look."
+ },
+ {
+  "days_played": "Day 134 (54/100, Scout) and day 74 (61/100, Scout), both chosen at random. I played them in the default look at 390x844 and decided each question from the screen before seeing any reveal. Day 74 was replayed in #cardboard and #nightgame to compare the looks. Screenshots and screen text are in /tmp/claude-0/s/458394714326/scratchpad/playtest/designer (d134/, d74/, d134p2/, d74p2/, d74p2cardboard/, d74p2nightgame/, looks.png, looks_end.png).",
+  "one_sentence": "\"Every day you get ten real MLB trades and signings with the names hidden. You say whether you'd make them, then it tells you who it really was, like Carl Pavano to the Yankees, and whether your thinking was sound.\" Today it is closer to \"a twenty-minute spreadsheet quiz with a great reveal buried at the bottom.\"",
+  "would_return": "Maybe, but not as a daily habit in its current form. What would bring me back is the moment the names drop: 'Carl Pavano, 4 years, Yankees', graded 'Good call, bad beat'; 'Manny Ramirez to the Dodgers'; 'Shane Victorino for Lindblom and Ethan Martin'. Each of those is a small 'oh, THAT one' that I want to tell someone about. What stops me is the cost. Ten question screens averaging about 180 words (97 to 386) plus ten reveals averaging about 400 words took me roughly 15 to 20 minutes, against 2 to 5 minutes for the dailies people keep. On day 134 the hardest and longest question came first: a 4-for-2 trade with six cards. Then, after several screens of model text, the score was mostly yellow even though I called 5 of 10 exactly. The plan as written adds more to read on every screen: a strip, fit lines, prospect tables and a six-part memo. I would come back tomorrow only if the day were shorter, opened with something easy and put the names first.",
+  "minutes_per_day": 17,
+  "words_on_a_question_screen": 180,
+  "best_moment": "Day 134, question 2. I signed a 29-year-old starter coming off a 137 ERA+, 5.8-WAR year on 4 years 'paid like a 2.2-win player', as Lean yes. The reveal said 'Good call, bad beat': it was Carl Pavano to the Yankees, 7.4 wins behind. Being told my thinking was right while the real deal became a famous bust is exactly the 'grades the thinking, not the outcome' promise, and it is a story you would tell a friend. Runner-up: day 134 question 10, a 37-year-old LF with a 167 OPS+ and 12 All-Star games turns out to be Manny Ramirez. It worked as a marquee closer by accident.",
+  "worst_moment": "Day 134, question 7. My club was in first place by half a game with 38 left, in August. I was offered a 28-year-old starter with a 121 ERA+ and 4.0 WAR so far, on a cheap expiring deal, for a 25-year-old DH with no big-league games and a minor leaguer. I said Do it. It was graded Walk away, 0/10, 3 steps off. The explanation read: 'Measured against every player coming with the same 3 seasons, that moved the answer 3.2 wins toward no.' Nothing on the question screen let me see that coming, and the reveal did not make me say 'I should have seen it'. It made me distrust the grader. A close second is day 134 question 8 (Rule 5). I said Lean no and scored 1, but by design no Rule 5 pick can ever grade as a no, and the player is never told that.",
+  "findings": [
+   {
+    "title": "The day is about four times too long for a daily habit",
+    "category": "pace and length",
+    "evidence": "Question screens measured from the rendered text: day 134 = 386, 145, 254, 145, 149, 141, 227, 97, 143, 150 words; day 74 = 170, 141, 213, 154, 144, 143, 151, 258, 154, 346. Each is mostly numbers in stat tables. Reveals averaged about 400 words each (4,007 words for the ten reveals of day 134; question 1's reveal alone was 744). Taps per question are fine at 3 (call, reason, Next), but reading time is not: about 45 to 90 s per question and 30 to 90 s per reveal, so 15 to 20 minutes a day. The dailies that stick take 2 to 5. Ten questions with a 7/4/1/0 call score also gives a lot of noise per day.",
+    "fix": "Cut the daily set to 5 ('Today's five'), with max 50 points or scaled to 100. In the static site that means setting questions_per_day to 5 in config and having days.py deal 5. The pool is large enough that this also doubles the run of days. Put the other five behind an optional 'Extra innings' button after the end screen that does not count toward the streak, so heavy users still get ten.",
+    "effort": "small",
+    "impact": 5
+   },
+   {
+    "title": "The real names, the best moment, are buried under model text",
+    "category": "delight",
+    "evidence": "Day 134 question 1 reveal, top of screen (r1-top.png): grade 7/10, the four-call strip, 'The price: in a vacuum (same aging, same years of control, an average club, every record at face value)...'. No name is visible without scrolling. 'January 14, 2001: the Toronto Blue Jays got ... David Wells' comes about 200 words down. This held on every reveal. The plan makes it worse: verdict, summary, for, against, hinge, math and club strip all come BEFORE 'What actually happened'.",
+    "fix": "Order the reveal like a punchline. (1) Your call vs the sharp call, with points, on one line. (2) A big headline of real names and the outcome tag ('David Wells to the White Sox. Good call, bad beat.'). (3) The one-sentence memo summary and the hinge what-if. (4) Everything else (for/against bullets, math, club after, the full cards with stat lines) folded under a 'Read the memo' disclosure, closed by default. This is a pure layout change and needs no new data.",
+    "effort": "small",
+    "impact": 5
+   },
+   {
+    "title": "The day has no shape: the hardest, longest screen can come first",
+    "category": "first minute",
+    "evidence": "Day 134 opens with a 4-for-2 trade: six cards (RP, LF, SP, minor leaguer for RP, 38-year-old SP), 386 words, three screens of scrolling. A first-time player meets the worst screen of the day in the first minute. Day 74 closes with a five-card 1971 reserve-clause trade (346 words, 'Pay: no free agency yet...' printed five times), which is a flat, long finale. By luck, day 134 ended on Manny Ramirez, which landed perfectly.",
+    "fix": "Have days.py sort each day by a 'reading load' score (cards on screen, plus 1 if in-season) and by name fame. Slot 1 is the shortest question, a one-for-one trade or a signing with at most 2 cards. Slots 2 to 4 rise in load. The last slot is a 'marquee' move from the famous-moves list (pipeline/famous.py already exists), labelled on the question screen as 'Closer: a deal everyone remembers'. Cap any question at 4 cards; deals with more go to the extra set or are dropped.",
+    "effort": "small",
+    "impact": 5
+   },
+   {
+    "title": "Some grades feel like traps, with no 'I should have seen that'",
+    "category": "fairness",
+    "evidence": "Day 134 question 7: first place by half a game in August, a 4.0-WAR starter rental for a 25-year-old DH with 0 big-league games plus a minor leaguer, graded Walk away (0/10). The reveal explained it only as 'measured against every player coming with the same 3 seasons... 3.2 wins toward no'. Day 134 question 8 (Rule 5): Lean no scored +1 and Lean yes would have scored +4, but CLAUDE.md says no Rule 5 pick can ever grade as a no, and the screen never says so. On day 74, five of my ten calls were exact, but question 2 (a 30-year-old C on 3 years at 1.0-win pay) was 2 steps off with nothing on the screen pointing there.",
+    "fix": "(a) On Rule 5 questions, replace the four calls with the true choice: 'Do it' vs 'Lean yes' plus 'Pass', or say on the card 'Rule 5 picks cost almost nothing; how strongly do you want him?'. (b) Have the validator report every question where the sharp call is 3 steps from what a 'buyer/seller reads the standings' heuristic would say, and keep at most one such 'contrarian' question per day, flagged in the reveal as 'The twist'. (c) The hinge what-if in the plan is the right tool; make it the second line of every reveal.",
+    "effort": "medium",
+    "impact": 4
+   },
+   {
+    "title": "The score colours undersell a good day and hide what you were good at",
+    "category": "sharing",
+    "evidence": "Day 134 share: '\ud83d\udfe8\ud83d\udfe8\ud83d\udfe9\ud83d\udfe7\ud83d\udfe8\ud83d\udfe8\ud83d\udfe5\ud83d\udfe5\ud83d\udfe8\ud83d\udfe7'. I called 5 of 10 exactly, but only ONE square is green, because green needs 10 (call plus reason). A sharp call with the wrong reason is yellow, the same colour a reader assumes means 'close'. Day 74: 5 exact calls, 2 greens. The reason pick is close to a coin flip (I hit 3/10 and 4/10, near what random choice among 4 chips gives), so the squares mostly measure luck on the reason.",
+    "fix": "Colour each square by the CALL only: green = sharp, yellow = 1 off, orange = 2 off, red = 3 off. Show the reason as a separate count line in the share ('Read the room: 4/10' or '\ud83c\udfaf 4'). The grid then brags honestly about the decision, and the second line gives a second axis to compare with friends.",
+    "effort": "small",
+    "impact": 4
+   },
+   {
+    "title": "No reason to come back tomorrow is visible at the end",
+    "category": "coming back",
+    "evidence": "End screen (end-shared.png): after the score, a row of five zeros 'STREAK 0 / BEST STREAK 0 / PLAYED 0 / AVERAGE 0 / BEST 0' (in practice mode, and on a first day it would read 1/1/1). Then ten dense recap rows, and only at the very bottom 'Next set in 01:51:05'. There is no tease of tomorrow and no running story.",
+    "fix": "Static and cheap. (1) Move the countdown under the share button and add a teaser built from tomorrow's day file, which only needs the public mix (e.g. 'Tomorrow: 3 deadline deals and a Rule 5 pick'). (2) Hide stat tiles that are 0, and on day one show 'Streak started: 1'. (3) Give titles a career: lifetime average sets a standing title ('Assistant GM, 6 days') that only moves after several days, so one bad day does not 'fire' you. This uses the season-long job-security idea already on the Later list, built locally in localStorage.",
+    "effort": "small",
+    "impact": 4
+   },
+   {
+    "title": "The plan adds reading to every screen when screens need less",
+    "category": "pace and length",
+    "evidence": "The plan adds a strip of 10 to 11 position cells to the club panel, a FIT line under every big-league card, a prospect card with a header, a pedigree line, a standing line and a table of up to 4 rows by 5 columns plus a caption, 3 to 4 reason sentences up to 80 characters, and a six-part memo. Day 134 question 1 already has 6 cards. Under the new plan its minor leaguer gains a prospect table and every big leaguer a fit line, so I estimate well over 450 words. The pre-arb 'Pay:' sentence alone (22 words) already appears 3 times on day 134 question 1 and 5 times on day 74 question 10 ('no free agency yet...').",
+    "fix": "Set a word budget per question screen (for example 120 words above the call buttons) and have validate.py fail any day that breaks it. To fit: shorten pay to a tag ('Pay: near minimum, 6 yrs control'); show 2 seasons of stats, not 3, on the question screen (the third goes in the memo); make the strip one row of letters with W marks only for weak spots and S for strong; show the FIT line only on the main player per side.",
+    "effort": "medium",
+    "impact": 4
+   },
+   {
+    "title": "The outcome tags are the best conversation starter, but are unreadable on the end screen",
+    "category": "look",
+    "evidence": "End screen recap in the default look: the tags 'Good call, bad beat', 'Bad call that got away with it' and 'Bad call that burned' are small grey text on solid gold, red and orange rows and almost invisible. Each row also carries salary reconstruction text ('Rebuilt from salary records: 2 years at about $2.7 million a year (about $11 million a year in today's money)').",
+    "fix": "Recap rows show only the tag (readable, in the row's dark colour on a white chip) and the main names ('Pavano \u2192 Yankees'). Remove salary text from the recap; it is already on the reveal. Tapping a row reopens that reveal.",
+    "effort": "small",
+    "impact": 3
+   },
+   {
+    "title": "The share string should spark talk without spoiling",
+    "category": "sharing",
+    "evidence": "Shared text: 'FLEECED #134  54/100 / Scout / \ud83d\udfe8\ud83d\udfe8\ud83d\udfe9\ud83d\udfe7\ud83d\udfe8\ud83d\udfe8\ud83d\udfe5\ud83d\udfe5\ud83d\udfe8\ud83d\udfe7 / Luck: 3/9 broke my way / http://127.0.0.1:8765/'. It is spoiler-free and honest, and the luck line is a nice idea. But 'Luck: 3/9' reads like a second score. The URL is the dev server because config site_url is empty. Nothing in it invites a reply.",
+    "fix": "Set site_url. Rephrase luck as a short story: 'Bad beats: 4' (good calls that lost), the number people will want to talk about. Add one spoiler-free hook line, such as 'Fooled by #7' (your worst square's number), so friends who played can reply 'me too, #7 was brutal'.",
+    "effort": "small",
+    "impact": 3
+   },
+   {
+    "title": "Show the crowd's split after each answer",
+    "category": "delight",
+    "evidence": "After each answer the only reward is your own grade and the model's text. There is no sense of how others called it, which is the main social pull of daily games, and day 134 question 7 would have hurt less if I had known 70% of players said Do it.",
+    "fix": "Later (needs a server; Netlify Functions are already on the Later list): a 'Fans said: 62% Do it' bar on each reveal and 'You beat 71% of players today' on the end screen. Design the reveal layout now with a slot for it.",
+    "effort": "later (needs a server)",
+    "impact": 3
+   },
+   {
+    "title": "How the grade works stays invisible during play",
+    "category": "clarity",
+    "evidence": "Day 134 question 1 asks for 'Do it/Lean yes/Lean no/Walk away', then 'the one thing that matters most', with labels like 'The price' and 'Risk'. A reveal key such as 'The price or Years of control' makes the reason pick feel arbitrary. The plan's fact sentences ('He is a free agent this autumn') fix the labels, but the player still never learns what the scale means. Is 'Lean yes' a small positive value, or 'unsure'?",
+    "fix": "After question 1 of a player's first day only, show a one-time two-line coach mark on the reveal: 'Do it = clearly worth it. Lean yes = a small win. The reason that counts is the one that would flip the answer if you took it away.' Store it in localStorage so it shows once.",
+    "effort": "small",
+    "impact": 2
+   }
+  ],
+  "keep": [
+   "The intro screen. Three short lines ('Read the cards / Make the call / Get graded on the thinking') and one button, and the promise 'Good calls sometimes lose. That is baseball.' It is the right first minute.",
+   "Two taps per question: the call, then the reason, with the reasons hidden until a call is made. You can change the call before committing.",
+   "Outcome tags ('Good call, bad beat', 'Bad call that got away with it'). This is the game's identity and the best talk material.",
+   "Grading the process, not the result, with luck shown separately and counting for nothing.",
+   "The blind format, real names after, real dates. The Pavano and Manny reveals are the hook.",
+   "A spoiler-free share string with a fixed day number.",
+   "Reload resumes mid-day; a finished day stays finished.",
+   "The nightgame dot-matrix score and coloured square row: a screenshot moment."
+  ],
+  "cut": [
+   "Ten questions a day as the scored set. Make it five; the other five are optional extra innings.",
+   "The three-season stat history on the question screen. Two seasons is enough; the third belongs in the memo.",
+   "Repeated long pay sentences on every card ('about 14% of his open-market value this season (not yet eligible for arbitration); the share rises each year until free agency'). Replace them with a short tag.",
+   "Deals with more than 4 cards in the scored set (day 134 question 1 with 6, day 74 question 10 with 5).",
+   "Salary-reconstruction text in the end-screen recap.",
+   "The row of zero stat tiles on a first or practice day.",
+   "The full stat cards repeated in the reveal, open by default. Fold them away.",
+   "The four-way call on Rule 5 picks, which can never grade as a no."
+  ],
+  "on_the_plan": "The plan fixes the right problem in the decision itself. Fact sentences under 'What decides it?' are far better than the label chips: I hit the key reason 3/10 and 4/10, close to what random choice among four chips gives, and that felt arbitrary. Real prospect cards remove the 'every minor leaguer is the same unknown' dead spot, and the hinge as a what-if ('take away the hole at short and this is a Walk away') is exactly the 'I should have seen that' line the game needs. The no-giveaway test on lazy strategies is excellent design hygiene; keep it.\n\nWhat hurts: every part of the plan adds reading, and none removes any. Strip, fit lines, prospect tables, 3 to 4 sentence reasons and a six-part memo all land on screens that already average about 180 words per question and about 400 per reveal, in a session already about 17 minutes long. The memo order is backwards for delight: the real names, the payoff, come after verdict, summary, for, against, hinge, math and club strip. Put names plus the outcome tag right after the grade, then the summary and hinge; fold the rest.\n\nWhat is missing: (1) a length budget per screen enforced by the validator, as already done for reason length; (2) a day shape: an easy opener, rising load, and a famous-moves closer (the 'mix' rules only cover trade/signing counts); (3) a decision on 5 vs 10 per day; (4) share-string changes, colouring by the call so a good decider gets a green grid; (5) a tomorrow teaser and a title that persists across days; (6) a fix for the Rule 5 scale that cannot be a no.",
+  "look": "I would rather play in nightgame. The dark green scoreboard with stat numbers in black cells reads cleanly even in 4-row tables, which matters in a game that is mostly numbers. The dot-matrix '61' over a ballpark-sign title is the best screenshot of the three looks, and a game that lives on sharing needs that. Its yellow 'Next decision' and 'Share' buttons are obvious. Cardboard has more charm: card-stock texture, pink and navy, condensed type, and a stamped '10/10' that is fun. But the paper texture behind long body text (the reveal reasons in r1-top) and the heavy condensed capitals make the wordy screens harder to read, and the pink/salmon blocks fight the green/yellow/red score colours. If cardboard is kept, use its stamp grade inside nightgame's legibility."
+ },
+ {
+  "days_played": "Day 37 was played properly: I decided every question from what was on screen. Day 112 was played lazy, always \"Lean yes\" plus the first chip. I ran day 37 again lazy in the cardboard look and got 55, and in the nightgame look to check that look. I also scored every lazy strategy across all 146 day files with site/js/core.js. Played properly, day 37 gave 76/100 (Assistant GM) with squares \ud83d\udfe9\ud83d\udfe9\ud83d\udfe9\ud83d\udfe9\ud83d\udfe5\ud83d\udfe8\ud83d\udfe8\ud83d\udfe9\ud83d\udfe8\ud83d\udfe7 and \"Luck: 4/8\". The same day lazy gave 55 (Scout). Day 112 lazy gave 49 (Intern). Screenshots and screen-text logs are in /tmp/claude-0/s/458394714326/scratchpad/playtest/stathead/ (folders d37, d112lazy, cardboard, nightgame; the strategy table comes from lazy.mjs). The server I started (pid 6624) is stopped.",
+  "one_sentence": "You get a real MLB trade or signing with the names hidden, you say whether you'd make it, and it grades your reasoning against a WAR model before showing who it was. That's a great idea, but right now the grade reads like a spreadsheet printout and the \"who was it\" payoff is two screens down.",
+  "would_return": "Maybe for another week, not as a habit yet. What pulls me back is the blind reveal. Finding out the 26-year-old CF with a 147 OPS+ was Milton Bradley, and that the minor leaguer I gave up was Franklin Gutierrez, is exactly what I'd argue about online. What pushes me away is that the challenge is shallow at the edges. \"Lean yes + The price whenever it's offered\" averages 57 over all 146 days, which is a Scout and only 19 below my careful 76. \"Perfect call, wrong chip\" scores exactly 70 every day. So the second tap (the chip) decides less than I thought, and the four chips are labels I can guess at. The grade also breaks on some cards. On Q2 (McCarver for Jorge Roque) it gave a 23-year-old with an OPS+ of 10 and -0.7 career WAR the same 2.6 projected WAR as a two-time All-Star catcher. One more moment like that and I'd screenshot it for a \"this model is broken\" thread and leave. I'd come back daily if the grade survived my scrutiny and I could see how other people answered.",
+  "minutes_per_day": 9,
+  "best_moment": "Day 37 Q8: \"get a 27-year-old 1B (OPS+ 107, 0.6 WAR) for a 25-year-old CF who was 4.7 WAR two seasons ago and is off to a slow start.\" I said Walk away on the price and got 10/10, and the reveal was Willie Montanez for Garry Maddox in 1975. A Gold Glove CF dealt off a cold April is something I'd repeat to a friend. Close second: Q1, where \"Good call, bad beat\" with Bradley's 6.2 WAR on a projected 5.7 felt fair to me.",
+  "worst_moment": "Two moments. Day 37 Q2 reveal: \"You would get 2.6 projected WAR and give up 2.6 projected WAR\", for an All-Star catcher against a 23-year-old with 75 PA at OPS+ 10. Then \"Risk: taking every stat line at face value would move the answer 2.8 wins toward yes.\" To a stat-head that reads as a model artifact, not insight. And day 37 Q1: the minor leaguer I gave up is billed as \"the same unknown: treat him as an average prospect\" and turns out to be Gutierrez with 14.2 WAR. The game told me not to think about him, then he decided the deal.",
+  "findings": [
+   {
+    "title": "A lazy rule nearly matches careful play: the chip is mostly a guess and 'The price' is the default answer",
+    "category": "fairness",
+    "evidence": "Across all 146 day files using core.js: always Lean yes + first chip averages 50.2; Lean yes + 'The price' when offered averages 57.0 (21 days at 66 or more); Lean no on free agents and Lean yes on trades + price averages 59.0 (26 days at 66 or more). The right call with the wrong chip is exactly 70 every day. The key reason is 'price' 637 times out of 1,460, risk 264, age 249, length 170, control 70, record 64, roster 6. My careful day 37 scored 76 and the same day lazy scored 55.",
+    "fix": "In the v2 day builder, cap 'price/talent' as the key at about 3 per day. Make the validator's no-giveaway check include 'pick the reason about the money/talent whenever offered' as a named lazy strategy that must stay under 55. Consider making the chip worth 4 and an exact call 6 so the reasoning tap counts for more.",
+    "effort": "small",
+    "impact": 5
+   },
+   {
+    "title": "The grade sometimes produces numbers a stat-head will screenshot and mock",
+    "category": "fairness",
+    "evidence": "Day 37 Q2 reveal: McCarver (C 31, 23.7 career WAR, All-Star x2) and Roque (CF 23, career -0.7, last season 75 PA at OPS+ 10) are both 'projected 2.6 WAR over the next 7 seasons'. The 'risk' line says face value would move it 2.8 wins toward yes, though face value is clearly worse for Roque. I still got the call right, which made it feel like a coin toss.",
+    "fix": "Add a smell-test check to the validator: flag any question where a player with negative career WAR and under 200 PA is projected within 0.5 WAR of a proven regular, and drop it or show why. In the new memo, never print a pair of projections a fan would find absurd without one sentence explaining it, e.g. 'he is 23 and the reserve clause gives you 7 years of him'.",
+    "effort": "medium",
+    "impact": 5
+   },
+   {
+    "title": "The reveal hides the payoff (names) below two screens of model talk",
+    "category": "pace and length",
+    "evidence": "Day 37 Q1 reveal at 390x844: the whole first screen is the grade block and three 'in a vacuum\u2026 face value' bullets. The real names start at about 850px and the page is 2,267px tall. Reveals ran 311-831 words (day 112 Q7: 831 words, 100 numbers on the question). The full-page screenshot shows the fixed 'Next decision' bar sitting over the 'WHAT ACTUALLY HAPPENED' heading.",
+    "fix": "In the new memo, put the headline with real names and the outcome tag ('Good call, bad beat') directly under the score, on the first screen. Put verdict, summary and hinge next, and fold the for/against bullets and the math behind a 'Show the memo' disclosure. Don't repeat the full stat card in the reveal: name the man on the original card instead.",
+    "effort": "small",
+    "impact": 5
+   },
+   {
+    "title": "The answer dock covers the facts you are deciding on, and sentence chips will make it worse",
+    "category": "clarity",
+    "evidence": "Day 37 Q1 after tapping a call: the dock (call row + 2x2 chips) takes about the bottom 210px default, about 230px cardboard and about 230px nightgame. In cardboard only two stat rows of the CF card stay visible. Nightgame puts 'What matters most here?' ABOVE 'Your call', the reverse of the tap order. The v2 plan's 3-4 full-width sentence buttons (up to 80 characters, 2 lines each) would take roughly 50% of an 844px screen.",
+    "fix": "After a call is tapped, show the 'What decides it?' list inline at the end of the page and scroll to it, not in a fixed dock. Or keep the dock to the call row only. Hold reasons to 60 characters, one line at 390. Use the same order in every look: call first, then reason.",
+    "effort": "small",
+    "impact": 4
+   },
+   {
+    "title": "The plan's fact chips risk giving the answer away, or becoming 'spot the scary fact'",
+    "category": "fairness",
+    "evidence": "Today the chips are four neutral labels (His age / The price / My record / Risk) and I had to work out the hinge. Planned chips like 'He is a free agent in 2 months' or 'You give up the best player in the deal' put the argument in the button. A fan will simply pick the most dramatic sentence. The plan's validator test ('read the reasons' must not beat always Lean yes by more than 5) is the right guard but only covers the call, not the chip.",
+    "fix": "Add a lazy strategy to the validator: always pick the reason with the most extreme number in it, or the one containing 'best' / 'weakest' / 'free agent'. Its chip-hit rate must be near chance (about 30%). Write at least one true but wrong reason per question that sounds as dramatic as the key.",
+    "effort": "small",
+    "impact": 4
+   },
+   {
+    "title": "'Good call, bad beat' lands only when the beat came from something I could see",
+    "category": "fairness",
+    "evidence": "Day 37 Q1: the minor leaguer card said 'Every minor leaguer in this game is the same unknown: treat him as an average prospect' and the reveal said he produced 14.2 WAR. Day 37 Q3 (Hammel) and Q4 (Posada) bad beats felt fair because the inputs were on the card. 4 of my 10 tags were 'bad beat' or 'burned' while the score said I was right, and that is fine when the reasons are visible.",
+    "fix": "The plan's prospect cards are the fix. Also keep the planned line 'rated: about 1 in 4 with his record became a regular' next to what he did. That one sentence turns an unfair beat into a lesson about variance.",
+    "effort": "medium",
+    "impact": 4
+   },
+   {
+    "title": "No way to see how other people answered, the single strongest daily hook for an arguer",
+    "category": "coming back",
+    "evidence": "End screen: score, title, squares, luck line, streak/played/average/best (all 0 on practice days), a 'Today's ten' list, and 'Next set in 01:47:52'. Nothing shows whether other players also said Do it on Bradley. The share string is score, title, squares, luck and URL, with no hook to argue about.",
+    "fix": "Static now: put a spoiler-free one-line hook per day in the share text, e.g. 'Q8: I walked away from a 4.7-WAR CF and was right'. Later (needs a server): show what share of players made each call on each question, and add a 'Hot take' badge for a sharp call most people missed.",
+    "effort": "small",
+    "impact": 4
+   },
+   {
+    "title": "The question screen asks for dense reading with no visual anchor",
+    "category": "pace and length",
+    "evidence": "Day 37 question screens: 126-160 words and 25-35 numbers, about 40-60 seconds each for me. Day 112 Q7 (4-for-3 trade): 441 words and 100 numbers, at least 2 minutes. Each card repeats 'Reserve clause: club control with no end date' and 'Pay: no free agency yet\u2026' (about 20 words) for every pre-1976 player.",
+    "fix": "When every player in a deal shares the same control/pay text, say it once in the club panel ('Reserve-clause era: everyone is yours indefinitely'). Collapse 3-seasons-ago rows behind a tap on 4+ player trades. Bold or shade the strongest WAR line per card.",
+    "effort": "small",
+    "impact": 3
+   },
+   {
+    "title": "The club strip helps if it shows 'need', and hurts if it is noise",
+    "category": "clarity",
+    "evidence": "Today the club panel is only the record, place, games left and payroll rank ('0-0, 1st of 5, tied for first, 162 games left'). Day 37 Q10 (July, 4 out of the wild card) gave me nothing about whether 3B or the bullpen was my hole. I picked 'My record' and the key was age. CLAUDE.md says roster fit flips under 1% of verdicts.",
+    "fix": "Keep the strip, but in the memo say plainly when need did NOT matter ('Your hole at 3B barely moved this; he is only 0.4 WAR better than your regular'). Otherwise fans will over-weight the strip every day and feel cheated. Outline the touched cell only.",
+    "effort": "small",
+    "impact": 3
+   },
+   {
+    "title": "The end-screen list is hard to read, and its tags are unreadable on the default look",
+    "category": "look",
+    "evidence": "Default look, end screen: the outcome tags ('Good call, bad beat', 'Good call that worked') are grey text on green and red tiles, almost invisible. Every row is a long sentence of dates and dollars, and the list runs about 1,100px.",
+    "fix": "Use dark text on coloured tiles, or the cardboard pattern (number in a small coloured box, tag in caps on the background). Show only 'Name for Name' per row, with the date and money behind a tap.",
+    "effort": "small",
+    "impact": 2
+   },
+   {
+    "title": "No archive or harder mode for someone who finishes in 9 minutes and wants more",
+    "category": "coming back",
+    "evidence": "The footer offers only 'Next set in 01:47:52'. Days can be reached by ?day=N but are labelled 'practice' with all stats at 0 and no list of days anywhere.",
+    "fix": "Add a static archive page listing past days with your score per day from localStorage. Later, a 'Hard mode' that hides the chips and asks for the call and the hinge from the 7 inputs.",
+    "effort": "medium",
+    "impact": 3
+   }
+  ],
+  "keep": [
+   "The blind setup: no names, clubs or years, and real deals. The moment the names appear (Montanez for Maddox, Bradley for Gutierrez) is the whole game.",
+   "The two-tap shape (call, then what decides it), and four calls with partial credit for being one step off.",
+   "'Results never count toward the score' plus the luck line, 'Luck: 4/8 broke my way'. This is the right philosophy for a stat-head.",
+   "Outcome tags such as 'Good call, bad beat' and 'Bad call that got away with it'.",
+   "Pay shown as wins and today's money ('paid like a 0.8-win player \u2026 about $6.3 million a year in today's money'). It makes 1975 and 2017 comparable.",
+   "The share string: short, spoiler-free, with coloured squares."
+  ],
+  "cut": [
+   "The 'in a vacuum (same aging, same years of control, an average club, every record at face value)' bullets. The plan already bans this wording; make sure none of it survives.",
+   "Repeating the full stat card for every player in the reveal (it roughly doubles the reveal's length).",
+   "'Every minor leaguer in this game is the same unknown' (being replaced, good).",
+   "The repeated reserve-clause and pay boilerplate on every pre-1976 card.",
+   "In nightgame, the chips sitting above the call buttons."
+  ],
+  "on_the_plan": "Mostly right, and it goes after the real problems. Prospect cards fix the most unfair bad beats. The memo, if the names and outcome come first, fixes the worst screen. The banned-word list kills the 'in a vacuum / face value' talk that made me roll my eyes. The planned validator (no lazy player over 55, 'read the reasons' within 5 of always Lean yes) is exactly the test I'd run as a hostile player. What could hurt: (1) Fact chips can turn into 'pick the scariest sentence', so add that as a lazy strategy, and keep at least one dramatic but wrong reason per question. (2) 3-4 sentence buttons in a fixed dock will cover the card they quote at 390x844, so show them inline. (3) The club strip will make fans over-weight need, since roster fit flips under 1% of verdicts. The memo must say plainly when need did not matter. (4) The memo has 6 sections (verdict, summary, for/against, hinge, math, club_after) before 'What actually happened'. That is longer than today's reveal unless most of it is folded away. What's missing: 'price' is the key on 44% of questions today and the plan doesn't cap any one key per day below four; a smell test on projections (Roque projected the same as McCarver); and any form of 'how others answered', even a static hook line in the share text.",
+  "look": "Nightgame. It reads like a scoreboard at night. The flip-number W/L in the club panel and the big orange grade tile are a good fit for a sports game, and the reveal's 'WHAT ACTUALLY HAPPENED' heading with its boxed outcome tag is easy to spot. Cardboard is charming, and its end screen is the best of the three: numbered boxes plus capitalised tags are much more readable than default's grey-on-green. But its grain texture and dense rule lines make a 100-number trade screen tiring to read, and its dock leaves only two stat rows visible. Nightgame needs fixing first: call row above the reason chips, and a fixed bar that doesn't cover the grade bullets.",
+  "words_on_a_question_screen": 160
+ }
+]

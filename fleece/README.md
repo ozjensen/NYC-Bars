@@ -51,7 +51,10 @@ records which move went to which day in `pipeline/ledger.json`.
 
 **No question ever repeats.** The ledger is the guarantee. Two things to know:
 
-- Before launch you can rebuild freely; the days reshuffle.
+- Before launch you can rebuild freely; the days reshuffle. The builder repeats itself exactly on the
+  same data, but it is sensitive: one changed card anywhere in the pool deals every unlocked day
+  afresh (measured on 15 December: one card label changed and 123 days became 122, with 1,174 of
+  the same questions in a different order).
 - Once the game is live, lock the days already played so a rebuild can never change them:
   `python -m pipeline.days --lock 30` freezes days 1 to 30 and deals only the moves not yet
   used into day 31 onward. Commit `pipeline/ledger.json` together with `site/days/`.
@@ -64,6 +67,9 @@ reason (3), the titles and their cut-offs, `scored_per_day` and `result_weight`.
 questions the page shows the same points doubled (14 / 8 / 2 / 0 and 6) so a day is still out of
 100; set `scored_per_day` to 10 and rebuild the days to score all ten. `result_weight` is 0, so
 results never count; it is the single dial to raise if you ever want outcomes to matter.
+`lock_call` is `true`: the call locks the moment it is tapped, because the four reasons that
+appear next would otherwise work as a hint. Set it to `false` to let a player change the call until
+the reason is picked (the old behaviour); nothing needs rebuilding.
 
 ## Refreshing the data
 

@@ -28,6 +28,16 @@ was verified, and never present a number that did not come from the data.
    validator for every day file, (3) a playable game on real days, (4) polish and deploy.
    Show two distinct visual directions before building the UI.
 
+## What the owner cares about most (said more than once)
+
+- **"Try to make sure the game is something people will want to play"** (15 December) and "as
+  fun / as good a baseball IQ tester as humanly possible". When rigour and fun pull apart on a
+  screen, keep the rigour in the grade and make the screen fun: short to read, quick to answer,
+  a reveal that lands, a result worth sharing, a reason to come back tomorrow.
+- A playtest by three independent testers (a casual fan, a daily-game designer, a stat-head) was
+  run on 15 December on the old build; its findings are folded into the words-and-screens brief
+  (`research/briefs/wf_words_v2.js`) and summarised in `research/playtest.md` once written.
+
 ## Layout
 
 ```

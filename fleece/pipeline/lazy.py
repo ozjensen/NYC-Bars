@@ -190,6 +190,8 @@ def _tokens(view) -> list:
         t.append(f"offer={r['f']}")
         t.append(f"pos{i}={r['f']}")
         t.append(f"{r['f']}:{' '.join(words)}")
+        a, b = bool(_NEWMAN.search(r["text"])), bool(_LEAVING.search(r["text"]))
+        t.append(f"{r['f']}:about={'both' if a and b else 'in' if a else 'out' if b else 'none'}")
     return t
 
 

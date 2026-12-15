@@ -241,17 +241,86 @@ class WordModel:
 
 
 MODEL_NAME = "(m) wording model"
+SIDE_MODEL_NAME = "(l) side model"
+_INPUTS = ("talent", "need", "race", "control", "money", "age", "risk", "price", "length")
 
 
-def heldout(views_by_day: dict) -> dict:
-    """The wording model fitted on odd days and scored on even days, and the other way round (out of 100)."""
+def _side_features(view) -> list:
+    """The 15 December check's held-out player: for each input whether it is offered and whether its reason names
+    a man you get, a man leaving or both; the counts of each; the kind; for signings the years and two openings."""
+    R = view["reasons"]
+    f = [view["kind"] == "trade", view["kind"] == "fa"]
+    for inp in _INPUTS:
+        r = next((x for x in R if x["f"] == inp), None)
+        a = bool(r and _NEWMAN.search(r["text"]))
+        b = bool(r and _LEAVING.search(r["text"]))
+        f += [r is not None, a and not b, b and not a, a and b]
+    n, o = side_count(view)
+    f += [n, o, n - o]
+    if view["kind"] == "fa":
+        p, rc = _has(view, "price"), _has(view, "race")
+        f += [int(view.get("years") or 1), bool(p and "WAR last year" in p["text"]),
+              bool(rc and rc["text"].startswith("You lost")), bool(rc and "postseason" in rc["text"])]
+    else:
+        f += [0, 0, 0, 0]
+    return [float(x) for x in f]
+
+
+class SideModel:
+    """A four-call logistic regression on _side_features (numpy, L2), and the offered input most often a key in
+    training as its reason. The call is the one with the most expected points."""
+
+    def fit(self, views: list, l2: float = 1.0, steps: int = 400, lr: float = 0.5) -> "SideModel":
+        import numpy as np
+        from collections import Counter
+        X = np.array([_side_features(v) for v in views])
+        y = np.array([int(v["verdict"]) for v in views])
+        self.mu, self.sd = X.mean(0), X.std(0) + 1e-9
+        Z = np.hstack([(X - self.mu) / self.sd, np.ones((len(X), 1))])
+        W = np.zeros((Z.shape[1], 4))
+        Y = np.eye(4)[y]
+        for _ in range(steps):
+            L = Z @ W
+            L -= L.max(1, keepdims=True)
+            P = np.exp(L)
+            P /= P.sum(1, keepdims=True)
+            grad = Z.T @ (P - Y) / len(Z) + l2 * W / len(Z)
+            W -= lr * grad
+        self.W = W
+        self.order = {}
+        for kind in ("trade", "fa", "rule5"):
+            c = Counter(k for v in views if v["kind"] == kind for k in v["key"])
+            self.order[kind] = [k for k, _ in c.most_common()]
+        return self
+
+    def predict(self, view: dict) -> tuple:
+        import numpy as np
+        z = np.append((np.array(_side_features(view)) - self.mu) / self.sd, 1.0)
+        L = z @ self.W
+        P = np.exp(L - L.max())
+        P /= P.sum()
+        e = [sum(P[v] * CALL_POINTS[abs(c - v)] for v in range(4)) for c in range(4)]
+        call = int(np.argmax(e))
+        offered = {r["f"] for r in view["reasons"]}
+        f = next((k for k in self.order.get(view["kind"], []) if k in offered), view["reasons"][0]["f"])
+        return call, f
+
+
+def heldout(views_by_day: dict, model=None) -> dict:
+    """A model (the wording model unless given) fitted on one half of the days and scored on the other, four
+    ways: odd and even days, first and second half (out of 100)."""
+    model = model or WordModel
     odd = [v for d, vs in views_by_day.items() if d % 2 for v in vs]
     even = [v for d, vs in views_by_day.items() if not d % 2 for v in vs]
+    mid = sorted(views_by_day)[len(views_by_day) // 2] if views_by_day else 0
+    first = [v for d, vs in views_by_day.items() if d < mid for v in vs]
+    second = [v for d, vs in views_by_day.items() if d >= mid for v in vs]
     out = {}
-    for name, tr, te in (("fit odd, test even", odd, even), ("fit even, test odd", even, odd)):
+    for name, tr, te in (("fit odd, test even", odd, even), ("fit even, test odd", even, odd),
+                         ("fit first half, test second", first, second), ("fit second half, test first", second, first)):
         if not tr or not te:
             continue
-        m = WordModel().fit(tr)
+        m = model().fit(tr)
         out[name] = round(10 * sum(points(v, *m.predict(v)) for v in te) / len(te), 1)
     if out:
         out["average"] = round(sum(out.values()) / len(out), 1)

@@ -53,7 +53,7 @@ WINDOW = 140                 # how far down each kind's queue a day may reach
 TRIES_SCORED, TRIES_EXTRA = 700, 400
 LAZY_TARGET = 50.0           # aim under the validator's 55 with room to spare
 READ_GAP_TARGET = 1.0
-W_LAZY, W_GAP = 200, 400
+W_LAZY, W_GAP = 200, 3000
 SWAPS = 400                  # hill-climbing swaps after the random search
 STOP: dict = {}             # why the last build stopped dealing (for the report)
 SCORED_LABEL, EXTRA_LABEL = "Today's five", "Extra innings"
@@ -385,7 +385,9 @@ def _sample(rng, cands: list, m: int, must=None) -> list:
 
 NOT_HINGE = 0.05            # how strongly the scoreable choice drops a question whose key does not flip the call
 SCOREABLE_SHARE = 0.50      # with five scored a day, the share of the scoreable questions kept for Today's five
-LAZY_AIM, GAP_AIM = 5.1, 0.3  # per-question aims (points of 10) for that choice
+LAZY_AIM, GAP_AIM = 5.1, 0.1  # per-question aims (points of 10) for that choice
+SIDE_AIM = 4.6              # the side model (lazy.SideModel) is held to a lower aim: tested held out, it gains a
+                            # few points over its fit on the pool (15 December check)
 
 
 def choose_scoreable(items: dict, share: float = SCOREABLE_SHARE) -> set:
@@ -398,7 +400,7 @@ def choose_scoreable(items: dict, share: float = SCOREABLE_SHARE) -> set:
         return set()
     names = sorted(cand[0].lazy)
     M = np.array([[it.lazy[n] for n in names] + [it.gap] for it in cand], dtype=float)
-    lim = np.array([LAZY_AIM] * len(names) + [GAP_AIM])
+    lim = np.array([SIDE_AIM if n == lazy.SIDE_MODEL_NAME else LAZY_AIM for n in names] + [GAP_AIM])
     keep = np.ones(len(cand), bool)
     target = int(round(len(cand) * share))
     soft = np.array([0.0 if it.khinge else NOT_HINGE for it in cand])   # prefer a key that flips the call
@@ -607,9 +609,11 @@ def prepare(consts: dict, qualifiers: list) -> dict:
     cand = [it for k in ("trade", "fa") for it in items[k] if it.ok]
     if cand:
         model = lazy.WordModel().fit([it.view for it in cand])
+        side = lazy.SideModel().fit([it.view for it in cand])      # the 15 December check's held-out player
         for k in items:
             for it in items[k]:
                 it.lazy[lazy.MODEL_NAME] = lazy.points(it.view, *model.predict(it.view))
+                it.lazy[lazy.SIDE_MODEL_NAME] = lazy.points(it.view, *side.predict(it.view))
     return items
 
 
@@ -661,6 +665,7 @@ def build(out_dir: Path = OUT, ledger_path: Path = LEDGER, quiet: bool = False, 
             print(f"  {k:40s} {v:5.1f}")
         by_day = {day: [it.view for it in S] for day, (S, _E) in days.items()}
         print("  wording model, held out:", lazy.heldout(by_day))
+        print("  side model, held out:", lazy.heldout(by_day, lazy.SideModel))
     return {"days": len(days), "used": dict(counts), "left": left}
 
 

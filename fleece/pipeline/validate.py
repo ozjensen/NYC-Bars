@@ -578,7 +578,12 @@ def check_lazy(days: list, answers: dict, P: Problems) -> dict:
     for k, v in held.items():
         if k != "average" and v > lazy.LIMIT:
             P.add(0, None, f"the wording model ({k}) scores {v} of 100 on days it never saw (limit {lazy.LIMIT})", "lazy")
-    tb = {**tb, **{f"(m) wording model, {k}": v for k, v in held.items()}}
+    side = lazy.heldout(by_day, lazy.SideModel)
+    for k, v in side.items():
+        if k != "average" and v > lazy.LIMIT:
+            P.add(0, None, f"the side model ({k}) scores {v} of 100 on days it never saw (limit {lazy.LIMIT})", "lazy")
+    tb = {**tb, **{f"(m) wording model, {k}": v for k, v in held.items()},
+          **{f"{lazy.SIDE_MODEL_NAME}, {k}": v for k, v in side.items()}}
     r5 = [lazy.view_of(q, answers[(d["day"], q["n"])]) for _f, d in days for q in d["questions"]
           if q.get("kind") == "rule5" and isinstance(answers.get((d["day"], q["n"])), dict)]
     return {"lazy_scores": tb, "lazy_rule5_unscored": lazy.table(r5)}

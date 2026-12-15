@@ -3566,6 +3566,13 @@ def _story_money(g, consts) -> str | None:
     pay = sum(av.cost[:n]) / n
     x = sum(av.proj[:n]) / n
     span = plural(n, "season")
+    if round(x, 1) > round(pay, 1):
+        # a bargain (projected above his pay, as printed): say so, then that the pay still counts (pass 4 check:
+        # "You take on Abbott's pay, about 2.1 wins a season ..., for 3.8 WAR a season projected; that decides it"
+        # read as if the pay were too high)
+        act = "taking it on" if p.side == "in" else "shedding it"
+        return (f"{nm} earns his pay ({w1(x)} WAR a season projected, for about {w1(pay)} wins), "
+                f"but {act} still counts")
     return (f"{verb} {_poss(nm)} pay, about {w1(pay)} wins a season for {span}, "
             f"for {w1(x)} WAR a season projected")
 
@@ -3669,8 +3676,9 @@ STORY_NOTE = {
     "control": "the man carrying the most of the control input: his seasons of control as on his card and his pay; "
                "'get / give up' when his real seasons add to his value against two, 'take on / shed' when they cost",
     "money": "the man carrying the most of the money input: his pay in wins a season at the going rate over the "
-             "seasons held, and his projection a season (as a memo point only when he is a big leaguer projected "
-             "for less than 0.5 wins a season above his pay)",
+             "seasons held, and his projection a season; when he is projected above his pay (as printed) the "
+             "sentence says he earns his pay and that taking it on (or shedding it) still counts, and it is then "
+             "never a memo point, only the key's sentence",
     "race": "the club's win value this season and the sign of the race input (race_effect), with its playoff odds; "
             "when the deal's projected WAR change in the first season (first_season_change) points the other way, "
             "both are said: the first season one way, the later seasons the other",

@@ -190,6 +190,18 @@ async function measureInPage({ days, budget }) {
       R.reveal = proseWords(rsec);
       const hb = rsec.querySelector('.headline').getBoundingClientRect();
       R.headlineBottom = Math.round(hb.bottom);
+      // the outcome stamp (longest wording): one box, never broken over two lines, never across the date (pass 4
+      // check: in Cardboard it broke in two and its border ran through the date)
+      const stamp = rsec.querySelector('.tag');
+      const dateEl = rsec.querySelector('.headline-meta .date');
+      if (stamp) {
+        if (stamp.getClientRects().length > 1) R.fails.push('the outcome stamp breaks into pieces');
+        if (dateEl) {
+          const a = stamp.getBoundingClientRect(); const b = dateEl.getBoundingClientRect();
+          const ov = Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+          if (ov) R.fails.push('the outcome stamp overlaps the date');
+        }
+      }
       const re = edges(rsec);
       memo.open = true;
       const memoAll = proseWords(memo); const memoSummary = W(memo.querySelector('summary').innerText);

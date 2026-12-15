@@ -191,7 +191,7 @@ def pay_words(av, pay: float) -> str:
 
 
 RESERVE_PAY = "pay not counted (no free agency yet)"
-NAME_LINE_CHARS = 38          # name and label on the table's name line (measured at 390 px; longer drops the level)
+NAME_LINE_CHARS = 34          # name and label on the table's name line (measured at 390 px in every look; longer drops the level; pass 4 fix: 35 broke in the plain look)
 RESERVE_ROW = "pay not counted"            # the table's row; the reason goes once under the table (RESERVE_NOTE)
 RESERVE_NOTE = "Pay is not counted for a man with no free agency yet."
 # pass 4 check: "7 seasons: 10.8 WAR, pay 3.5 wins" beside -5.8 reads as a sum gone wrong; each later season

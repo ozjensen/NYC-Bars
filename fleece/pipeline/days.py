@@ -390,7 +390,7 @@ NOT_HINGE = 0.05            # how strongly the scoreable choice drops a question
 NO_RECORD = 0.05            # ... and one whose key sentence is about a man whose card shows no record (pass 4, 3c)
 SCOREABLE_SHARE = 0.50      # with five scored a day, the share of the scoreable questions kept for Today's five
 REFIT_EVERY = 20            # drops between refits of the reason rules in that choice
-LAZY_AIM = 5.2              # per-question aim (points of 10) for every lazy pairing in that choice
+LAZY_AIM = 5.0              # per-question aim (points of 10) for every lazy pairing in that choice
 
 
 def choose_scoreable(items: dict, share: float = SCOREABLE_SHARE) -> set:
@@ -617,22 +617,44 @@ def _why_out(it) -> str | None:
     return None
 
 
+MODEL_HALF = lazy.MODEL_REASON + ", fitted on the other half of the queue"
+
+
 def score_lazy(its: list, fit_on: list) -> None:
     """Each question's points under every lazy pairing, the key order and the reason models fitted on `fit_on`."""
     views = [it.view for it in fit_on]
     order = lazy.KeyOrder().fit(views)
     cache: dict = {}
     models = {cn: lazy.fit_reason_model(views, cf, cache) for cn, cf in lazy.CALL_RULES.items()} if views else {}
+    # the validator also holds the reason model out by halves of the calendar (fit on the first half of the days,
+    # scored on the second, and back), and the days are dealt from the front of each kind's queue: so the same
+    # model is fitted here on the early half of the queue and scored on the late half, and back, as one more
+    # pairing to keep down (pass 4 fix: that split alone went over 55 when it was not watched)
+    n_kind = Counter(it.kind for it in its)
+    late = lambda it: it.pos >= n_kind[it.kind] / 2
+    halves = {}
+    if views:
+        for h in (False, True):
+            hv = [it.view for it in fit_on if late(it) == h]
+            if hv:
+                hc: dict = {}
+                halves[h] = {cn: lazy.fit_reason_model(hv, cf, hc) for cn, cf in lazy.CALL_RULES.items()}
     for it in its:
         it.lazy = lazy.players(it.view, order) if it.view["reasons"] else {}
         if it.lazy:
             picked: dict = {}
+            other = halves.get(not late(it), {})
             for cn, m in models.items():
                 c = lazy.CALL_RULES[cn](it.view)
                 yes = c <= lazy.LEAN_YES
                 if (id(m), yes) not in picked:
                     picked[(id(m), yes)] = m.pick(it.view, c)
                 it.lazy[lazy.pair_name(cn, lazy.MODEL_REASON)] = lazy.points(it.view, c, picked[(id(m), yes)])
+                mo = other.get(cn)
+                if mo is not None:
+                    if (id(mo), yes) not in picked:
+                        picked[(id(mo), yes)] = mo.pick(it.view, c)
+                    it.lazy[lazy.pair_name(cn, MODEL_HALF)] = lazy.points(it.view, c, picked[(id(mo), yes)])
 
 
 def prepare(consts: dict, qualifiers: list) -> dict:

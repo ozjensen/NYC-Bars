@@ -116,6 +116,11 @@ def card_facts(q: dict) -> dict:
         pw = [_pay_wins(c) for c in mlb]
         out[f"pay_{s}"] = sum(x for x in pw if x is not None)
         out[f"career_{s}"] = sum(float(c.get("career_war") or 0.0) for c in mlb)
+    if q.get("kind") == "fa":
+        past = [ln for ln in ((q.get("player") or {}).get("lines") or []) if ln.get("label") in
+                ("Last season", "2 seasons ago", "3 seasons ago")]
+        out["war_min_in"] = min((float(ln["war"]) if ln.get("played") and ln.get("war") is not None else 0.0)
+                                for ln in past) if past else 0.0
     ct = q.get("contract") or {}
     out["years"] = int(ct.get("years") or 0)
     out["paid_wins"] = float(ct.get("paid_wins") or 0.0)
@@ -159,6 +164,21 @@ def _cue_control_pros(v):
     return 1 if c["ctrl_in"] + 6 * c["pros_in"] > c["ctrl_out"] + 6 * c["pros_out"] else -1
 
 
+def _cue_men(v):
+    c = v["card"]
+    if v["kind"] != "trade":
+        return 1
+    return 1 if c["n_in"] >= c["n_out"] else -1
+
+
+def _cue_below_all(v):
+    """Pass 4 check: pay below every one of the seasons on his card says yes."""
+    c = v["card"]
+    if v["kind"] != "fa":
+        return 1
+    return 1 if c["paid_wins"] < c.get("war_min_in", 0.0) else -1
+
+
 def _cue_winning(v):
     c = v["card"]
     return 1 if (c["w"] or 0) >= (c["l"] or 0) else -1
@@ -181,13 +201,16 @@ CUES = {
     "more seasons of control coming in (a prospect as six, a tie says no), yes": _cue_control_pros,
     "a winning club says yes": _cue_winning,
     "a cheap signing says yes": _cue_cheap,
+    "more men coming in than leaving, yes": _cue_men,
+    "pay below every season on his card says yes": _cue_below_all,
 }
 
 
 TRADE_CUES = ("deal shape (more prospects in, yes)", "more last-season WAR coming in, yes", "the younger side, yes",
               "more seasons of control coming in, yes",
-              "more seasons of control coming in (a prospect as six, a tie says no), yes", "a winning club says yes")
-SIGNING_CUES = ("a cheap signing says yes", "a winning club says yes")
+              "more seasons of control coming in (a prospect as six, a tie says no), yes", "a winning club says yes",
+              "more men coming in than leaving, yes")
+SIGNING_CUES = ("a cheap signing says yes", "a winning club says yes", "pay below every season on his card says yes")
 FIXED = {"Do it": DO_IT, "Lean yes": LEAN_YES, "Lean no": LEAN_NO, "Walk away": WALK}
 
 

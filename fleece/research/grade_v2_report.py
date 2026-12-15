@@ -672,5 +672,91 @@ L += ["", "Signings, same three settings, need is the first key: "
       "gains about that much over the typical club. Pitchers carry no need term at all (the study could not test "
       "one). The club's strengths and weaknesses are shown on every question and written into the reasons; they "
       "rarely decide the answer, and the game should not say they do.", ""]
+
+
+# ---------------------------------------------------------------- 10. the talent switch
+def old_talent_delta(d):
+    """The talent delta under the switch as first built: each big leaguer keeps his own playing time and gets
+    the rate of an average regular of his kind (grade.value_mlb with level=None)."""
+    g = d.grade
+    level = g.extra["talent_level"]
+    off = frozenset({"talent"})
+    shift = 0.0
+    for sign, avs in ((1.0, g.gets), (-1.0, g.gives)):
+        for av in avs:
+            if av.kind != "mlb":
+                continue
+            memo = grade._Memo()
+            old = grade.value_mlb(av.asset, g.date, g.club, consts, off, memo=memo, level=None).value
+            new = grade.value_mlb(av.asset, g.date, g.club, consts, off, memo=memo, level=level).value
+            shift += sign * (old - new)
+    return g.deltas["talent"] - shift
+
+
+def keys_with(d, talent):
+    g = d.grade
+    dl = dict(g.deltas, talent=talent)
+    wi = {k: grade.verdict_from(g.net - x, g.extra["spread"], consts, "trade") for k, x in dl.items()}
+    return grade.key_factors(dl, g.verdict, wi), dl, wi
+
+
+old_first, new_first = Counter(), Counter()
+old_against = old_hinge = new_against = new_hinge = moved_first = moved_set = 0
+for d in qt:
+    g = d.grade
+    ko, dlo, wio = keys_with(d, old_talent_delta(d))
+    old_first[ko[0]] += 1
+    new_first[g.key[0]] += 1
+    old_against += dlo[ko[0]] * side(g.verdict) < 0
+    old_hinge += wio[ko[0]] != g.verdict
+    new_against += g.deltas[g.key[0]] * side(g.verdict) < 0
+    new_hinge += g.what_if[g.key[0]] != g.verdict
+    moved_first += ko[0] != g.key[0]
+    moved_set += list(ko) != list(g.key)
+basis = Counter(d.grade.extra["talent_basis"] for d in qt)
+L += ["## 10. Changed by the lead on 15 December: what 'talent switched off' means", "",
+      "Reading the rebuilt questions as a fan, the lead found lopsided trades whose key reason was a side issue: a "
+      "36-year-old reliever projected for 0.4 WAR for a centre fielder projected for 1.5 was a Walk away whose key "
+      "reason came out as the pennant race. The cause was the talent switch. As first built it kept each man's own "
+      "playing time and gave him only the rate of an average regular of his kind, so a part-timer stayed a "
+      "part-timer and a reliever a reliever: most of a talent gap survived the switch, talent seldom moved the "
+      "verdict, and weaker inputs were named instead.", "",
+      "Now (`grade.talent_level`): when both sides hold a big leaguer, switching talent off makes every big leaguer "
+      "in the deal the same player, worth the deal's average full-season projection, each then following the age "
+      "path of an average regular of his kind. Only the number of men, their years, pay and ages still differ: "
+      "'if the players on both sides were equally good'. When only one side holds a big leaguer there is nobody to "
+      f"equalise him with, and he becomes an average everyday regular ({grade.REGULAR_WAR:.1f} WAR in a full season). "
+      f"Of the {len(qt)} qualifying trades, {basis['deal']} are of the first kind and {basis['regular']} of the second. "
+      "Minor leaguers are treated as before.", "",
+      "Nothing that is graded moved: no net and no verdict changed for any decision. Only which input is named as "
+      f"the key reason: {moved_set} of {len(qt)} qualifying trades have a different accepted set, {moved_first} a "
+      "different first key.", "",
+      "| first key reason (trades) | talent switch as first built | now |", "|---|---:|---:|"]
+for f in TF:
+    L.append(f"| {f} | {old_first[f]} ({old_first[f] / len(qt):.0%}) | {new_first[f]} ({new_first[f] / len(qt):.0%}) |")
+L += [f"| key pulls against the verdict | {old_against} ({old_against / len(qt):.0%}) | {new_against} ({new_against / len(qt):.0%}) |",
+      f"| key changes the verdict when switched off | {old_hinge} ({old_hinge / len(qt):.0%}) | {new_hinge} ({new_hinge / len(qt):.0%}) |",
+      "", "The tables of section 9 are recomputed with the switch as it is now.", "",
+      "**Who an input is about.** Every trade's grade now also carries `parts`: each input's effect split by player "
+      "and roster fit (the pieces add up to the input's effect exactly). The words use it to name the man a reason "
+      "is really about. It matters: the man who carries most of the key input's effect is not his side's biggest "
+      "piece in a share of trades, and in many no single man carries 60% of it:", ""]
+not_main = under60 = 0
+for d in qt:
+    g = d.grade
+    f = g.key[0]
+    part = g.parts[f]
+    items = [("gets", i, x) for i, x in enumerate(part["gets"])] + [("gives", i, x) for i, x in enumerate(part["gives"])] \
+        + [("fit", 0, part["fit"])]
+    same = [it for it in items if it[2] * g.deltas[f] > 0]
+    if not same:
+        continue
+    top = max(same, key=lambda it: abs(it[2]))
+    under60 += abs(top[2]) / sum(abs(it[2]) for it in same) < 0.6
+    if top[0] != "fit":
+        avs = getattr(g, top[0])
+        not_main += top[1] != max(range(len(avs)), key=lambda i: abs(avs[i].value))
+L += [f"* the top man is not his side's biggest piece: {not_main} of {len(qt)} trades;",
+      f"* the top man carries under 60% of the effect: {under60} of {len(qt)}.", ""]
 OUT.write_text("\n".join(L) + "\n")
 print(f"wrote {OUT} ({len(L)} lines)")

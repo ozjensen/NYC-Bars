@@ -157,9 +157,27 @@ Decisions:
   yes and no, then by verdict steps, then (only among inputs that move the verdict nowhere) one
   pushing toward the verdict's own side, then by wins. A second key is accepted when close (75%
   of the wins). The first build ranked by wins alone: the key then pulled AGAINST the verdict in
-  46% of trades and left the verdict unchanged in 34%. Now 12% and 15% (`reports/grade_v2.md`
-  section 9). `Grade.hinges` lists every input that changes the verdict; write "take away X and
-  this is a ..." only for a hinge.
+  46% of trades and left the verdict unchanged in 34%. Now 7% and 10% (`reports/grade_v2.md`
+  sections 9 and 10). `Grade.hinges` lists every input that changes the verdict; write "take
+  away X and this is a ..." only for a hinge.
+- **"Talent switched off" means the players on both sides are equally good** (15 December,
+  `grade.talent_level`). When both sides of a trade hold a big leaguer, every big leaguer in the
+  deal becomes the same player (the deal's average full-season projection, each on an average
+  regular's age path). When only one side does, he becomes an average regular
+  (`grade.REGULAR_WAR`, 2.0). The first build kept each man's own playing time and swapped only
+  his rate, which left most of a talent gap in place: a reliever projected for 0.4 WAR traded
+  for a centre fielder projected for 1.5 was a Walk away whose key reason came out as the
+  pennant race. No verdict or value moved; talent is now the first key in 287 of 716 trades
+  (was 190), age 192, control 96, risk 74, money 49, race 17, need 1.
+- **Every sentence about an input names the man it is really about.** `Grade.parts[input]`
+  splits each input's effect by player and roster fit (the pieces add up exactly). The man who
+  carries most of the key input is not his side's biggest piece in 93 of 716 trades, and no one
+  man carries 60% of it in 277. Never write about "the main man" by habit: read `parts`. Before
+  the answer a man is named by what is on his card ("the starter going out"); after it, by his
+  real name.
+- **The reveal shows the arithmetic man by man** (the ledger): seasons held, projected WAR over
+  them, pay in wins, worth to a typical club, what he then did; then the club's place in the
+  race, the roster fit, and the net. The printed numbers must add up to the printed net.
 - **Team needs are shown and said, and almost never decide a deal. Do not write as if they do.**
   Need is the key reason in 2 of 716 trades and a hinge in 17 (signings: 0 and 11). At the top of
   the range the roster study allows it would be the key in 3; at three times that, 15. Why: a
@@ -278,8 +296,9 @@ Decisions:
   | Club depth charts (`pipeline/roster.py`) | Built, reviewed, fixed. Done. Interface and rulings: `research/briefs/roster_api.md`. |
   | Prospect rating (`pipeline/prospect_value.py`) | Built, reviewed, fixed. Done. What the review changed: `research/briefs/rating_changes.md`. |
   | New grade (`pipeline/grade.py`) | Built, reviewed, fixed. Done. Report: `reports/grade_v2.md` (regenerate with `PYTHONPATH=. python research/grade_v2_report.py`). Review and fix reports: `research/briefs/grade_v2_review.json`, `grade_v2_fix_report.json`. |
-  | New reasons, write-up, cards, screens; days rebuilt | **Build running** (script `research/briefs/wf_words_v2.js`; it reads `research/briefs/grade_v2_handoff.md`; progress note in the scratch folder `words_v2/PROGRESS.md`). `tests/test_days.py` fails one test until this stage rebuilds the day files. |
-  | Two visual directions, redone on the new screens | Held until the screens exist. |
+  | New reasons, write-up, cards, screens; days rebuilt | Built, reviewed ("unsound": a collapsing club panel in one look, memo sentences that contradicted their own numbers, phone budgets missed on the rendered page), fixed: 118 days, 295 tests, `validate --deep` clean with a browser render check of every question at 360 / 390 / 430 px. Reports: `research/briefs/words_v2_{build_report,review,fix_report}.json`. |
+  | Reasons pass 3 (15 December) | **Running** (hand-off `research/briefs/reasons_v3_handoff.md`; progress notes in the scratch folder `words_v3/`). The lead read the fixed build and found trade reasons about the wrong man and arithmetic shown only as totals; the grade's talent switch was changed first (above), then this pass: reasons from `Grade.parts`, the ledger, plain wording, days rebuilt, and one independent check covering this pass and the earlier fixes. `tests/test_days.py` fails until it rebuilds the day files. |
+  | Two visual directions | Both work on the new screens and are in the owner's private preview with a switch at the foot of the page (`js/preview.js` exists only in the preview copy, not in `site/`). The owner has not chosen. Polish the chosen one at checkpoint 4, not both. |
 
   The usage limit has cut work off four times; a stage cut off mid-build is partly redone.
   Each fix job keeps a `PROGRESS.md` in the scratch folder so a successor can pick up.
@@ -358,8 +377,11 @@ Decisions:
     stops the whole session until 02:00 UTC. Builder and fixer jobs therefore run on Opus
     (`model: 'opus'` in the job scripts); reviews and the lead stay on the session model.
 - Two visual directions exist as theme stylesheets (`site/css/theme-cardboard.css`,
-  `theme-nightgame.css`, chosen with `#cardboard` / `#nightgame` or `?theme=`); the owner has
-  not yet seen them side by side.
+  `theme-nightgame.css`, chosen with `#cardboard` / `#nightgame` or `?theme=`; the site opens
+  in Nightgame). The private preview carries both with a switch.
+- `tests/e2e/play_day.cjs` plays any day, including the one the calendar serves today (which
+  has no practice label and no `?day=` in its share link). `tests/e2e/render_check.cjs` renders
+  every question and reveal un-emulated; a phone-emulated browser hides sideways overflow.
 - **Repositories.** The game's home is the private repo `ozjensen/fleece` (branch `main`).
   Sessions work in the `fleece/` folder of NYC-Bars on branch `claude/confident-thompson-2li7jf`
   and mirror that folder to `fleece` `main` with `git subtree split --prefix=fleece`.

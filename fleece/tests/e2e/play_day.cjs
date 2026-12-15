@@ -204,11 +204,14 @@ const COACH = ['Do it = clearly worth it. Lean yes = a small win.',
   // P10: the order of the end screen
   const order = await page.$$eval('.screen-end > *', (els) => els.map((e) => e.className || e.tagName));
   const at = (c) => order.findIndex((x) => x.split(' ').includes(c));
-  assert(at('score') < at('btn-primary') && at('btn-primary') < at('recap') && at('recap') < at('btn-extra') && at('btn-extra') < at('practice'), `end screen order: ${order.join(', ')}`);
+  // the set the calendar serves today counts and carries no practice label; any other day is practice
+  const practice = (await txt('#day-no')).includes('practice');
+  assert(at('score') < at('btn-primary') && at('btn-primary') < at('recap') && at('recap') < at('btn-extra') && (!practice || at('btn-extra') < at('practice')), `end screen order: ${order.join(', ')}`);
   assert(at('luck') === -1, 'no luck line');
   const tiles = await page.$$eval('.stats-row dd', (els) => els.map((e) => e.textContent));
   assert(tiles.every((t) => t !== '0'), 'zero tiles are hidden');
-  assert((await txt('.practice')) === 'Practice: not counted', 'a practice set says so');
+  if (practice) assert((await txt('.practice')) === 'Practice: not counted', 'a practice set says so');
+  else assert(!(await page.$('.practice')), 'the live set is not marked practice');
   const rows = await page.$$('.recap-item');
   assert(rows.length === nScored, 'one row per scored question');
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -219,9 +222,9 @@ const COACH = ['Do it = clearly worth it. Lean yes = a small win.',
   const callPts = picked.map((p, i) => core.callPoints(p.call, answers[i].verdict, cfg));
   const hits = picked.map((p, i) => core.factorPoints(p.factor, answers[i].key, cfg) > 0);
   const badBeats = picked.filter((p, i) => core.outcomeTag(p.call, answers[i].verdict, answers[i].result) === 'good_bad_beat').length;
-  const expectShare = core.shareString({ dayNumber: day, score, title, callPts, factorHits: hits, badBeats, url: base, today: false }, cfg);
+  const expectShare = core.shareString({ dayNumber: day, score, title, callPts, factorHits: hits, badBeats, url: base, today: !practice }, cfg);
   assert(shared.trim() === expectShare, `share text is wrong:\n${shared}\nexpected:\n${expectShare}`);
-  assert(!/Luck/.test(shared) && shared.includes(`?day=${day}`), 'share: no luck line, and the day in the link for a practice set');
+  assert(!/Luck/.test(shared) && shared.includes(`?day=${day}`) === practice, 'share: no luck line, and the day in the link only for a practice set');
   for (const a of answers) for (const p of [...(a.get || []), ...(a.give || []), ...(a.player ? [a.player] : [])]) assert(!shared.includes(p.name), 'share string has no spoilers');
   await snap('04-end');
   await noOverflow('end screen');

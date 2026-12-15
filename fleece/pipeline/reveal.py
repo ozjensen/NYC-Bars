@@ -158,7 +158,7 @@ def _fate_short(av, res: dict, after_reach: bool = True) -> str:
     if res["seasons"] == 0:
         if pid is None:
             return "he never did" if after_reach else "never in the majors"
-        return "not in his next 8 seasons" if after_reach else "no big-league games in 8 seasons"
+        return "not in his next 8 seasons" if after_reach else "no big-league games"
     return f"then {explain.w1(res['war_window'])} WAR"
 
 
@@ -191,6 +191,7 @@ def pay_words(av, pay: float) -> str:
 
 
 RESERVE_PAY = "pay not counted (no free agency yet)"
+NAME_LINE_CHARS = 38          # name and label on the table's name line (measured at 390 px; longer drops the level)
 RESERVE_ROW = "pay not counted"            # the table's row; the reason goes once under the table (RESERVE_NOTE)
 RESERVE_NOTE = "Pay is not counted for a man with no free agency yet."
 
@@ -213,7 +214,10 @@ def _ledger_row(av, row: dict, res: dict, consts: dict, years: int | None = None
         # pass 4: each row on its two lines at 390 px. The scout's band was on his card before the answer; the table
         # keeps the chance of arriving it stands for (the band is kept in the data for the validator, not shown)
         out["name"] = a.name
-        out["label"] = _minor_label(av, consts)
+        lab = _minor_label(av, consts)
+        if len(a.name) + len(lab) > NAME_LINE_CHARS:      # the name line must stay one line at 390 px
+            lab = ", ".join(lab.split(", ")[:2])
+        out["label"] = lab
         out["band"] = row["band"]
         out["detail"] = f"{row['reach'][0].upper()}{row['reach'][1:]} reach the majors; {_fate_short(av, res)}."
     else:

@@ -185,6 +185,17 @@ Decisions:
   valuation already assumes the new man plays every day in place of a replacement-level player.
   Pitchers carry no need term (the study could not test one). The owner has been told; raising
   it beyond the data would be his call (`roster.squeeze`, `roster.in_season_share`).
+- **The owner wants need to count for more** (15 December: "I think we should make it count for more.
+  Maybe the issue is that they are real trades so the teams will be trading for need regardless. Should we
+  throw in some fake trades so that team need is relevant?"). Measured the same day
+  (`research/need/RESULTS.md`): he is right about the cause. At the club that really signed him, roster fit
+  flips yes/no for 2 of 701 free agents; offer the same man at his real contract to every other club that
+  winter (19,723 "other desks") and there is a club where it flips for 102 (and where the race flips it for
+  308). A weight on need does little until it is large (x3: the biggest reason in 5 of 716 trades, and 16
+  real calls marked differently). **Lead's recommendation, awaiting the owner's answer:** no invented trades
+  (rule 2; nothing to reveal; a club cannot give players it does not own); add "another club's desk"
+  signings, labelled as a what-if, chosen where the club's roster or race decides the call; and at most
+  raise need to the top of the measured range (`roster.squeeze` lineup 0.70 -> 1.0). Not built yet.
 - **Rule 5 picks never count toward the score**: every one of the 642 is a yes, always answering
   Lean yes earns 82% of the call points, and the grade has no relation to results (0.07). They
   appear only in Extra innings, at most one a day.
@@ -322,7 +333,17 @@ Decisions:
     stays (no salary records before 1985, and both sides of a trade are treated alike); the table says
     "pay not counted (no free agency yet)".
   - *The full no-future-data run* does not fit a two-hour limit in one go (1,076 decision days at
-    about 12 seconds); `research/no_leak_full.py` runs it in pieces.
+    about 12 seconds); `research/no_leak_full.py` runs it in pieces. **It finished on 15 December: all
+    1,076 decision days (852 winter, 224 in season, 1969-2021), 2,059 decisions regraded with everything
+    from the day on destroyed. Every grade came out identical. One CARD changed:** in a July 1999 trade a
+    rookie who had debuted that April, with no games in the field for the club he was leaving, was shown
+    as "CF", read from his later career (`players._career_role` judged "has he debuted" by year, not by
+    day). The trade is in none of the day files. Fix written and proven on a frozen copy
+    (`research/briefs/players_debut_fix.diff`): regrading all 18,433 decisions with it changes no
+    verdict, leaves the same 2,059 qualifying, changes that one card's label to no stated position, and
+    the day then passes with the future wrecked (`research/no_leak_one_day.py`, `research/pool_cmp.py`).
+    **To do when pass 4 has finished (not while its job is running): apply the diff, rebuild the pool
+    (`python -m pipeline.pool`, 3 minutes), rebuild the days, and confirm at most one question changed.**
 
   The usage limit has cut work off four times; a stage cut off mid-build is partly redone.
   Each fix job keeps a `PROGRESS.md` in the scratch folder so a successor can pick up.

@@ -11,7 +11,7 @@ for kind in ("trade", "fa"):
     import statistics
     nd = sorted(abs(d.grade.deltas["need"]) for d in ds)
     print("  size of the need effect as measured, in wins: median %.2f, 9 in 10 under %.2f, biggest %.2f" % (nd[len(nd)//2], nd[int(.9*len(nd))], nd[-1]))
-    for w in (1, 2, 3, 5, 8):
+    for w in (1, 1.43, 2, 3, 5, 8):
         first = Counter(); changed = 0; flipped = 0; hinge = 0; anykey = 0
         for d in ds:
             g = d.grade

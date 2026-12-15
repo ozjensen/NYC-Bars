@@ -1689,7 +1689,7 @@ def _tt_career(D):
     if st.career_war is None or int(st.mlb_seasons) < 1:
         return None
     cw, n = w1(st.career_war), int(st.mlb_seasons)
-    return _named_forms(D, p, lambda who: f"{who}: {cw} WAR in {plural(n, 'season')}.")
+    return _named_forms(D, p, lambda who: f"{who}: {cw} WAR over his {plural(n, 'season')} so far.")
 
 
 @tpl("t.talent.prospect", "talent", "one man carries 60%+ of the talent input, a minor leaguer: his scout's band")
@@ -1915,7 +1915,7 @@ def _tt_top(D):
         pass                              # his length of service is the risk reason's fact
     elif int(st.mlb_seasons) >= 1 and st.career_war is not None:
         cw, n = w1(st.career_war), int(st.mlb_seasons)
-        forms.append(lambda who: f"{who}: {cw} WAR in {plural(n, 'season')}.")
+        forms.append(lambda who: f"{who}: {cw} WAR over his {plural(n, 'season')} so far.")
     if int(st.mlb_seasons) == 0 and not _risk_thin_same_man(D, p.av):
         forms.append(lambda who: f"{who} has no big-league seasons behind him.")
         forms.append(lambda who: f"{who}: no big-league seasons yet.")
@@ -3215,9 +3215,20 @@ def bullets(g, consts: dict) -> tuple:
 SUFFIXES = ("Jr", "Sr", "II", "III", "IV")
 
 
+SURNAME_PARTICLES = {"de", "del", "della", "la", "las", "los", "le", "van", "von", "der", "den", "da", "di", "du",
+                     "st.", "mac"}
+
+
 def surname(name: str) -> str:
+    """'Juan De Paula' -> 'De Paula', 'Enyel De Los Santos' -> 'De Los Santos' (pass 4: a particle belongs to the
+    surname), 'Ken Griffey Jr.' -> 'Griffey'."""
     parts = [p for p in (name or "").split() if p.rstrip(".").rstrip(",") not in SUFFIXES]
-    return parts[-1].rstrip(",") if parts else (name or "")
+    if not parts:
+        return name or ""
+    i = len(parts) - 1
+    while i > 1 and parts[i - 1].lower() in SURNAME_PARTICLES:
+        i -= 1
+    return " ".join(parts[i:]).rstrip(",")
 
 
 def mname(g, av) -> str:
@@ -3648,6 +3659,8 @@ def _s_named(g, consts):
         return None
     words = GENERIC[k][0]
     way = "coming to you" if p.side == "in" else "leaving"
+    if k == "risk":      # pass 4 reading: "How far to trust the records, above all Dozier, coming to you" read badly
+        return _with_tail(g, k, f"How far to trust the record of {mname(g, p.av)}, the man {way}")
     return _with_tail(g, k, f"{words}, above all {mname(g, p.av)}, {way}")
 
 

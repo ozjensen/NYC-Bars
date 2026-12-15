@@ -236,7 +236,7 @@ def ledger_words(L: dict) -> int:
 # asked for a guard that cannot be fooled by a template that is wrong in itself). Used by pipeline.days, which
 # leaves such a question out, and by pipeline.validate, which fails a day file that carries one.
 _SERVICE = re.compile(r"first big-league season|no big-league seasons|\bseasons? in the majors\b|"
-                      r"\byears in the majors\b|\bWAR in \d+ seasons?\b", re.I)
+                      r"\byears in the majors\b|\bWAR in \d+ seasons?\b|\bWAR over his \d+ seasons?\b", re.I)
 _FIG = re.compile(r"(?<![\d.])-?\d+\.\d(?![\d]|-win)")     # a WAR figure ("a 0.9-win player" is pay, not a record)
 _IN = re.compile(r"\b(?:your )?new\b|\byou get\b|\bcoming in\b", re.I)
 _OUT = re.compile(r"\bleaving\b|\byou give\b|\bgoing out\b", re.I)

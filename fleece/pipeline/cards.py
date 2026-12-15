@@ -393,7 +393,7 @@ def fa_question(d, consts: dict) -> dict:
     contract = {"years": years, "paid_wins": round(paid, 1), "payroll_share": round(share * 100),
                 "today": market.money_text(market.todays_money(paid, consts)),
                 "ages": f"{age} to {explain.fa_end_age(g)}" if years > 1 else str(age),
-                "text": (f"Paid like a {paid:.1f}-win player{' a year' if years != 1 else ''} "
+                "text": (f"Paid like {explain.an(f'{paid:.1f}')}-win player{' a year' if years != 1 else ''} "
                          f"({explain.today_money(paid, consts)} today).")}
     return {"kind": "fa", "club": club_block(g, D), "ask": ASK["fa"],
             "sum": {"get": [summary_token(av, card)], "give": [f"{years}-year deal"]},

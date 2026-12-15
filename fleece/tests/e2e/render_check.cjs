@@ -77,6 +77,17 @@ async function measureInPage({ days, budget }) {
     }
     return { over: document.documentElement.scrollWidth - iw, wide: wide.slice(0, 4), cut: cut.slice(0, 4) };
   };
+  // contrast of a text element against the first solid background behind it (WCAG formula; 4.5 to 1 for body text)
+  const rgb = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; };
+  const lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+  const contrast = (el) => {
+    const fg = rgb(getComputedStyle(el).color);
+    let bg = null;
+    for (let p = el; p; p = p.parentElement) { const c = rgb(getComputedStyle(p).backgroundColor); if (c && c.a > 0.5) { bg = c; break; } }
+    if (!bg) bg = rgb(getComputedStyle(document.body).backgroundColor) || { r: 255, g: 255, b: 255 };
+    const a = lum(fg), b = lum(bg);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  };
   const lines = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); return new Set([...rg.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top))).size; };
 
   const res = [];
@@ -123,6 +134,8 @@ async function measureInPage({ days, budget }) {
       reasonBlock.hidden = false;
       R.reasonLines = [...reasonBlock.querySelectorAll('.reason-text')].map(lines);
       R.reasonTexts = q.reasons.map((r) => r.text);
+      R.reasonContrast = Math.min(...[...reasonBlock.querySelectorAll('.reason-text')].map(contrast));
+      if (R.reasonContrast < 4.5) R.fails.push(`reason text contrast ${R.reasonContrast.toFixed(2)} to 1 (under 4.5)`);
       R.proseWithReasons = proseWords(sec);
       if (R.over > 0) R.fails.push(`page ${R.over}px wider than the window`);
       if (R.wide.length) R.fails.push(`past the edge: ${R.wide[0]}`);
@@ -158,6 +171,18 @@ async function measureInPage({ days, budget }) {
       if (R.reveal > budget.reveal) R.fails.push(`reveal ${R.reveal} words before a tap`);
       if (R.memo > budget.memo) R.fails.push(`memo ${R.memo} words`);
       if (R.headlineBottom > 844) R.fails.push(`headline ends at ${R.headlineBottom}px`);
+      // the ledger (pass 3): drawn for every trade and signing, one row per man, the worth on the name line
+      if (q.kind !== 'rule5') {
+        const lg = memo.querySelector('.ledger');
+        const rows = lg ? lg.querySelectorAll('.lg-row').length : 0;
+        if (!lg || !ans.ledger || rows !== ans.ledger.rows.length) R.fails.push(`ledger missing or short (${rows} rows)`);
+        else {
+          for (const li of lg.querySelectorAll('.lg-row, .lg-foot')) {
+            const line = li.querySelector('.lg-line'); const w = li.querySelector('.lg-worth');
+            if (!w || !line || w.getBoundingClientRect().right > line.getBoundingClientRect().right + 1) R.fails.push('ledger worth spills past its line');
+          }
+        }
+      }
       for (const [where, e] of [['reveal', re], ['memo', me]]) {
         if (e.over > 0) R.fails.push(`${where} ${e.over}px wider than the window`);
         if (e.wide.length) R.fails.push(`${where} past the edge: ${e.wide[0]}`);
@@ -206,6 +231,7 @@ function dist(v) {
       console.log(`== ${key}: ${rows.length} questions, ${bad.length} with a broken budget, ${errors.length} page errors`);
       console.log(`   question prose (scored) ${dist(S.map((r) => r.prose))} | extras ${dist(rows.filter((r) => !r.scored).map((r) => r.prose))}`);
       console.log(`   with the reasons open ${dist(rows.map((r) => r.proseWithReasons))} | cards open ${dist(rows.map((r) => r.cards))} | club panel px ${dist(rows.map((r) => r.clubH || 0))}`);
+      console.log(`   reason text contrast (to 1) ${dist(rows.map((r) => Math.round(r.reasonContrast * 10) / 10))}`);
       const rl = rows.flatMap((r) => r.reasonLines);
       console.log(`   reasons on one line ${rl.filter((x) => x <= 1).length} of ${rl.length} | reveal before a tap ${dist(rows.map((r) => r.reveal))} | memo ${dist(rows.map((r) => r.memo))} | headline bottom ${dist(rows.map((r) => r.headlineBottom))}`);
       for (const r of bad.slice(0, 6)) console.log(`   FAIL day ${r.d} q${r.n} ${r.kind}: ${r.fails.join('; ')}`);

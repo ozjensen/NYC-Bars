@@ -71,8 +71,11 @@ def scored_per_day() -> int:
 
 
 def _pids(d) -> set:
+    """Who is in the move, for the one-player-per-day rule: ids, and names too (two different players with
+    one name on the same day would read as the same man; validate.check_repeats checks names)."""
     g = d.grade
-    return {v.asset.pid for v in g.gets + g.gives if v.asset.pid}
+    return {v.asset.pid for v in g.gets + g.gives if v.asset.pid} | \
+        {("name", v.asset.name) for v in g.gets + g.gives if v.asset.name and v.asset.name != "PTBNL"}
 
 
 def _spread(items: list, label: str) -> list:
@@ -137,7 +140,7 @@ def _is_famous(d, keys: set) -> bool:
 class Item:
     __slots__ = ("d", "q", "ans", "kind", "yes", "key0", "race", "needh", "twist", "cards", "pids", "shape",
                  "deadline", "buyer", "famous", "career", "view", "lazy", "gap", "pos", "words", "ok",
-                 "reveal_words", "memo_words")
+                 "reveal_words", "memo_words", "right", "khinge", "extra_ok", "twin", "claim")
 
     def __init__(self, d, consts, fam_keys, pos):
         g = d.grade
@@ -169,10 +172,23 @@ class Item:
         self.gap = lazy.read_gap(self.view)
         from .words import memo_words, prose_words, reveal_words
         self.words = prose_words(self.q)
-        self.reveal_words = reveal_words(self.ans, self.q)
+        # the reveal counted as it would stand in Extra innings (points line '1 / 20 · not counted') and, two
+        # words shorter, in Today's five ('1 / 20'), where the day may add a two-word label ("The closer")
+        self.reveal_words = reveal_words(self.ans, self.q) + (2 if self.twist and not self.ans.get("label") else 0)
+        self.extra_ok = self.reveal_words <= REVEAL_MAX
         self.memo_words = memo_words(self.ans, self.q)
+        # pass 3: every trade reason must be about the man its input turns on (explain.about_right_man); a question
+        # where one cannot be is left out (counted in LEFT_OUT). The key being a hinge is preferred for scoring.
+        self.right = all(explain.about_right_man(g, r["tpl"], r["f"]) for r in self.ans["reasons"])
+        # read from the text alone (words.py), as the validator reads it: two reasons that are one fact, and a
+        # figure said to come from a man's record that is not in his printed seasons
+        from .words import record_claims, same_fact_twins
+        self.twin = bool(same_fact_twins(self.q))
+        self.claim = bool(record_claims(self.q, self.ans))
+        self.khinge = g.key[0] in g.hinges
         # may be scored; two words spare for a label the day may add ("The closer")
-        self.ok = d.kind != "rule5" and self.cards <= MAX_CARDS_SCORED and self.words <= PROSE_MAX - 2
+        self.ok = d.kind != "rule5" and self.cards <= MAX_CARDS_SCORED and self.words <= PROSE_MAX - 2 \
+            and self.reveal_words - 2 + 2 <= REVEAL_MAX
 
 
 # ------------------------------------------------------------------ the dealer
@@ -301,7 +317,7 @@ def _fits_scored(n: int):
 
 
 def _fits_extra(base: list, part: list, it) -> bool:
-    if it.cards > MAX_CARDS_EXTRA or it in part or it in base:
+    if it.cards > MAX_CARDS_EXTRA or it in part or it in base or not it.extra_ok:
         return False
     allq = base + part
     if sum(x.key0 == it.key0 for x in allq) + 1 > 4:
@@ -367,6 +383,7 @@ def _sample(rng, cands: list, m: int, must=None) -> list:
     return S
 
 
+NOT_HINGE = 0.05            # how strongly the scoreable choice drops a question whose key does not flip the call
 SCOREABLE_SHARE = 0.50      # with five scored a day, the share of the scoreable questions kept for Today's five
 LAZY_AIM, GAP_AIM = 5.1, 0.3  # per-question aims (points of 10) for that choice
 
@@ -384,9 +401,10 @@ def choose_scoreable(items: dict, share: float = SCOREABLE_SHARE) -> set:
     lim = np.array([LAZY_AIM] * len(names) + [GAP_AIM])
     keep = np.ones(len(cand), bool)
     target = int(round(len(cand) * share))
+    soft = np.array([0.0 if it.khinge else NOT_HINGE for it in cand])   # prefer a key that flips the call
     while keep.sum() > target:
         exc = np.maximum(0.0, M[keep].mean(0) - lim)
-        score = (M - lim) @ (exc + 1e-3)
+        score = (M - lim) @ (exc + 1e-3) + soft
         score[~keep] = -np.inf
         keep[int(np.argmax(score))] = False
     return {cand[i].d.id for i in np.flatnonzero(keep)}
@@ -564,6 +582,9 @@ def _write(path: Path, obj) -> None:
     path.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
+LEFT_OUT: dict = {}         # kind -> {why: how many qualifying questions were left out of the days}
+
+
 def prepare(consts: dict, qualifiers: list) -> dict:
     fam = _famous_keys()
     items = {}
@@ -572,8 +593,13 @@ def prepare(consts: dict, qualifiers: list) -> dict:
         built = [Item(d, consts, fam, pos) for pos, d in enumerate(ordered)]
         # P2 holds for every question screen, Extra innings too: a deal whose screen cannot be brought under
         # PROSE_MAX words even with all but one card a side folded is not dealt at all (reported as left over)
-        items[k] = [it for it in built if it.words <= PROSE_MAX - 2 and it.reveal_words <= REVEAL_MAX
-                    and it.memo_words <= MEMO_MAX]
+        LEFT_OUT[k] = {"wrong man": sum(1 for it in built if not it.right),
+                       "same fact twice": sum(1 for it in built if it.right and it.twin),
+                       "record figure not in his seasons": sum(1 for it in built if it.right and not it.twin and it.claim),
+                       "too many words": sum(1 for it in built if it.right and not it.twin and not it.claim and not (
+                           it.words <= PROSE_MAX - 2 and (it.extra_ok or it.ok) and it.memo_words <= MEMO_MAX))}
+        items[k] = [it for it in built if it.words <= PROSE_MAX - 2 and (it.extra_ok or it.ok)
+                    and it.memo_words <= MEMO_MAX and it.right and not it.twin and not it.claim]
     # the 15 December review's held-out wording model: a player who learns the game's tells (kind, contract
     # length, deal shape, which inputs are offered and the opening words of each reason) without reading a
     # card. Fitted here on every question that may be scored, so the dealer can keep its points down like any
@@ -630,6 +656,7 @@ def build(out_dir: Path = OUT, ledger_path: Path = LEDGER, quiet: bool = False, 
     if not quiet:
         print(f"{len(days)} days written to {out_dir} ({locked_n} locked), {n_scored} scored a day")
         print("questions used:", dict(counts), "| left over:", left)
+        print("left out before dealing:", LEFT_OUT, "| memo parts dropped to fit:", dict(reveal.DROPS))
         for k, v in sorted(lazy.table(scored_views).items(), key=lambda kv: -kv[1]):
             print(f"  {k:40s} {v:5.1f}")
         by_day = {day: [it.view for it in S] for day, (S, _E) in days.items()}

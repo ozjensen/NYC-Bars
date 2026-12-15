@@ -895,3 +895,18 @@ dialog li + li { margin-top: .35rem; }
 /* reasons on one line at 390: the tick box stays, the keyboard number goes (as in Nightgame); keys 1-4 still work */
 .reason .reason-key { display: none; }
 .reason { gap: .45rem; font-size: .85rem; }
+
+/* The ledger (pass 3) */
+.ledger .lg-name { font-weight: 700; }
+.ledger .lg-label, .ledger .lg-detail { color: var(--navy-soft); font-size: var(--t-label); }
+.ledger .lg-worth { font-weight: 700; }
+.ledger .lg-foot { border-top: 1.5px solid var(--navy); padding-top: .3rem; }
+.ledger .lg-head { color: var(--navy); font-weight: 700; font-size: var(--t-label); text-transform: uppercase; letter-spacing: .04em; margin-top: .2rem; }
+
+/* ---------- Fix after the 15 December check: the four reasons were cream on tan (contrast 1.4 to 1) ----------
+   The chip style was made for a dark bar that no longer sits behind the reasons: navy ink and a navy frame,
+   as the rest of the page. */
+.chip, .reason { color: var(--navy); border-color: var(--navy); }
+.chip::before { border-color: var(--navy); }
+@media (hover: hover) { .chip:hover, .reason:hover { background: rgba(26, 33, 66, .08); } }
+.chip:active, .reason:active { background: var(--pink); border-color: var(--navy); color: var(--navy); }

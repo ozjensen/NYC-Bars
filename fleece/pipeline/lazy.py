@@ -77,6 +77,10 @@ def players(view: dict) -> dict:
     out["(r1) contract length / yes to trades"] = points(view, *_r1(view))
     out["(r2) r1 + money and talent wording"] = points(view, *_r2(view))
     out["(r3) r2 + 'You lost N games'"] = points(view, *_r3(view))
+    # the 15 December check's player: on a trade, do more of the reasons talk about the man you get or the man
+    # leaving? (each reason names the man its input turns on, so the count can track the call)
+    for strong in (False, True):
+        out[f"(s) side the reasons talk about{', strong' if strong else ''}"] = points(view, *_side_call(view, strong))
     if view["kind"] == "trade":
         mi, mo = view.get("minors_in", 0), view.get("minors_out", 0)
         shape_call = LEAN_YES if mi > mo else LEAN_NO if mo > mi else LEAN_YES
@@ -86,6 +90,39 @@ def players(view: dict) -> dict:
         out["(b) deal shape"] = points(view, LEAN_YES, R[0]["f"])
         out["(c) Lean yes + age / Lean no + price"] = points(view, LEAN_NO, "price")
     return out
+
+
+_NEWMAN = re.compile(r"^(Your new|The two .* you get|Two of the .* you get|You get)|\bnew\b|\byou get\b|\bcoming in\b", re.I)
+_LEAVING = re.compile(r"\bleaving\b|\byou give\b|\bgoing out\b", re.I)
+
+
+def side_count(view) -> tuple:
+    """(reasons that name only a man you get, reasons that name only a man leaving)."""
+    n = o = 0
+    for r in view["reasons"]:
+        a, b = bool(_NEWMAN.search(r["text"])), bool(_LEAVING.search(r["text"]))
+        n += a and not b
+        o += b and not a
+    return n, o
+
+
+def _side_call(view, strong: bool):
+    if view["kind"] != "trade":
+        p, rc = _has(view, "price"), _has(view, "race")
+        call = LEAN_YES
+        if (p and "WAR last year" in p["text"]) or (rc and rc["text"].startswith("You lost")) \
+                or int(view.get("years") or 1) >= 4:
+            call = LEAN_NO
+        return call, _pick(view, "price", "length")
+    n, o = side_count(view)
+    if n > o:
+        call = 0 if strong and n - o >= 2 else LEAN_YES
+    elif o > n:
+        call = 3 if strong and o - n >= 2 else LEAN_NO
+    else:
+        call = LEAN_YES
+    t = _has(view, "talent")
+    return call, ("talent" if t and t["text"].startswith("WAR last year") else _pick(view, "talent", "age"))
 
 
 def _has(view, f):
@@ -146,6 +183,8 @@ def _tokens(view) -> list:
         t.append(f"years={min(int(view.get('years') or 1), 4)}")
     if view["kind"] == "trade":
         t.append(f"shape={'in' if view.get('minors_in', 0) > view.get('minors_out', 0) else 'out' if view.get('minors_out', 0) > view.get('minors_in', 0) else 'even'}")
+        n, o = side_count(view)                      # which side the reasons talk about (15 December check)
+        t.append(f"side={max(-2, min(2, n - o))}")
     for i, r in enumerate(view["reasons"]):
         words = re.sub(r"-?\d+(?:\.\d+)?½?", "#", r["text"].lower()).split()[:3]
         t.append(f"offer={r['f']}")

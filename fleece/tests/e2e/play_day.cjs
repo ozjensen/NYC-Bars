@@ -171,6 +171,13 @@ const COACH = ['Do it = clearly worth it. Lean yes = a small win.',
     const memoWords = words(memoText) - words(skipText) - words('Read the memo');
     assert(memoWords <= 160, `q${qd.n}: ${memoWords} words in the memo`);
     assert((await page.$$('details.memo .card')).length === 0, 'the full cards are not repeated in the reveal');
+    if (qd.kind !== 'rule5') {   // the ledger: one row per man, and its lines add up to its net
+      const rows = await page.$$eval('details.memo .ledger .lg-row', (els) => els.length);
+      assert(a.ledger && rows === a.ledger.rows.length, `q${qd.n}: the ledger shows every man (${rows})`);
+      const shown = await page.$$eval('details.memo .ledger .lg-worth', (els) => els.map((e) => parseFloat(e.textContent)));
+      const net = shown.pop();
+      assert(Math.abs(Math.round(shown.reduce((x, y) => x + y, 0) * 10) / 10 - net) < 1e-9, `q${qd.n}: the ledger adds up`);
+    }
     if (!shotKind['memo-' + qd.kind]) { shotKind['memo-' + qd.kind] = true; await snap(`03-reveal-memo-open-${qd.kind}`); }
     await noOverflow(`q${qd.n} memo open`);
     await page.click('details.memo summary');

@@ -106,3 +106,11 @@ dialog ul { list-style: disc; padding-inline-start: 1.2rem; }
 .crowd:empty { display: none; }
 .more-cards summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; }
 .more-cards[open] > .card + .card, .more-cards[open] > summary + .card { margin-top: .5rem; }
+
+/* The ledger (pass 3): each man on two lines; the worth sits at the right end of the first line. */
+.ledger .lg-list { display: flex; flex-direction: column; gap: .4rem; list-style: none; margin: 0; padding: 0; }
+.ledger .lg-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .4rem; margin: 0; }
+.ledger .lg-worth { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ledger .lg-detail { margin: 0; overflow-wrap: anywhere; }
+.ledger .lg-name, .ledger .lg-label { overflow-wrap: anywhere; min-width: 0; }
+.ledger { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .6rem; }

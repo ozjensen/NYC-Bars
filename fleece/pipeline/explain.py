@@ -40,6 +40,13 @@ TAGS = {(True, 1): "good call that worked", (True, -1): "good call, bad beat",
         (True, 0): "good call, roughly a wash", (False, 0): "bad call, roughly a wash"}
 
 REASON_MAX = 48          # characters: one line at 390 pixels in every look (measured; playtest P6)
+
+
+def fits(t: str | None) -> bool:
+    """A reason fits one line of its button at 390 px in every look: at most REASON_MAX characters and no wider
+    than words.LINE_WIDTH_MAX (measured in a browser, pass 3)."""
+    from .words import LINE_WIDTH_MAX, line_width
+    return bool(t) and len(t) <= REASON_MAX and line_width(t) <= LINE_WIDTH_MAX
 SUMMARY_MAX = 140
 BANNED = ("neutralis", "neutraliz", "delta", "factor", "token", "multiplier", "surplus", "in a vacuum",
           "face value", "regression")
@@ -103,8 +110,15 @@ def w1(x: float) -> str:
     return f"{0.0 if v == 0 else v:.1f}"
 
 
+def an(num: str) -> str:
+    """'a 1.5' / 'an 8.1' / 'an 11.0': the article a printed number takes when read aloud."""
+    t = num.lstrip("-")
+    eight = t.startswith("8") or re.match(r"1[18](\.|$)", t)
+    return f"{'an' if eight and not num.startswith('-') else 'a'} {num}"
+
+
 POS_NOUN = {"C": "catcher", "1B": "first baseman", "2B": "second baseman", "3B": "third baseman", "SS": "shortstop",
-            "LF": "left fielder", "CF": "centre fielder", "RF": "right fielder", "DH": "hitter", "SP": "starter",
+            "LF": "left fielder", "CF": "centre fielder", "RF": "right fielder", "DH": "designated hitter", "SP": "starter",
             "RP": "reliever", "OF": "outfielder", "IF": "infielder", "P": "pitcher", "H": "hitter"}
 
 
@@ -231,7 +245,7 @@ def pay_tag(av, consts: dict) -> str | None:
         return "Pay: not on record"
     if w < NEAR_MIN_WINS:
         return "Pay: near the minimum"
-    return f"Pay: like a {w1(w)}-win player ({today_money(w, consts).replace(' million', 'M')} today)"
+    return f"Pay: like {an(w1(w))}-win player ({today_money(w, consts).replace(' million', 'M')} today)"
 
 
 def today_money(wins: float, consts: dict) -> str:
@@ -466,14 +480,14 @@ def fit_line(g, av, way: str) -> Fit | None:
             d = e.get("displaces")
             if d and d.get("printable") and d.get("proj") is not None and float(d["proj"]) < float(mine):
                 x = round(float(d["proj"]), 1)
-                return Fit(f"Fit: starts at {POS_WORD[cell]} over a {w1(x)}-WAR projection{when}.",
+                return Fit(f"Fit: starts at {POS_WORD[cell]} over {an(w1(x))}-WAR projection{when}.",
                            "starts_ahead", cell, x)
             return Fit(f"Fit: starts at {POS_WORD[cell]}.", "starts", cell, None)
         if cell in POS_ORDER[:9]:
             reg = n["before"]["slots"].get(cell)
             if reg and reg.get("value") is not None and float(reg["value"]) > 0:
                 x = round(float(reg["value"]), 1)
-                return Fit(f"Fit: a backup at {POS_WORD[cell]}, behind a {w1(x)}-WAR projection{when}.",
+                return Fit(f"Fit: a backup at {POS_WORD[cell]}, behind {an(w1(x))}-WAR projection{when}.",
                            "backup", cell, x)
             return Fit(f"Fit: a backup at {POS_WORD[cell]}.", "backup", cell, None)
         m = re.fullmatch(r"SP(\d)", slot)
@@ -482,7 +496,7 @@ def fit_line(g, av, way: str) -> Fit | None:
             d = e.get("displaces")
             if not in_season and d and d.get("printable") and d.get("proj") is not None:
                 x = round(float(d["proj"]), 1)
-                return Fit(f"Fit: {ROTATION_WORDS[k]}, bumping a {w1(x)}-WAR starter.", "rotation", "SP", x)
+                return Fit(f"Fit: {ROTATION_WORDS[k]}, bumping {an(w1(x))}-WAR starter.", "rotation", "SP", x)
             return Fit(f"Fit: {ROTATION_WORDS[k]}.", "rotation", "SP", None)
         if slot.startswith("spare starter"):
             return Fit("Fit: an extra starter, outside the top five.", "spare", "SP", None)
@@ -502,13 +516,13 @@ def fit_line(g, av, way: str) -> Fit | None:
     if cell in POS_ORDER[:9] and e.get("regular"):
         nx = e.get("next_up")
         if e.get("next_up_from") == "arrives in the same move":
-            return Fit("Next up: a man who comes in this deal.", "out_next", cell, None)
+            return Fit(f"Behind him at {POS_WORD[cell]}: a man who comes in this deal.", "out_next", cell, None)
         if nx and nx.get("printable") and nx.get("proj") is not None:
             x = round(float(nx["proj"]), 1)
-            return Fit(f"Next up: a {w1(x)}-WAR projection{when}.", "out_next", cell, x)
+            return Fit(f"Behind him at {POS_WORD[cell]}: a man projected for {w1(x)} WAR{when}.", "out_next", cell, x)
         if nx is None:
-            return Fit(f"Next up: no one else on the roster has played {POS_WORD[cell]}.", "out_none", cell, None)
-        return Fit("Next up: a man with little big-league time.", "out_next", cell, None)
+            return Fit(f"Behind him: no one else on the roster has played {POS_WORD[cell]}.", "out_none", cell, None)
+        return Fit(f"Behind him at {POS_WORD[cell]}: a man with little big-league time.", "out_next", cell, None)
     m = re.fullmatch(r"SP(\d)", slot)
     if m:
         return Fit(f"Fit: {ROTATION_WORDS[int(m.group(1))]}.", "out_pitcher", "SP", None)
@@ -516,6 +530,8 @@ def fit_line(g, av, way: str) -> Fit | None:
         k = int(slot[2:] or 9)
         return Fit("Fit: one of your top three relievers." if k <= 3 else "Fit: a middle reliever.",
                    "out_pitcher", "RP", None)
+    if cell in ("SP", "RP"):
+        return Fit("Fit: an extra arm on your staff.", "out_backup", cell, None)
     if cell:
         return Fit(f"Fit: a backup at {POS_WORD[cell]}.", "out_backup", cell, None)
     return Fit("Fit: a bench player or spare arm.", "out_backup", None, None)
@@ -776,16 +792,17 @@ def _a_lists(D):
     if not a or not b:
         return None
     t = f"Ages: {_ages_text(a)} coming in, {_ages_text(b)} going out."
-    return {"text": t} if len(t) <= REASON_MAX else {"text": f"Ages: {_ages_text(a)} in, {_ages_text(b)} out."}
+    return {"text": t} if fits(t) else {"text": f"Ages: {_ages_text(a)} in, {_ages_text(b)} out."}
 
 
-@tpl("age.fa", "age", "a signing: his age on the card, and the age the deal runs to on the contract block")
+@tpl("age.fa", "age", "a signing: his age on the card, and the age the deal runs to on the contract block (only his "
+     "age when the length reason is also offered: it already says the age the deal runs to)")
 def _a_fa(D):
     if D.kind != "fa":
         return None
     st = D.ins[0].state
     yrs = int(D.g.extra["years"])
-    if yrs <= 1:
+    if yrs <= 1 or "length" in D.g.chips:
         return {"text": f"He is {int(st.age)}."}
     return {"text": f"He is {int(st.age)}; the deal runs to age {fa_end_age(D.g)}."}
 
@@ -813,7 +830,7 @@ def _ctrl_text(av, lead: str) -> str | None:
         return f"{lead}: a free agent after {'this' if ins else 'the coming'} season."
     if ins:
         t = f"{lead}: controlled this season and {plural(n - 1, 'more')}."
-        return t if len(t) <= REASON_MAX else f"{lead}: this season and {plural(n - 1, 'more')}."
+        return t if fits(t) else f"{lead}: this season and {plural(n - 1, 'more')}."
     return f"{lead}: under control for {n} seasons."
 
 
@@ -823,7 +840,7 @@ def _ctrl_first(av, leads):
         t = _ctrl_text(av, lead)
         if t is None:
             return None
-        if len(shorten(t)) <= REASON_MAX:
+        if fits(shorten(t)):
             return {"text": t}
     return None
 
@@ -896,7 +913,7 @@ def _pay_phrase(av, consts) -> str | None:
         return None
     if w < NEAR_MIN_WINS:
         return "paid near the minimum"
-    return f"paid like a {w1(w)}-win player"
+    return f"paid like {an(w1(w))}-win player"
 
 
 @tpl("money.in", "money", "the main big leaguer coming in: his pay tag")
@@ -933,7 +950,7 @@ def _m_both(D):
         return None
     p, q = p.replace("paid ", ""), q.replace("paid ", "")
     if p == q:
-        return {"text": f"Both main men are paid {p}."}
+        return {"text": f"Both men are paid {p.replace(' his ', ' their ')}."}
     return {"text": f"Pay: {p} coming in, {q} going out."}
 
 
@@ -958,6 +975,32 @@ def _m_low_in(D):
 def _three(av):
     w = last_wars(av.state)
     return w if len(w) == 3 and all(x is not None for x in w) else None
+
+
+RECORD_SLACK = 0.5    # a figure said to come from his record ("points to", "his record says") lies within this of
+                      # the range of his three printed seasons; otherwise the sentence names the playing time too
+
+
+def in_record_range(av, f: float) -> bool:
+    """True when f (rounded as printed) lies within RECORD_SLACK of his three printed seasons: a reader can then
+    see the figure in his record. Pass 3 check: 'Heise's record (0.3, 0.1, then 0.1 WAR) points to 1.2 WAR' and
+    '7.2, 9.8, then 7.9 come to about 6.5' were true of the projection's arithmetic (a rate per full season
+    times the playing time it expects) but not of anything on his card."""
+    w = _three(av)
+    if not w:
+        return False
+    w = [round(x, 1) for x in w]
+    f = round(f, 1)
+    return min(w) - RECORD_SLACK - 1e-9 <= f <= max(w) + RECORD_SLACK + 1e-9
+
+
+def thin_record(av) -> bool:
+    """Under one full season of playing time over his last three (PA or innings, as on his card)."""
+    from . import projection
+    try:
+        return sum(projection.inputs_from_state(av.state).p) < 1.0
+    except Exception:
+        return True
 
 
 @tpl("risk.spike", "risk", "a big leaguer's last season (printed) is at least 2.0 WAR above both seasons before it")
@@ -986,7 +1029,7 @@ def _spike(D, up: bool):
                 if side == "out":
                     lead = "The man you give up" if len(D.outs) == 1 else f"The {noun(a.state.pos)} you give up"
                     t = f"{lead}: {w1(w[0])} WAR last season, after {w1(w[1])} and {w1(w[2])}."
-                    if len(t) > REASON_MAX:
+                    if not fits(t):
                         t = f"{lead}: {w1(w[0])} WAR after {w1(w[1])} and {w1(w[2])}."
                 elif up:
                     t = f"{who} big year stands alone: {w1(w[0])} WAR after {w1(w[1])} and {w1(w[2])}."
@@ -1046,7 +1089,8 @@ def _r_low(D):
     return None
 
 
-@tpl("risk.three", "risk", "the main big leaguer of one side played all three seasons: his printed WAR for each")
+@tpl("risk.three", "risk", "the main big leaguer of one side played all three seasons: his printed WAR for each, "
+     "oldest first")
 def _r_three(D):
     for side in ("in", "out"):
         a = D.main_in if side == "in" else D.main_out
@@ -1057,9 +1101,9 @@ def _r_three(D):
             continue
         lead = ("His" if len(D.ins) == 1 else f"Your new {noun(a.state.pos)}'s") if side == "in" else (
             "Your departing man's" if len(D.outs) == 1 else f"The departing {noun(a.state.pos)}'s")
-        t = f"{lead} last three seasons: {w1(w[0])}, {w1(w[1])} and {w1(w[2])} WAR."
-        if len(shorten(t)) > REASON_MAX:
-            t = f"{lead} WAR, last three: {w1(w[0])}, {w1(w[1])}, {w1(w[2])}."
+        t = f"{lead} last three seasons: {w1(w[2])}, {w1(w[1])}, then {w1(w[0])} WAR."
+        if not fits(shorten(t)):
+            t = f"{lead} last three: {w1(w[2])}, {w1(w[1])}, then {w1(w[0])} WAR."
         return {"text": t, "side": side}
     return None
 
@@ -1105,13 +1149,13 @@ def _r_played(D):
                          f"{{}}: no big-league games in {number_word(n)} seasons."]
             elif k == n:
                 forms = [f"{{}} played in each of the last {number_word(n)} seasons.",
-                         f"{{}} played in all of the last {number_word(n)}.",
+                         f"{{}}: in the majors each of the last {number_word(n)} seasons.",
                          f"{{}}: in the majors all {number_word(n)} seasons."]
             else:
                 forms = [f"{{}} played in the majors in {number_word(k)} of the last {number_word(n)} seasons.",
                          f"{{}} played in {number_word(k)} of the last {number_word(n)} seasons.",
                          f"{{}} played in {number_word(k)} of the last {number_word(n)}."]
-            t = next((f.format(l) for f in forms for l in leads if len(shorten(f.format(l))) <= REASON_MAX), None)
+            t = next((f.format(l) for f in forms for l in leads if fits(shorten(f.format(l)))), None)
             if t is None:
                 continue
             return {"text": t}
@@ -1224,7 +1268,7 @@ def _n_block(D):
         return None                      # never call a weak spot covered
     if not f.other > (a.proj[0] if a.proj else 0.0):
         return None
-    return {"text": f"You already have a {w1(f.other)}-WAR {POS_NOUN.get(f.pos, 'man')} there."}
+    return {"text": f"You already have {an(w1(f.other))}-WAR {POS_NOUN.get(f.pos, 'man')} there."}
 
 
 @tpl("need.ahead", "need", "the main man coming in starts ahead of a man with a printed projection (his fit line)")
@@ -1235,8 +1279,8 @@ def _n_ahead(D):
     f = fit_line(D.g, a, "added")
     if not f or f.kind != "starts_ahead":
         return None
-    t = f"He would start at {POS_WORD[f.pos]}, ahead of a {w1(f.other)}-WAR man."
-    return {"text": t if len(t) <= REASON_MAX else f"He would start, ahead of a {w1(f.other)}-WAR man."}
+    t = f"He would start at {POS_WORD[f.pos]}, ahead of {an(w1(f.other))}-WAR man."
+    return {"text": t if fits(t) else f"He would start, ahead of {an(w1(f.other))}-WAR man."}
 
 
 @tpl("need.hole_out", "need", "the main man going out is a regular; the man behind him has a printed projection, or "
@@ -1252,7 +1296,7 @@ def _n_hole(D):
         return {"text": f"Nobody else on your roster has played {POS_WORD[f.pos]}."}
     if f.other is None:
         return None
-    return {"text": f"Behind him at {POS_WORD[f.pos]}: a {w1(f.other)}-WAR man, by projection."}
+    return {"text": f"Behind him at {POS_WORD[f.pos]}: {an(w1(f.other))}-WAR man, by projection."}
 
 
 @tpl("need.strong_out", "need", "the main man going out leaves a position whose strip band is 'strong' (hard flag)")
@@ -1302,32 +1346,34 @@ def _n_strip(D):
 
 
 # ---------------------------------------------------------------- signings
-@tpl("price.three", "price", "a signing: the pay in wins (contract block) and his printed WAR the last three seasons")
+@tpl("price.three", "price", "a signing: the pay in wins (contract block) and his printed WAR the last three seasons "
+     "(not when the risk reason is also offered: it quotes his record)")
 def _p_three(D):
-    if D.kind != "fa":
+    if D.kind != "fa" or "risk" in D.g.chips:
         return None
     w = _three(D.ins[0])
     p = float(D.g.extra["paid_wins"])
     if not w:
         return None
-    return {"text": f"Paid like a {w1(p)}-win player; WAR {w1(w[0])}, {w1(w[1])}, {w1(w[2])}."}
+    return {"text": f"Paid like {an(w1(p))}-win player; WAR {w1(w[0])}, {w1(w[1])}, {w1(w[2])}."}
 
 
-@tpl("price.last", "price", "a signing: the pay in wins and his printed WAR last season")
+@tpl("price.last", "price", "a signing: the pay in wins and his printed WAR last season (not when the risk reason "
+     "is also offered: it quotes his record)")
 def _p_last(D):
-    if D.kind != "fa":
+    if D.kind != "fa" or "risk" in D.g.chips:
         return None
     x = D.last_war(D.ins[0])
     if x is None:
         return None
-    return {"text": f"Paid like a {w1(float(D.g.extra['paid_wins']))}-win player; {w1(x)} WAR last season."}
+    return {"text": f"Paid like {an(w1(float(D.g.extra['paid_wins'])))}-win player; {w1(x)} WAR last season."}
 
 
 @tpl("price.plain", "price", "a signing: the pay in wins on the contract block")
 def _p_plain(D):
     if D.kind != "fa":
         return None
-    return {"text": f"He is paid like a {w1(float(D.g.extra['paid_wins']))}-win player each year."}
+    return {"text": f"He is paid like {an(w1(float(D.g.extra['paid_wins'])))}-win player each year."}
 
 
 @tpl("length.years", "length", "a signing: the length (contract block) and the age the deal runs to (contract block)")
@@ -1358,6 +1404,527 @@ def _ro_level(D):
     return {"text": f"He has to stick in the majors straight from {LEVEL_WORD[prospect_top(a.prospect)]}."}
 
 
+# ================================================================== who an input is really about (Grade.parts)
+# Grade.parts[input] splits that input's effect by man and by roster fit (signed like the effect: positive =
+# toward yes; the pieces add up to the input's effect). A sentence about an input is about the pieces that push
+# the way the input pushes, biggest first:
+#   * one man carries SHARE_ONE (60%) or more of that same-signed total: the sentence is about him alone;
+#   * otherwise the top two (or the side, "the two men leaving", when both are on one side);
+#   * the roster fit is the biggest piece: the sentence is about the fit, never pinned on a man.
+SHARE_ONE = 0.60
+
+
+@dataclass
+class Piece:
+    side: str            # "in" | "out" | "fit"
+    i: int               # index in g.gets / g.gives
+    av: object           # the AssetValue (None for the fit)
+    c: float             # his piece of the input's effect (positive = toward yes)
+    share: float         # his share of the same-signed total
+
+
+def drivers(g, f: str) -> list:
+    """The pieces of input f that push the way f pushes, biggest first, each with its share."""
+    part = (getattr(g, "parts", None) or {}).get(f)
+    d = float(g.deltas.get(f, 0.0))
+    if not part or abs(d) < 1e-9:
+        return []
+    items = ([("in", i, g.gets[i], float(x)) for i, x in enumerate(part["gets"])] +
+             [("out", i, g.gives[i], float(x)) for i, x in enumerate(part["gives"])] +
+             [("fit", 0, None, float(part.get("fit", 0.0)))])
+    same = [it for it in items if it[3] * d > 1e-12]
+    tot = sum(abs(it[3]) for it in same)
+    if tot <= 0:
+        return []
+    order = {"in": 0, "out": 1, "fit": 2}
+    same.sort(key=lambda it: (-abs(it[3]), order[it[0]], it[1]))
+    return [Piece(s, i, av, c, abs(c) / tot) for s, i, av, c in same]
+
+
+def focus(g, f: str) -> dict | None:
+    """{"kind": one | two | side | fit, "pieces": [Piece]} (see the rules above), or None when f moved nothing."""
+    P = drivers(g, f)
+    if not P:
+        return None
+    top = P[0]
+    if top.side == "fit":
+        return {"kind": "fit", "pieces": [top]}
+    if top.share >= SHARE_ONE or len(P) == 1 or P[1].side == "fit":
+        return {"kind": "one", "pieces": [top]}
+    a, b = P[0], P[1]
+    return {"kind": "side" if a.side == b.side else "two", "pieces": [a, b]}
+
+
+def top_man(g, f: str):
+    """The single biggest same-signed man of input f (a Piece), or None (nothing moved, or the fit is biggest)."""
+    F = focus(g, f)
+    if not F or F["kind"] == "fit":
+        return None
+    return F["pieces"][0]
+
+
+def full_war(av) -> float:
+    """A big leaguer's projected WAR for a full first season (the rest of this season scaled up in season; the
+    yardstick grade.talent_level() averages)."""
+    from . import projection
+    left = 1.0 - projection.inputs_from_state(av.state).frac
+    if left >= 0.1:
+        return float(av.proj[0]) / left
+    return float(av.proj[1]) if len(av.proj) > 1 else float(av.proj[0]) / max(left, 0.02)
+
+
+def face_full_war(av, consts) -> float | None:
+    """The same figure with his record taken as it stands (no pull toward the average; aging kept)."""
+    from . import projection
+    if av.kind != "mlb" or not av.proj:
+        return None
+    try:
+        n = len(av.proj)
+        mine = projection.project(av.state, n, consts)
+        if abs(mine[0] - av.proj[0]) > 1e-6:
+            return None
+        face = projection.project(av.state, n, consts, face_value=True)
+    except Exception:
+        return None
+    left = 1.0 - projection.inputs_from_state(av.state).frac
+    if left >= 0.1:
+        return float(face[0]) / left
+    return float(face[1]) if len(face) > 1 else float(face[0]) / max(left, 0.02)
+
+
+def when_word(av) -> str:
+    """'next season' (winter) / 'over a full season' (in season): what full_war() is a projection for."""
+    return "over a full season" if av.state.in_season else "next season"
+
+
+# ---------------------------------------------------------------- naming a man before the answer (his card only)
+PROSPECT_NOUN = {"RHP": "pitcher", "LHP": "pitcher", "Pitcher": "pitcher", "Hitter": "hitter"}
+
+
+def _prospect_pos(ps) -> str:
+    if ps.role == "pitcher":
+        return {"R": "RHP", "L": "LHP"}.get(ps.throws or "", "Pitcher")
+    if ps.position and ps.position != "P":
+        return ps.position
+    return "Hitter"
+
+
+def card_noun(av, short: bool = False) -> str | None:
+    """What his card says he is: 'centre fielder' / 'CF'; a minor leaguer 'Double-A shortstop' / 'Double-A SS' /
+    (short=2) 'AA SS'."""
+    if av.kind == "mlb":
+        return av.state.pos if short else noun(av.state.pos)
+    if av.kind == "minor" and av.prospect is not None:
+        ps = av.prospect
+        pos = _prospect_pos(ps)
+        what = PROSPECT_NOUN.get(pos) or (pos if short else noun(pos))
+        lvl = prospect_level(ps) if ps.era == "stats" else None
+        if lvl:
+            return f"{LEVEL_SHORT[lvl] if short == 2 else LEVEL_WORD[lvl]} {what}"
+        return f"{what} prospect" if what in ("pitcher", "hitter") else f"{what} prospect"
+    if av.kind == "ptbnl":
+        return "player to be named"
+    return None
+
+
+def card_age(av) -> int | None:
+    if av.kind == "mlb":
+        return int(av.state.age)
+    if av.kind == "minor" and av.prospect is not None and av.prospect.age is not None:
+        return int(av.prospect.age)
+    return None
+
+
+def pub_names(D, av, side: str) -> list:
+    """Ways to name a man before the answer, longest first, by what is on his card and the side he is on:
+    'your new centre fielder' / 'the starter leaving'; with his age when another man on his side shares the
+    noun ('the 26-year-old starter leaving'); card abbreviations as the short form ('your new CF'). Lower case
+    (the template capitalises). [] when two men on his side cannot be told apart from their cards."""
+    mates = [a for a in (D.ins if side == "in" else D.outs) if a is not av]
+    plain, comp = [], []
+    for short in (False, True, 2):          # 2: a minor leaguer's level abbreviated too ('AA SS'), the last resort
+        if short == 2 and av.kind != "minor":
+            break
+        n = card_noun(av, short)
+        if not n:
+            return []
+        clash = [m for m in mates if card_noun(m, short) == n]
+        if not clash:
+            plain.append(f"your new {n}" if side == "in" else f"the {n} leaving")
+            continue
+        age = card_age(av)
+        if age is None or any(card_age(m) is None or card_age(m) == age for m in clash):
+            return []
+        plain.append(f"your new {age}-year-old {n}" if side == "in" else f"the {age}-year-old {n} leaving")
+        if len(clash) == 1:
+            word = "younger" if age < card_age(clash[0]) else "older"
+            comp.append(f"the {word} {n} coming in" if side == "in" else f"the {word} {n} leaving")
+    return plain + comp
+
+
+def pub_two(D, pieces: list) -> list:
+    """Short labels for two men side by side in one sentence: ['new CF', 'SP leaving'] forms, longest first."""
+    out = []
+    for short in (False, True, "last"):      # "last": the shortest name each man has ('younger SP leaving')
+        labs = []
+        for p in pieces:
+            names = pub_names(D, p.av, p.side)
+            if len(names) < 2:
+                return out
+            nm = names[-1] if short == "last" else names[1 if short else 0]
+            labs.append(nm.replace("your new ", "new ").replace("the ", "", 1) if nm.startswith(("your new", "the "))
+                        else nm)
+        out.append(labs)
+    return out
+
+
+def side_name(D, side: str, n: int) -> str:
+    """'the two men leaving' / 'two of the men you get'."""
+    tot = len(D.ins if side == "in" else D.outs)
+    who = "men you get" if side == "in" else "men leaving"
+    if n == tot:
+        return f"the {number_word(n)} {who}" if n > 1 else ("the man you get" if side == "in" else "the man leaving")
+    return f"{number_word(n)} of the {who}"
+
+
+def _fit_first(forms):
+    """The first sentence that fits one line of a reason button as it stands (the man-by-man templates are never
+    passed through shorten(): its 'The newcomer' would no longer say which man)."""
+    for t in forms:
+        if t and fits(t):
+            return {"text": t}
+    return None
+
+
+def _named_forms(D, p, *fmts) -> dict | None:
+    """Each fmt(label) -> sentence, tried with each public name of the man in piece p: the full name with every
+    form first, then the card abbreviation."""
+    return _fit_first([fmt(_cap(nm)) for nm in pub_names(D, p.av, p.side) for fmt in fmts])
+
+
+# ---------------------------------------------------------------- the trade reasons, man by man
+def _short_career_same_man(D, av) -> bool:
+    """The talent and the risk input are both about this big leaguer, and his whole career is at most his last
+    three seasons: his three WAR figures and his career total would be the same fact twice, so the risk reason
+    says how short his record is and the talent reason gives last season."""
+    if "risk" not in D.g.chips or "talent" not in D.g.chips or av.kind != "mlb":
+        return False
+    r, t = top_man(D.g, "risk"), top_man(D.g, "talent")
+    return r is not None and t is not None and r.av is av and t.av is av and int(av.state.mlb_seasons) <= 3
+
+
+def _risk_same_man(D, av) -> bool:
+    """The risk reason on this question quotes this man's last three seasons (the talent reason must then say
+    another fact: his career)."""
+    if "risk" not in D.g.chips:
+        return False
+    t = top_man(D.g, "risk")
+    return t is not None and t.av is av and av.kind == "mlb" and bool(_three(av)) and not _short_career_same_man(D, av)
+
+
+def _risk_thin_same_man(D, av) -> bool:
+    """The risk reason on this question is about this big leaguer and says how short his record is (t.risk.thin:
+    his seasons in the majors, his first season, a cup of coffee): the talent reason must then not state his
+    length of service again ('-0.3 WAR in 1 season' beside 'has 1 season in the majors'; 'no big-league seasons
+    yet' beside 'is in his first big-league season': 15 December check)."""
+    if "risk" not in D.g.chips or av.kind != "mlb":
+        return False
+    t = top_man(D.g, "risk")
+    return t is not None and t.av is av and (not _three(av) or _short_career_same_man(D, av))
+
+
+@tpl("t.talent.one", "talent", "one man carries 60%+ of the talent input (Grade.parts), a big leaguer who played last "
+     "season: his printed WAR last season (not used when the risk reason is about the same man)")
+def _tt_one(D):
+    F = focus(D.g, "talent") if D.kind == "trade" else None
+    if not F or F["kind"] != "one":
+        return None
+    p = F["pieces"][0]
+    if p.av.kind != "mlb" or D.last_war(p.av) is None or _risk_same_man(D, p.av):
+        return None
+    x = w1(D.last_war(p.av))
+    return _named_forms(D, p, lambda who: f"{who} had {x} WAR last season.", lambda who: f"{who}: {x} WAR last year.")
+
+
+@tpl("t.talent.career", "talent", "one man carries 60%+ of the talent input, a big leaguer: his career WAR and big-league "
+     "seasons as on his card (the form used when the risk reason is about him)")
+def _tt_career(D):
+    F = focus(D.g, "talent") if D.kind == "trade" else None
+    if not F or F["kind"] != "one":
+        return None
+    p = F["pieces"][0]
+    if p.av.kind != "mlb" or not _risk_same_man(D, p.av) and D.last_war(p.av) is not None:
+        return None
+    if _risk_thin_same_man(D, p.av):
+        return None
+    st = p.av.state
+    if st.career_war is None or int(st.mlb_seasons) < 1:
+        return None
+    cw, n = w1(st.career_war), int(st.mlb_seasons)
+    return _named_forms(D, p, lambda who: f"{who}: {cw} WAR in {plural(n, 'season')}.")
+
+
+@tpl("t.talent.prospect", "talent", "one man carries 60%+ of the talent input, a minor leaguer: his scout's band")
+def _tt_prospect(D):
+    F = focus(D.g, "talent") if D.kind == "trade" else None
+    if not F or F["kind"] != "one" or F["pieces"][0].av.kind != "minor" or F["pieces"][0].av.prospect is None:
+        return None
+    p = F["pieces"][0]
+    band = prospect_band(p.av, D.consts)
+    return _named_forms(D, p, lambda who: f"{who} is rated {band}.", lambda who: f"{who}: {band}.")
+
+
+@tpl("t.talent.two", "talent", "no man carries 60% of the talent input: the top two (big leaguers who played last "
+     "season), each one's printed WAR last season")
+def _tt_two(D):
+    F = focus(D.g, "talent") if D.kind == "trade" else None
+    if not F or F["kind"] not in ("two", "side"):
+        return None
+    P = F["pieces"]
+    if any(p.av.kind != "mlb" or D.last_war(p.av) is None for p in P):
+        return None
+    if any(_risk_same_man(D, p.av) or _risk_thin_same_man(D, p.av) for p in P):
+        # the risk reason quotes one of these men's last season (or his length of service): give the two men's
+        # career totals instead, unless one man's career is only the seasons the risk reason prints
+        if any(p.av.state.career_war is None or int(p.av.state.mlb_seasons) <= 3 for p in P):
+            return None
+        cs = [w1(p.av.state.career_war) for p in P]
+        return _fit_first([f"Career WAR: {a} {cs[0]}, {b} {cs[1]}." for a, b in pub_two(D, P)])
+    xs = [w1(D.last_war(p.av)) for p in P]
+    if F["kind"] == "side":
+        who = side_name(D, P[0].side, 2)
+        if len(D.ins if P[0].side == "in" else D.outs) == 2:
+            return _fit_first([f"{_cap(who)}: {xs[0]} and {xs[1]} WAR last season."])
+    forms = [f"WAR last year: {a} {xs[0]}, {b} {xs[1]}." for a, b in pub_two(D, P)]
+    return _fit_first(forms)
+
+
+@tpl("t.risk.three", "risk", "the man carrying the most of the risk input (Grade.parts) played all of his last three "
+     "seasons: his printed WAR for each, oldest to newest in the short form (said the same way for a down year, a "
+     "big year or a steady record); not when those three are his whole career and the talent reason is about him")
+def _tr_three(D):
+    p = top_man(D.g, "risk") if D.kind == "trade" else None
+    if p is None or p.av.kind != "mlb":
+        return None
+    w = _three(p.av)
+    if not w or _short_career_same_man(D, p.av):
+        return None
+    a, b, c = (w1(x) for x in w)
+    return _named_forms(D, p, lambda who: f"{who}: {a} WAR after {b} and {c}.",
+                        lambda who: f"{who}: {c}, {b}, then {a} WAR.")
+
+
+@tpl("t.risk.thin", "risk", "the man carrying the most of the risk input is a big leaguer with at most two seasons in "
+     "the majors (card), or had a cup of coffee last season, or missed one of the last three (card: 'not in the "
+     "majors'; 'no games last year' only when that season is the one missed); or he played all of the last three, "
+     "they are his whole career and the talent reason is about him too (then: how many seasons he has)")
+def _tr_thin(D):
+    p = top_man(D.g, "risk") if D.kind == "trade" else None
+    if p is None or p.av.kind != "mlb":
+        return None
+    st = p.av.state
+    n = int(st.mlb_seasons)
+    if _three(p.av):
+        if not _short_career_same_man(D, p.av):
+            return None
+        return _named_forms(D, p, lambda who: f"{who} has {plural(n, 'season')} in the majors.")
+    if st.past and st.past[0].played and is_coffee(st.past[0], st.kind):
+        return _named_forms(D, p, lambda who: f"{who} had a cup of coffee last season.",
+                            lambda who: f"{who}: a cup of coffee last year.",
+                            lambda who: f"{who} had a cup of coffee.")
+    if n == 0:
+        return _named_forms(D, p, lambda who: f"{who} is in his first big-league season.")
+    if n <= 2:
+        return _named_forms(D, p, lambda who: f"{who} has {plural(n, 'season')} in the majors.")
+    k = sum(1 for ln in st.past if ln.played)
+    m = len(st.past)
+    forms = [lambda who: f"{who} played in {number_word(k)} of the last {number_word(m)} seasons."]
+    if st.past and not st.past[0].played:
+        forms += [lambda who: f"{who}: no big-league games last season.", lambda who: f"{who}: no games last year."]
+    return _named_forms(D, p, *forms)
+
+
+@tpl("t.risk.prospect", "risk", "the man carrying the most of the risk input is a minor leaguer: his scout's band, or "
+     "(when the talent reason already gives his band) the highest level printed on his card, when above his level now")
+def _tr_prospect(D):
+    p = top_man(D.g, "risk") if D.kind == "trade" else None
+    if p is None or p.av.kind != "minor" or p.av.prospect is None:
+        return None
+    talent = top_man(D.g, "talent") if "talent" in D.g.chips else None
+    if talent is None or talent.av is not p.av:
+        band = prospect_band(p.av, D.consts)
+        return _named_forms(D, p, lambda who: f"{who} is rated {band}.", lambda who: f"{who}: {band}.")
+    t = prospect_top(p.av.prospect)
+    if not t or t == prospect_level(p.av.prospect):
+        return None
+    return _named_forms(D, p, lambda who: f"{who} has played as high as {LEVEL_WORD[t]}.")
+
+
+@tpl("t.age.one", "age", "one man carries 60%+ of the age input: his age on his card (never named by his age)")
+def _ta_one(D):
+    F = focus(D.g, "age") if D.kind == "trade" else None
+    if not F or F["kind"] != "one":
+        return None
+    p = F["pieces"][0]
+    age = card_age(p.av)
+    if age is None:
+        return None
+    # a name that already carries his age ('the 23-year-old starter leaving') would say it twice
+    names = [nm for nm in pub_names(D, p.av, p.side) if "-year-old" not in nm]
+    return _fit_first([f"{_cap(nm)} is {age}." for nm in names])
+
+
+@tpl("t.age.two", "age", "no man carries 60% of the age input and the top two are on different sides: the ages on the "
+     "cards, each side (every man's age is in the list, the two who carry it among them)")
+def _ta_two(D):
+    F = focus(D.g, "age") if D.kind == "trade" else None
+    if not F or F["kind"] != "two":
+        return None
+    for name in ("age.younger", "age.older", "age.lists"):
+        r = TEMPLATES[name].when(D)
+        if r and fits(shorten(r["text"])):
+            return r
+    return None
+
+
+@tpl("t.age.side", "age", "no man carries 60% of the age input and the top two are on one side: their ages on the cards")
+def _ta_side(D):
+    F = focus(D.g, "age") if D.kind == "trade" else None
+    if not F or F["kind"] != "side":
+        return None
+    P = F["pieces"]
+    ages = [card_age(p.av) for p in P]
+    if any(a is None for a in ages):
+        return None
+    ages = sorted(ages)
+    who = side_name(D, P[0].side, 2)
+    return _fit_first([f"{_cap(who)} are {ages[0]} and {ages[1]}."])
+
+
+@tpl("t.control.one", "control", "one man carries 60%+ of the control input (outside the reserve clause): his seasons "
+     "of control as on his card")
+def _tc_one(D):
+    F = focus(D.g, "control") if D.kind == "trade" else None
+    if not F or F["kind"] != "one" or F["pieces"][0].av.kind != "mlb" or is_reserve(F["pieces"][0].av):
+        return None
+    p = F["pieces"][0]
+    n = control_seasons(p.av)
+    ins = p.av.state.in_season
+    if n <= 1:
+        when = "this season" if ins else "next season"
+        return _named_forms(D, p, lambda who: f"{who} is a free agent after {when}.",
+                            lambda who: f"{who}: a free agent after {when}.")
+    if ins:
+        return _named_forms(D, p, lambda who: f"{who}: this season and {plural(n - 1, 'more')}.")
+    return _named_forms(D, p, lambda who: f"{who} is yours for {n} seasons.",
+                        lambda who: f"{who}: yours for {n} seasons.")
+
+
+@tpl("t.control.two", "control", "no man carries 60% of the control input: the top two big leaguers' seasons of "
+     "control as on their cards")
+def _tc_two(D):
+    F = focus(D.g, "control") if D.kind == "trade" else None
+    if not F or F["kind"] not in ("two", "side"):
+        return None
+    P = F["pieces"]
+    if any(p.av.kind != "mlb" or is_reserve(p.av) for p in P) or P[0].av.state.in_season:
+        return None
+    ns = [control_seasons(p.av) for p in P]
+    forms = [f"Seasons of control: {a} {ns[0]}, {b} {ns[1]}." for a, b in pub_two(D, P)]
+    return _fit_first(forms)
+
+
+@tpl("t.money.one", "money", "the man carrying the most of the money input: his pay as on his card (when his card "
+     "says 'not on record', the second of the two men carrying it)")
+def _tm_one(D):
+    F = focus(D.g, "money") if D.kind == "trade" else None
+    if not F or F["kind"] == "fit":
+        return None
+    # the top man; when his pay is not on record, the second man of a pair
+    for p in F["pieces"]:
+        if p.av.kind == "minor":
+            r = _named_forms(D, p, lambda who: f"{who} is a minor leaguer, paid near the minimum.",
+                             lambda who: f"{who}: paid near the minimum.", lambda who: f"{who}: minimum pay.")
+        elif p.av.kind == "mlb" and _pay_phrase(p.av, D.consts):
+            ph = _pay_phrase(p.av, D.consts)
+            short = {"paid near the minimum": "minimum pay", "paid below his market": "below-market pay"}.get(
+                ph, ph.replace("paid like", "pay like"))
+            r = _named_forms(D, p, lambda who: f"{who} is {ph}.", lambda who: f"{who}: {ph}.",
+                             lambda who: f"{who}: {short}.")
+        else:
+            r = None
+        if r:
+            return r
+    return None
+
+
+@tpl("t.talent.top", "talent", "no sentence about the top two fits: the man carrying the most of the talent input: "
+     "his printed WAR last season (unless the risk reason is about him), else his career WAR and seasons, else 'no "
+     "big-league seasons' (card: 0 seasons); a minor leaguer his scout's band")
+def _tt_top(D):
+    p = top_man(D.g, "talent") if D.kind == "trade" else None
+    if p is None:
+        return None
+    if p.av.kind == "minor" and p.av.prospect is not None:
+        band = prospect_band(p.av, D.consts)
+        return _named_forms(D, p, lambda who: f"{who} is rated {band}.", lambda who: f"{who}: {band}.")
+    if p.av.kind != "mlb":
+        return None
+    st = p.av.state
+    forms = []
+    if D.last_war(p.av) is not None and not _risk_same_man(D, p.av):
+        x = w1(D.last_war(p.av))
+        forms.append(lambda who: f"{who} had {x} WAR last season.")
+        forms.append(lambda who: f"{who}: {x} WAR last year.")
+    if _risk_thin_same_man(D, p.av):
+        pass                              # his length of service is the risk reason's fact
+    elif int(st.mlb_seasons) >= 1 and st.career_war is not None:
+        cw, n = w1(st.career_war), int(st.mlb_seasons)
+        forms.append(lambda who: f"{who}: {cw} WAR in {plural(n, 'season')}.")
+    if int(st.mlb_seasons) == 0 and not _risk_thin_same_man(D, p.av):
+        forms.append(lambda who: f"{who} has no big-league seasons behind him.")
+        forms.append(lambda who: f"{who}: no big-league seasons yet.")
+    return _named_forms(D, p, *forms) if forms else None
+
+
+@tpl("t.age.top", "age", "no sentence about the top two fits: the age of the man carrying the most of the age input")
+def _ta_top(D):
+    p = top_man(D.g, "age") if D.kind == "trade" else None
+    if p is None or card_age(p.av) is None:
+        return None
+    age = card_age(p.av)
+    return _named_forms(D, p, lambda who: f"{who} is {age}.")
+
+
+@tpl("t.control.top", "control", "no sentence about the top two fits: the seasons of control of the man carrying the "
+     "most of the control input, as on his card")
+def _tc_top(D):
+    p = top_man(D.g, "control") if D.kind == "trade" else None
+    if p is None or p.av.kind != "mlb" or is_reserve(p.av):
+        return None
+    n = control_seasons(p.av)
+    ins = p.av.state.in_season
+    if n <= 1:
+        when = "this season" if ins else "next season"
+        return _named_forms(D, p, lambda who: f"{who} is a free agent after {when}.",
+                            lambda who: f"{who}: a free agent after {when}.")
+    if ins:
+        return _named_forms(D, p, lambda who: f"{who}: this season and {plural(n - 1, 'more')}.")
+    return _named_forms(D, p, lambda who: f"{who} is yours for {n} seasons.",
+                        lambda who: f"{who}: yours for {n} seasons.")
+
+
+TRADE_ORDER = {
+    "talent": ("t.talent.two", "t.talent.one", "t.talent.career", "t.talent.prospect", "t.talent.top"),
+    "risk": ("t.risk.three", "t.risk.thin", "t.risk.prospect"),
+    "age": ("t.age.one", "t.age.two", "t.age.side", "t.age.top"),
+    "control": ("control.reserve", "t.control.one", "t.control.two", "t.control.top"),
+    "money": ("t.money.one",),
+}
+DRIVER_TEMPLATES = frozenset(n for v in TRADE_ORDER.values() for n in v) | {
+    "race.standings", "race.last", "race.new"} | {n for n in ()}
+
+
 # ================================================================== which template, in which order
 ORDER = {
     "talent": ("talent.pair", "talent.mains", "talent.best_in", "talent.best_out", "talent.band_in", "talent.band_out",
@@ -1370,7 +1937,7 @@ ORDER = {
     "race": ("race.standings", "race.last", "race.new"),
     "need": ("need.weak_fill", "need.strong_block", "need.ahead", "need.hole_out", "need.strong_out", "need.fit_in",
              "need.strip"),
-    "price": ("price.three", "price.last", "price.plain"),
+    "price": ("price.last", "price.three", "price.plain"),
     "length": ("length.years",),
     "roster": ("roster.rule", "roster.level"),
 }
@@ -1404,6 +1971,10 @@ def _side_of_push(D, f: str) -> str:
 def _ordered(D, f: str) -> list:
     """The templates of input f in the order that best describes what moved it in this deal."""
     names = list(ORDER.get(f, ()))
+    if D.kind == "trade" and f in TRADE_ORDER:
+        # the man (or men) the input is really about first (Grade.parts); the older side-based templates only as
+        # a fallback when no sentence about him fits (reasons() marks which, days.py counts it)
+        return list(TRADE_ORDER[f]) + [n for n in names if n not in TRADE_ORDER[f]]
     side = _side_of_push(D, f)
     if D.kind == "trade" and f in ("talent", "control", "money"):
         two = [n for n in names if n in ("talent.pair", "talent.mains", "money.both")]
@@ -1449,13 +2020,17 @@ def shorten(t: str) -> str:
     return t
 
 
+def _final(name: str, text: str) -> str:
+    return text if name.startswith("t.") else shorten(text)
+
+
 def reason_for(D, f: str) -> tuple:
     """(template id, sentence) for input f in this deal."""
     for name in _ordered(D, f):
         facts = TEMPLATES[name].when(D)
         if facts:
-            t = shorten(facts["text"])
-            if len(t) <= REASON_MAX:
+            t = _final(name, facts["text"])
+            if fits(t):
                 return name, t
     raise ValueError(f"no reason template holds for {f} in {D.g.extra.get('tid')}")
 
@@ -1472,6 +2047,16 @@ def reasons(g, consts: dict) -> list:
     return out
 
 
+def about_right_man(g, tpl_id: str, f: str) -> bool:
+    """A trade reason is about the man the input is really about (a driver template, or an input no man moves:
+    race, need, an input with no effect). Signings and Rule 5 picks have one man: always True."""
+    if g.kind != "trade" or f not in TRADE_ORDER:
+        return True
+    if focus(g, f) is None:
+        return True
+    return tpl_id in TRADE_ORDER[f]
+
+
 def check_template(g, consts: dict, tpl_id: str, text: str) -> str | None:
     """None when the template still holds for this grade and renders exactly `text`; else why not."""
     t = TEMPLATES.get(tpl_id)
@@ -1480,8 +2065,8 @@ def check_template(g, consts: dict, tpl_id: str, text: str) -> str | None:
     facts = t.when(Deal(g, consts))
     if not facts:
         return f"template {tpl_id} is not true for this deal"
-    if shorten(facts["text"]) != text:
-        return f"template {tpl_id} now says {shorten(facts['text'])!r}, the file says {text!r}"
+    if _final(tpl_id, facts["text"]) != text:
+        return f"template {tpl_id} now says {_final(tpl_id, facts['text'])!r}, the file says {text!r}"
     return None
 
 
@@ -1544,6 +2129,8 @@ def one_in(p) -> str:
         return "none"
     if p < 0.01:
         return "fewer than 1 in 100"
+    if p >= 0.95:
+        return "nearly all"           # not "about 10 in 10"
     if p >= 0.67:
         return f"about {round(p * 10)} in 10"
     return f"about 1 in {max(2, round(1 / p))}"
@@ -1671,25 +2258,31 @@ def _risk_pick(g, consts):
             gap = f - av.proj[0]           # > 0: the grade pulls him down from his record
             # risk < 0: what you get is pulled down, or what you give up is pulled up
             ok = (gap > 0 if side == "in" else gap < 0) if d < 0 else (gap < 0 if side == "in" else gap > 0)
-            if ok and abs(gap) >= 0.2 and (best is None or abs(gap) > abs(best[2] - best[3])):
+            if ok and round(f, 1) != round(av.proj[0], 1) and (best is None or abs(gap) > abs(best[2] - best[3])):
                 best = (av, side, f, av.proj[0])
     return best
 
 
 def _risk_text(g, consts, lead_in: str = "His", short: bool = False) -> str | None:
-    """'His record as it stands says 1.3 WAR; trusting it only in part, the grade expects 0.9'. The short form
-    (the reveal's one-line summary, which must stay under the 90-word budget) leaves out the 'trusting it only in
-    part'; the memo's bullet keeps it."""
+    """'Allowing for his age, Smith's record says 2.0 WAR next season; the projection, which also shades every
+    record toward average, says 1.6'. Three quantities keep three names everywhere (pass 3, 3c): 'his recent
+    seasons' (weighted, no aging: the price), 'allowing for his age, his record says' (aging, no pull toward the
+    average), 'the projection' (both). The short form (the reveal's summary) drops the 'which also shades ...'."""
     p = _risk_pick(g, consts)
     if not p:
         return None
     av, side, face, proj = p
-    D = Deal(g, consts)
-    who = (lead_in if len(D.ins) == 1 else "Your main man's" if av is D.main_in else "A newcomer's") \
-        if side == "in" else ("The departing man's" if len(D.outs) == 1 or av is D.main_out else "A departing man's")
+    nm = mname(g, av)
+    if g.kind == "trade" and side == "out":
+        nm = mname(g, av)
+    when = "next season" if not av.state.in_season else "the rest of this season"
+    # the figure is a rate times the playing time the projection expects: name the playing time whenever the
+    # figure is not plainly in his printed seasons
+    allow = "Allowing for his age" if in_record_range(av, face) else "Allowing for his age and the playing time he can expect"
     if short:
-        return f"{who} record says {w1(face)} WAR; the grade expects {w1(proj)}"
-    return f"{who} record as it stands says {w1(face)} WAR; trusting it only in part, the grade expects {w1(proj)}"
+        return f"{allow}, {_poss(nm)} record says {w1(face)} WAR {when}; the projection says {w1(proj)}"
+    return (f"{allow}, {_poss(nm)} record says {w1(face)} WAR {when}; the projection, which also "
+            f"shades every record toward average, says {w1(proj)}")
 
 
 def _prospect_odds(D, side: str):
@@ -1718,7 +2311,11 @@ def _age_lists(D):
 # ---------------------------------------------------------------- summary: the fact behind the key
 def _tail(g, k: str) -> str:
     if k in g.hinges:
-        return "that is what holds it back" if pulls_against(g, k) else "that decides it"
+        if pulls_against(g, k):
+            # it pulls against the call: without it the call would be stronger, so say which call it keeps away
+            # (a bare 'holds it back' read as the reason for a no; 15 December check)
+            return f"that is what keeps this from being a {VERDICTS[g.what_if[k]]}"
+        return "that decides it"
     return "that is the biggest point against the call" if pulls_against(g, k) else "that is the biggest reason"
 
 
@@ -1758,14 +2355,17 @@ def _s_age_one(g, consts):
     age = int(age)
     d = g.deltas.get("age", 0.0)
     lvl = _minor_level(a)
+    nm = mname(g, a)
     if lvl:          # a minor leaguer's age switch makes him the usual age for his level
-        return _with_tail(g, "age", f"At {age}, he is {'old' if d < 0 else 'young'} for {lvl}") if abs(d) > 1e-9 else None
+        return _with_tail(g, "age", f"At {age}, {nm} is {'old' if d < 0 else 'young'} for {lvl}") if abs(d) > 1e-9 else None
     if age < PEAK_AGE and d > 0:
-        return _with_tail(g, "age", f"At {age}, he is still improving")
+        return _with_tail(g, "age", f"At {age}, {nm} is still improving")
     if age > PEAK_AGE and d < 0:
         if D.kind == "fa" and int(g.extra["years"]) > 1:
-            return _with_tail(g, "age", f"At {age}, he is past his prime, and the deal runs to age {fa_end_age(g)}")
-        return _with_tail(g, "age", f"At {age}, he is past his prime")
+            return _with_tail(g, "age", f"At {age}, {nm} is past his prime, and the deal runs to age {fa_end_age(g)}")
+        return _with_tail(g, "age", f"At {age}, {nm} is past his prime")
+    if D.kind == "rule5" and d < 0 and age + (len(a.proj) or 6) - 1 > PEAK_AGE:     # the pick is valued over six seasons
+        return _with_tail(g, "age", f"{nm} is {age}: the years a pick takes to pay off run past the usual peak near {PEAK_AGE}")
     return None
 
 
@@ -1882,7 +2482,7 @@ def _s_risk_pros(g, consts):
 
 
 @mtpl("sum.risk.record", "a big leaguer on the side the risk input points to whose record at face value and the "
-      "grade's projection differ by 0.2 WAR or more in that direction")
+      "projection differ (as printed, to the tenth) in that direction")
 def _s_risk_rec(g, consts):
     if g.kind == "rule5":
         return None
@@ -1933,7 +2533,7 @@ def _s_need_ahead(g, consts):
     f = fit_line(g, a, "added")
     if not f or f.kind != "starts_ahead":
         return None
-    return _with_tail(g, "need", f"He would start at {POS_WORD[f.pos]}, ahead of a {w1(f.other)}-WAR man")
+    return _with_tail(g, "need", f"He would start at {POS_WORD[f.pos]}, ahead of {an(w1(f.other))}-WAR man")
 
 
 @mtpl("sum.need.backup", "need is the key or a hinge; the main man coming in would back up a man projected higher, "
@@ -1992,7 +2592,8 @@ def _s_price(g, consts):
     p, x = pf
     if round(x, 1) == round(p, 1) or (x > p) != (d > 0):
         return None
-    return _with_tail(g, "price", f"Paid like a {w1(p)}-win player, he is a {w1(x)}-win player on his record as it stands")
+    return _with_tail(g, "price", f"Paid like {an(w1(p))}-win player, while {_poss(mname(g, g.gets[0]))} record as it "
+                                  f"stands, before aging, is worth about {w1(x)} WAR in the playing time he can expect")
 
 
 @mtpl("sum.length", "a signing of two or more years: the sign of the length input says whether the years after "
@@ -2023,12 +2624,25 @@ GENERIC = {"talent": ("The talent changing hands", False), "need": ("Where the p
            "roster": ("The roster spot", False)}
 
 
-@mtpl("sum.generic", "the key input named in plain words (no number, no direction)")
+@mtpl("sum.r5.race", "a Rule 5 pick whose key is the race: the club's playoff odds (the input is the key by "
+      "construction, however small)")
+def _s_r5_race(g, consts):
+    if g.kind != "rule5" or g.key[0] != "race":
+        return None
+    return _with_tail(g, "race", f"Your place in the race ({_odds_words(g.club)} playoff odds) tips this pick, if only just")
+
+
+@mtpl("sum.generic", "the key input named in plain words (no number, no direction); for a signing or a pick the "
+      "man's name")
 def _s_generic(g, consts):
     k = g.key[0]
     words, pl = GENERIC[k]
+    if g.kind != "trade" and k == "risk":
+        words = f"How far to trust {_poss(mname(g, g.gets[0]))} record"
     if k in g.hinges:
-        verb = ("hold it back" if pl else "holds it back") if pulls_against(g, k) else ("decide it" if pl else "decides it")
+        verb = ((f"keep this from being a {VERDICTS[g.what_if[k]]}" if pl else
+                 f"keeps this from being a {VERDICTS[g.what_if[k]]}") if pulls_against(g, k)
+                else ("decide it" if pl else "decides it"))
     else:
         verb = ("are" if pl else "is") + (" the biggest point against the call" if pulls_against(g, k) else " the biggest reason")
     return f"{words} {verb}."
@@ -2040,7 +2654,7 @@ SUMMARY_ORDER = {
     "money": ("sum.money",),
     "control": ("sum.control.both", "sum.control.prospects"),
     "risk": ("sum.risk.rule5", "sum.risk.prospects", "sum.risk.record"),
-    "race": ("sum.race",),
+    "race": ("sum.t.race", "sum.race", "sum.r5.race"),
     "need": ("sum.need.weak", "sum.need.ahead", "sum.need.backup", "sum.need.out"),
     "price": ("sum.price",),
     "length": ("sum.length",),
@@ -2049,7 +2663,11 @@ SUMMARY_ORDER = {
 
 
 def summary_line(g, consts: dict) -> tuple:
-    """(template id, the ONE sentence a baseball person would say): the fact behind the key input."""
+    """(template id, the ONE sentence a baseball person would say): the fact behind the key input, about the man
+    (or men, or club) the key is really about. Trades read Grade.parts (story()); the generic line is the last
+    resort and is counted by the day builder."""
+    if g.kind == "trade":
+        return _first(g, consts, (f"sum.t.{g.key[0]}", "sum.t.named", "sum.generic"))
     tid, t = _first(g, consts, SUMMARY_ORDER.get(g.key[0], ()) + ("sum.generic",))
     return tid, t
 
@@ -2085,12 +2703,15 @@ def _h_none(g, consts):
     return "Nothing flips this one on its own."
 
 
+HINGE_ORDER = ("hinge.if", "hinge.none")
+
+
 def hinge_line(g, consts: dict) -> str:
-    return _first(g, consts, ("hinge.take", "hinge.only", "hinge.none"))[1]
+    return _first(g, consts, HINGE_ORDER)[1]
 
 
 def hinge_tpl(g, consts: dict) -> tuple:
-    return _first(g, consts, ("hinge.take", "hinge.only", "hinge.none"))
+    return _first(g, consts, HINGE_ORDER)
 
 
 # ---------------------------------------------------------------- the case for and against
@@ -2171,8 +2792,7 @@ def _b_ctrl_res(g, consts):
     D = Deal(g, consts)
     if not D.reserve:
         return None
-    return ("Under the reserve clause every man here is bound for years, so the younger and better men are "
-            "worth more of them.")
+    return "No free agency yet: a club kept a player as long as it wanted him, so youth counts for more."
 
 
 @mtpl("b.control", "seasons of control of the big leaguers each way: more coming in when the control input pushed "
@@ -2228,12 +2848,13 @@ def _b_age_one(g, consts):
     if lvl:
         if abs(d) < 1e-9:
             return None
-        return (f"He is {age}, old for {lvl}: the grade expects less of older men at a level." if d < 0 else
-                f"He is {age}, young for {lvl}: the grade expects more of younger men at a level.")
+        return (f"{mname(g, a)} is {age}, old for {lvl}: the projection expects less of older men at a level." if d < 0 else
+                f"{mname(g, a)} is {age}, young for {lvl}: the projection expects more of younger men at a level.")
+    nm = mname(g, a)
     if age < PEAK_AGE and d > 0:
-        return f"He is {age}: players improve until about {PEAK_AGE}."
+        return f"{nm} is {age}: players improve until about {PEAK_AGE}."
     if age > PEAK_AGE and d < 0:
-        return f"He is {age}: players decline after about {PEAK_AGE}."
+        return f"{nm} is {age}: players decline after about {PEAK_AGE}."
     return None
 
 
@@ -2278,7 +2899,8 @@ def _b_price(g, consts):
     p, x = pf
     if round(x, 1) == round(p, 1) or (x > p) != (d > 0):
         return None
-    return f"Paid like a {w1(p)}-win player; on his record as it stands, a {w1(x)}-win player."
+    return (f"Paid like {an(w1(p))}-win player; {_poss(mname(g, g.gets[0]))} record as it stands, before aging, is "
+            f"worth about {w1(x)} WAR in the playing time he can expect.")
 
 
 @mtpl("b.length", "a signing: one year, or the sign of the length input for the years after the first")
@@ -2302,7 +2924,7 @@ def _b_roster(g, consts):
 
 
 BULLET_ORDER = {
-    "race": ("b.race",), "talent": ("b.talent.pair", "b.talent.one", "b.talent.prospect"),
+    "race": ("b.t.race", "b.race"), "talent": ("b.talent.pair", "b.talent.one", "b.talent.prospect"),
     "control": ("b.control.reserve", "b.control"), "money": ("b.money",), "age": ("b.age.trade", "b.age.one"),
     "risk": ("b.risk.rule5", "b.risk.prospects", "b.risk.record"), "need": ("b.need",), "price": ("b.price",),
     "length": ("b.length",), "roster": ("b.roster",),
@@ -2328,18 +2950,18 @@ def need_sentence(g, consts: dict) -> str | None:
             st = _slot_flag(D, f.pos)
             if st and st.get("flag") == "weakness" and not st.get("held"):
                 rank = f" ({ordinal(st['rank'])} of {st['of']})" if st.get("rank") else ""
-                return f"He would start at {POS_WORD[f.pos]}, a weak spot for you{rank}; your hole {size}."
+                return f"{mname(g, a)} would start at {POS_WORD[f.pos]}, a weak spot for you{rank}; your hole {size}."
             if f.kind == "starts_ahead":
-                return f"He would start ahead of a {w1(f.other)}-WAR man; the roster fit {size}."
+                return f"{mname(g, a)} would start ahead of {an(w1(f.other))}-WAR man; the roster fit {size}."
         if f and f.kind == "backup" and f.other is not None and f.other > mine:
             if mine >= 1.0:
-                return f"He would back up a {w1(f.other)}-WAR man; clubs find at-bats for good players, so it {size}."
-            return f"He would back up a {w1(f.other)}-WAR man; the roster fit {size}."
+                return f"{mname(g, a)} would back up {an(w1(f.other))}-WAR man; clubs find at-bats for good players, so it {size}."
+            return f"{mname(g, a)} would back up {an(w1(f.other))}-WAR man; the roster fit {size}."
     b = D.main_out
     if b is not None and b.kind == "mlb":
         f = fit_line(g, b, "removed")
         if f and f.kind == "out_next" and f.other is not None:
-            return f"A {w1(f.other)}-WAR man steps in behind him; the hole he leaves {size}."
+            return f"{_cap(an(w1(f.other)))}-WAR man steps in behind {mname(g, b)}; the hole he leaves {size}."
     return None
 
 
@@ -2350,23 +2972,481 @@ def effect_tag(g, f: str) -> str:
     return f"without it: {VERDICTS[w]}" if w != g.verdict else ""
 
 
+def bullet_ids(g, f: str) -> tuple:
+    if g.kind == "trade" and f in STORY:
+        return (f"b.t.{f}",)
+    return BULLET_ORDER.get(f, ())
+
+
 def bullets(g, consts: dict) -> tuple:
-    """(for, against): up to two each, biggest first. Each {f, tpl, text, tag, sign}. An input whose numbers
-    cannot be said in a sentence that agrees with its side is left out rather than put on the wrong side."""
-    # the key input first (the memo should show what decides it), then the rest biggest first
-    ranked = sorted(g.deltas.items(), key=lambda kv: (kv[0] not in g.key, -abs(kv[1])))
+    """(for, against): up to two each, biggest first. Each {f, tpl, text, tag, sign}. The key input is NOT here:
+    the summary just above says its fact, and the ledger shows its arithmetic (pass 3: words go to the ledger
+    first). An input whose numbers cannot be said in a sentence that agrees with its side is left out rather
+    than put on the wrong side."""
+    ranked = sorted(g.deltas.items(), key=lambda kv: -abs(kv[1]))
     pro, con = [], []
     for f, d in ranked:
-        if abs(d) < 0.05:
+        if abs(d) < 0.05 or f == g.key[0]:
             continue
         if f == "need" and not fit_shown(g):
             continue
-        tid, text = _first(g, consts, BULLET_ORDER.get(f, ()))
+        tid, text = _first(g, consts, bullet_ids(g, f))
         if not text:
             continue
         item = {"f": f, "tpl": tid, "text": text, "tag": effect_tag(g, f), "sign": "pos" if d > 0 else "neg"}
         (pro if d > 0 else con).append(item)
     return pro[:2], con[:2]
+
+
+# ================================================================== the memo's stories, man by man (sealed: real names)
+SUFFIXES = ("Jr", "Sr", "II", "III", "IV")
+
+
+def surname(name: str) -> str:
+    parts = [p for p in (name or "").split() if p.rstrip(".").rstrip(",") not in SUFFIXES]
+    return parts[-1].rstrip(",") if parts else (name or "")
+
+
+def mname(g, av) -> str:
+    """A man's name in the sealed half: his surname, or his full name when another man in the deal shares it."""
+    if av.kind == "ptbnl" or not av.asset.name or av.asset.name == "PTBNL":
+        return "the player to be named"
+    s = surname(av.asset.name)
+    others = [o for o in list(g.gets) + list(g.gives) if o is not av and o.asset.name and o.kind != "ptbnl"]
+    if any(surname(o.asset.name) == s for o in others):
+        return av.asset.name
+    return s
+
+
+def _poss(name: str) -> str:
+    return name + ("'" if name.endswith("s") else "'s")
+
+
+def _pay_word(av, consts) -> str | None:
+    """'paid near the minimum' / 'paid below his market' / 'paid like a 1.5-win player'."""
+    return _pay_phrase(av, consts)
+
+
+def _pattern(av) -> str | None:
+    """His printed record: 'down' (last season clearly his worst of three), 'big' (clearly his best), 'thin'
+    (two seasons or fewer, a cup of coffee, or a missed season), 'steady' (none of these)."""
+    st = av.state
+    w = _three(av)
+    if not w:
+        return "thin"
+    if int(st.mlb_seasons) <= 2 or (st.past and is_coffee(st.past[0], st.kind)):
+        return "thin"
+    if w[0] <= min(w[1], w[2]) - 1.0:
+        return "down"
+    if w[0] >= max(w[1], w[2]) + 1.0:
+        return "big"
+    return "steady"
+
+
+def _record_words(g, av) -> str:
+    """'Straily's down year (-1.0 WAR after 1.5 and 0.4)' and the like, from his printed seasons."""
+    nm = mname(g, av)
+    kind = _pattern(av)
+    w = _three(av)
+    if kind in ("down", "big") and w:
+        word = "down year" if kind == "down" else "big year"
+        return f"{_poss(nm)} {word} ({w1(w[0])} WAR after {w1(w[1])} and {w1(w[2])})"
+    if kind == "steady" and w:
+        return f"{_poss(nm)} record ({w1(w[2])}, {w1(w[1])}, then {w1(w[0])} WAR)"
+    n = int(av.state.mlb_seasons)
+    if n <= 2:
+        return f"{_poss(nm)} short record ({plural(n, 'big-league season')})" if n else f"{_poss(nm)} short record (his first season)"
+    k = sum(1 for ln in av.state.past if ln.played)
+    return f"{_poss(nm)} record ({number_word(k)} of the last three seasons played)"
+
+
+def _band_words(av, consts) -> str:
+    lvl = _minor_level(av)
+    b = prospect_band(av, consts)
+    return f"{b}, {lvl}" if lvl else b
+
+
+def _story_talent(g, consts) -> str | None:
+    F = focus(g, "talent")
+    if not F or F["kind"] == "fit":
+        return None
+    basis = g.extra.get("talent_basis")
+    L = float(g.extra.get("talent_level", grade.REGULAR_WAR))
+    P = F["pieces"]
+    if F["kind"] == "two" and all(p.av.kind == "mlb" for p in P):
+        a, b = (P[0], P[1]) if P[0].side == "in" else (P[1], P[0])
+        x, y = full_war(a.av), full_war(b.av)
+        up = a.c > 0
+        if round(x, 1) != round(y, 1) and (x > y) == up:
+            if up:
+                return (f"You get the better player: {mname(g, a.av)}, {w1(x)} WAR projected {when_word(a.av)}, "
+                        f"against {w1(y)} for {mname(g, b.av)}")
+            return (f"You give up the better player: {mname(g, b.av)}, {w1(y)} WAR projected {when_word(b.av)}, "
+                    f"against {w1(x)} for {mname(g, a.av)}")
+    if F["kind"] == "side" and basis == "deal" and all(p.av.kind == "mlb" for p in P):
+        better = (P[0].side == "in") == (P[0].c > 0)
+        xs = [full_war(p.av) for p in P]
+        if all((x > L) == better and round(x, 1) != round(L, 1) for x in xs):
+            verb = "You get" if P[0].side == "in" else "You give up"
+            return (f"{verb} {mname(g, P[0].av)} and {mname(g, P[1].av)}, projected for {w1(xs[0])} and {w1(xs[1])} "
+                    f"WAR {when_word(P[0].av)}, {'above' if better else 'below'} the deal's average of {w1(L)}")
+    p = P[0]
+    av = p.av
+    verb = "You get" if p.side == "in" else "You give up"
+    better = (p.side == "in") == (p.c > 0)
+    if av.kind == "minor" and av.prospect is not None:
+        return (f"{verb} {mname(g, av)}, a {'better' if better else 'lesser'} prospect than most who are traded "
+                f"({_band_words(av, consts)})")
+    if av.kind != "mlb":
+        return None
+    x = full_war(av)
+    yard, what = (L, "the deal's average of") if basis == "deal" else (grade.REGULAR_WAR, "an average regular's")
+    if round(x, 1) == round(yard, 1) or (x > yard) != better:
+        return None
+    mlbs = [o for o in list(g.gets) + list(g.gives) if o.kind == "mlb"]
+    if basis == "deal" and len(mlbs) >= 2:
+        others = [full_war(o) for o in mlbs if o is not av]
+        who = "big leaguer" if len(mlbs) < len(g.gets) + len(g.gives) else "player"
+        if better and x > max(others) and round(x, 1) > round(max(others), 1):
+            return f"{verb} the best {who} in the deal: {mname(g, av)}, {w1(x)} WAR projected {when_word(av)}"
+        if not better and x < min(others) and round(x, 1) < round(min(others), 1):
+            return f"{verb} the weakest {who} in the deal: {mname(g, av)}, {w1(x)} WAR projected {when_word(av)}"
+    return (f"{verb} {mname(g, av)}, projected for {w1(x)} WAR {when_word(av)}, "
+            f"{'above' if better else 'below'} {what} {w1(yard)}")
+
+
+RISK_LEAD = {("out", False): "Do not sell low", ("in", False): "Do not pay for the past",
+             ("in", True): "Buy low", ("out", True): "Sell high"}
+
+
+def _story_risk(g, consts) -> str | None:
+    if g.kind == "rule5":
+        return None
+    p = top_man(g, "risk")
+    if p is None:
+        return None
+    av = p.av
+    if av.kind == "minor" and av.rating is not None:
+        odds = one_in(float(av.rating.p_reach))
+        if (p.side == "in") == (p.c < 0):
+            return f"{mname(g, av)} may never arrive: {odds} like him reach the majors, by his record"
+        return f"{mname(g, av)} was no sure thing: {odds} like him reach the majors, by his record"
+    if av.kind != "mlb":
+        return None
+    x, f = full_war(av), face_full_war(av, consts)
+    if f is None or round(x, 1) == round(f, 1):
+        return None
+    above = x > f                                   # the projection thinks more of him than his record as it stands
+    # piece sign: a man you get pulled down, or a man you give pulled up, pushes toward no
+    if above != ((p.side == "in") == (p.c > 0)):
+        return None
+    nm = mname(g, av)
+    kind = _pattern(av)
+    w = _three(av)
+    trio = f"{w1(w[0])} WAR after {w1(w[1])} and {w1(w[2])}" if w else ""
+    # the plain record, oldest season first: a "down year" or "big year" label is kept for the two stories
+    # where that pattern is the point (buy or sell low, a career year), never beside a projection it contradicts
+    rec = (f"{_poss(nm)} record ({w1(w[2])}, {w1(w[1])}, then {w1(w[0])} WAR)" if w else _record_words(g, av))
+    when = when_word(av)
+    if above and kind == "down":
+        lead = "Do not sell low" if p.side == "out" else "Buy low"
+        return f"{lead}: {nm} had a down year ({trio}); the projection still sees {w1(x)} WAR {when}"
+    if not above and kind == "big":
+        lead = "Do not pay for a career year" if p.side == "in" else "Sell high"
+        return f"{lead}: {nm} had {trio}; the projection sees only {w1(x)} WAR {when}"
+    # otherwise both numbers, so the reader sees which way the projection leans: his record as it stands (aged
+    # a year, no pull toward average) and the projection
+    if w and in_record_range(av, f):
+        return f"{_cap(rec)} points to {w1(f)} WAR {when} at his age; the projection says {w1(x)}"
+    if thin_record(av) or (not w and int(av.state.mlb_seasons) <= 2):
+        if w:
+            rec = f"{_poss(nm)} record ({w1(w[2])}, {w1(w[1])}, then {w1(w[0])} WAR, in little playing time)"
+        return (f"{_cap(rec)} is too thin to read on its own: the projection says {w1(x)} WAR {when}, "
+                f"{'more' if above else 'less'} than the record as it stands")
+    return (f"{_cap(rec)}, allowing for his age and the playing time he can expect, points to {w1(f)} WAR {when}; "
+            f"the projection says {w1(x)}")
+
+
+def _story_age(g, consts) -> str | None:
+    F = focus(g, "age")
+    if not F or F["kind"] == "fit":
+        return None
+    P = F["pieces"]
+    if F["kind"] in ("two", "side"):
+        ai = [(mname(g, a), card_age(a)) for a in g.gets if card_age(a) is not None]
+        ao = [(mname(g, a), card_age(a)) for a in g.gives if card_age(a) is not None]
+        if ai and ao:
+            mi, mo = _mean([a for _, a in ai]), _mean([a for _, a in ao])
+            d = g.deltas.get("age", 0.0)
+            if mi != mo and (mi < mo) == (d > 0):
+                lst = lambda xs: (join_and([f"{n} ({a})" for n, a in xs]) if len(xs) <= 3 else
+                                  ", ".join(f"{n} ({a})" for n, a in xs[:3]) + " and more")
+                return f"You get {'younger' if mi < mo else 'older'}: {lst(ai)} for {lst(ao)}"
+    if F["kind"] == "side" and all(q.av.kind == "mlb" for q in P):
+        side, lowers = P[0].side, (P[0].side == "in") == (P[0].c < 0)
+        ages = [card_age(q.av) for q in P]
+        ends = [a + len(q.av.proj) - 1 for a, q in zip(ages, P)]
+        two = f"{mname(g, P[0].av)} ({ages[0]}) and {mname(g, P[1].av)} ({ages[1]})"
+        if not lowers and all(a < PEAK_AGE for a in ages):
+            return (f"{two} are still short of the usual peak near {PEAK_AGE}: their best years come to you" if side == "in"
+                    else f"You give up {two}, both short of the usual peak near {PEAK_AGE}")
+        if lowers and all(e > PEAK_AGE for e in ends):
+            return (f"You would hold {two} past the usual peak near {PEAK_AGE}" if side == "in"
+                    else f"You move {two} before the decline")
+    p = P[0]
+    av = p.av
+    age = card_age(av)
+    if age is None:
+        return None
+    nm = mname(g, av)
+    if av.kind == "minor":
+        lvl = _minor_level(av)
+        if not lvl:
+            return None
+        old = (p.side == "in") == (p.c < 0)      # his real age lowers his value: old for his level
+        return f"{nm} is {age}, {'old' if old else 'young'} for {lvl}; the projection expects {'less' if old else 'more'} of him"
+    if av.kind != "mlb":
+        return None
+    n = len(av.proj)
+    end = age + n - 1
+    lowers = (p.side == "in") == (p.c < 0)      # aging lowers his value over the seasons in question
+    if lowers and p.side == "in" and end > PEAK_AGE:
+        if n > 1:
+            return f"{nm} is {age}, and you would hold him to {end}, past the usual peak near {PEAK_AGE}"
+        return f"{nm} is {age}, past the usual peak near {PEAK_AGE}" if age > PEAK_AGE else None
+    if lowers and p.side == "out" and end > PEAK_AGE:
+        if n > 1:
+            return f"{nm} is {age}: you move him before the decline (his seasons with you would run to {end})"
+        return f"{nm} is {age}: you move him past the usual peak near {PEAK_AGE}" if age > PEAK_AGE else None
+    # a year short of the peak is at it, as a front office would say (15 December check: "Hulse is 27: you give
+    # up the years before his peak near 28" read wrong)
+    if not lowers and p.side == "in" and age == PEAK_AGE - 1:
+        return f"{nm} is {age}, at the usual peak: his best years come to you"
+    if not lowers and p.side == "out" and age == PEAK_AGE - 1:
+        return f"{nm} is {age}, at the usual peak: you give up his best years"
+    if not lowers and p.side == "in" and age < PEAK_AGE:
+        return f"{nm} is {age}, still short of the usual peak near {PEAK_AGE}: his best years come to you"
+    if not lowers and p.side == "out" and age < PEAK_AGE:
+        return f"{nm} is {age}: you give up the years before his peak near {PEAK_AGE}"
+    return None
+
+
+def _story_control(g, consts) -> str | None:
+    F = focus(g, "control")
+    if not F or F["kind"] == "fit":
+        return None
+    P = F["pieces"]
+    D = Deal(g, consts)
+    if D.reserve:
+        p = P[0]
+        if p.av.kind != "mlb":
+            return None
+        nm = mname(g, p.av)
+        if p.side == "in":
+            return f"No free agency yet: {nm} is yours as long as you want him, so his years count"
+        return f"No free agency yet: you give up every season {nm} has left"
+    if F["kind"] == "two" and all(p.av.kind == "mlb" for p in P):
+        a, b = P
+        return (f"Control: {plural(control_seasons(a.av), 'season')} of {mname(g, a.av)}, "
+                f"{plural(control_seasons(b.av), 'season')} of {mname(g, b.av)}")
+    p = P[0]
+    av = p.av
+    if av.kind != "mlb":
+        return None
+    nm = mname(g, av)
+    n = control_seasons(av)
+    pay = _pay_word(av, consts) or "paid"
+    adds = (p.side == "in") == (p.c > 0)        # his real seasons of control add to his value (against two)
+    ins = av.state.in_season
+    if n <= 1:
+        when = "this season" if ins else "the coming season"
+        if ins:          # a July rental: the rest of this season, not "one season" (15 December check)
+            if p.side == "in":
+                return f"{nm} is a free agent after this season: you get him for the rest of it only"
+            return f"{nm} is a free agent after this season: you give up only the rest of it"
+        if p.side == "in":
+            return f"{nm} is a free agent after {when}: you get one season of him"
+        return f"{nm} is a free agent after {when}: you give up only one season of him"
+    span = f"this season and {plural(n - 1, 'more')}" if ins else plural(n, "season")
+    if n >= 3:
+        verb = {("in", True): "You get", ("out", True): "You give up", ("in", False): "You take on",
+                ("out", False): "You shed"}[(p.side, adds)]
+        return f"{verb} {span} of {nm}, {pay}"
+    return f"{nm}: {span} of control, {pay}"
+
+
+def _story_money(g, consts) -> str | None:
+    F = focus(g, "money")
+    if not F or F["kind"] == "fit":
+        return None
+    p = F["pieces"][0]
+    av = p.av
+    nm = mname(g, av)
+    verb = "You take on" if p.side == "in" else "You shed"
+    if av.kind == "minor":
+        return f"{verb} {_poss(nm)} pay, near the minimum for years if he arrives"
+    if av.kind != "mlb":
+        return None
+    n = len(av.proj)
+    pay = sum(av.cost[:n]) / n
+    x = sum(av.proj[:n]) / n
+    span = plural(n, "season")
+    return (f"{verb} {_poss(nm)} pay, about {w1(pay)} wins a season for {span}, "
+            f"for {w1(x)} WAR a season projected")
+
+
+def _odds_words(c) -> str:
+    p = c.odds_now
+    return "under 5%" if p < 0.05 else f"about {round(p * 100)}%"
+
+
+def odds_band(p: float) -> str:
+    """The one table of playoff-odds words, used by the race sentence and by 'Your club that day' (reveal.stance),
+    so one memo never calls the same odds two things."""
+    return "long shots" if p < 0.2 else "favourites" if p >= 0.5 else "in the hunt"
+
+
+def _story_race(g, consts) -> str | None:
+    e = race_effect(g)
+    c = g.club
+    if not e:
+        return None
+    more, adds = e.split("+")
+    when = "this season" if c.in_season else "next season"
+    p = c.odds_now
+    if p > 0.9 and more == "more" and adds == "adds":
+        return f"You were all but in; what he adds counts in October ({round(p * 100)}% playoff odds)"
+    if c.in_season and c.sit is not None:
+        lead = f"{_sit_text(c)} (playoff odds {_odds_words(c)})"
+    else:
+        band = odds_band(p)
+        # the band word must agree with 'more' or 'less than usual' (a long shot whose wins count for MORE read
+        # as a contradiction): where it would not, give the odds alone
+        if (band == "long shots" and more == "more") or (band == "in the hunt" and more == "less"):
+            lead = f"Your playoff odds for {when} were {_odds_words(c)}"
+        else:
+            lead = f"You were {band} for {when} (playoff odds {_odds_words(c)})"
+    if adds == "adds":
+        tail = f"the wins this deal adds count for {'more' if more == 'more' else 'less'} than usual"
+    else:
+        tail = f"the wins this deal costs you hurt {'more' if more == 'more' else 'less'} than usual"
+    return f"{lead}, so {tail}"
+
+
+def _story_need(g, consts) -> str | None:
+    t = need_sentence(g, consts)
+    return t.rstrip(".") if t else None
+
+
+STORY = {"talent": _story_talent, "risk": _story_risk, "age": _story_age, "control": _story_control,
+         "money": _story_money, "race": _story_race, "need": _story_need}
+
+
+def story(g, f: str, consts) -> str | None:
+    fn = STORY.get(f)
+    if not fn or (g.kind != "trade" and f not in ("race", "need")):
+        return None
+    return fn(g, consts)
+
+
+# ---------------------------------------------------------------- trade summary and bullets, from the stories
+STORY_NOTE = {
+    "talent": "the man (or two) carrying the talent input (Grade.parts): his full-season projection against the "
+              "deal's average (basis 'deal') or an average regular's 2.0 (basis 'regular'), on the side his piece "
+              "says; 'best' / 'weakest' only when he is strictly top / bottom of the deal's big leaguers; two men "
+              "on different sides only when the better projection is on the side the input favours; a minor "
+              "leaguer: better or lesser than the usual traded prospect, from his piece's sign",
+    "risk": "the man carrying the most of the risk input: his projection against his record as it stands (both "
+            "for a full first season), in the direction his piece says; 'down year' / 'big year' only when last "
+            "season is at least 1.0 WAR below / above both before it; a minor leaguer: his rated chance to arrive",
+    "age": "the man carrying 60%+ of the age input: his age, and the age his seasons run to, on the side of the "
+           "usual peak (28) that his piece says; two or more men: every man's age, the side the input favours "
+           "being the younger by mean age",
+    "control": "the man carrying the most of the control input: his seasons of control as on his card and his pay; "
+               "'get / give up' when his real seasons add to his value against two, 'take on / shed' when they cost",
+    "money": "the man carrying the most of the money input: his pay in wins a season at the going rate over the "
+             "seasons held, and his projection a season",
+    "race": "the club's win value this season and the sign of the race input (race_effect), with its playoff odds",
+    "need": "the roster-fit sentence (need_sentence) when the fit story may be shown",
+}
+
+
+def _register_trade_memo():
+    for f in STORY:
+        def summ(g, consts, f=f):
+            if (g.kind != "trade" and f not in ("race", "need")) or g.key[0] != f:
+                return None
+            return _with_tail(g, f, story(g, f, consts))
+
+        def bull(g, consts, f=f):
+            if g.kind != "trade" and f not in ("race", "need"):
+                return None
+            t = story(g, f, consts)
+            return t + "." if t else None
+        mtpl(f"sum.t.{f}", "trade, key input " + f + ": " + STORY_NOTE[f])(summ)
+        mtpl(f"b.t.{f}", "trade: " + STORY_NOTE[f])(bull)
+
+
+_register_trade_memo()
+
+
+@mtpl("sum.t.named", "trade, last resort: the key input in plain words and the man carrying most of it (Grade.parts)")
+def _s_named(g, consts):
+    if g.kind != "trade":
+        return None
+    k = g.key[0]
+    p = top_man(g, k)
+    if p is None:
+        return None
+    words = GENERIC[k][0]
+    way = "coming to you" if p.side == "in" else "leaving"
+    return _with_tail(g, k, f"{words}, above all {mname(g, p.av)}, {way}")
+
+
+# ---------------------------------------------------------------- the hinge, as a what-if anyone can picture
+SWITCH = {"risk": "Take every record as it stands", "age": "Freeze everyone's age",
+          "control": "Give every man the same two seasons of control", "money": "Take pay out of it",
+          "race": "Make a win worth the same to every club", "need": "Give yourself a typical club's roster",
+          "price": "Pay him just what his record is worth",
+          "length": "Make it a one-year deal", "roster": "Make the roster spot free"}
+
+
+def switch_words(g, f: str) -> str:
+    if f == "talent":
+        # grade.talent_level: big leaguers all at one level (the deal's average, or an average regular when only
+        # one side has any); every minor leaguer the usual traded one at his level (rating typical_traded)
+        allm = list(g.gets) + list(g.gives)
+        mlb = [a for a in allm if a.kind == "mlb"]
+        minors = [a for a in allm if a.kind == "minor" and a.rating is not None]
+        tail = ""
+        if g.kind == "trade" and minors:
+            tail = (" and every prospect the usual traded one" if len(minors) > 1 else
+                    f" and {mname(g, minors[0])} the usual traded prospect")
+        if g.kind == "trade" and not mlb:
+            return ("Make every prospect the usual traded one" if len(minors) > 1 else
+                    f"Make {mname(g, minors[0])} the usual traded prospect")
+        if g.kind == "trade" and g.extra.get("talent_basis") == "regular":
+            if len(mlb) == 1:
+                return f"Make {mname(g, mlb[0])} an average regular{tail}"
+            return f"Make every big leaguer here an average regular{tail}"
+        if tail:
+            return f"Make the big leaguers on both sides equally good{tail}"
+        return "Make the players on both sides equally good"
+    if f == "risk" and g.kind == "rule5":
+        return "Make him certain to stick"
+    if f == "age" and len(g.gets) == 1 and not g.gives:
+        return "Freeze his age"
+    return SWITCH[f]
+
+
+@mtpl("hinge.if", "the key is a hinge (switching it off changes the call): the call with it switched off "
+      "(Grade.what_if), named as that switch")
+def _h_if(g, consts):
+    k = g.key[0]
+    if k not in g.hinges:
+        return None
+    sw = switch_words(g, k)
+    return f"{sw}{',' if ' and ' in sw else ''} and this is a {VERDICTS[g.what_if[k]]}."
 
 
 # ---------------------------------------------------------------- fairness, arithmetic, P7
@@ -2452,6 +3532,57 @@ def math_lines(g, consts: dict | None = None) -> list:
     return [f"What he might become, against the roster spot: {signed(g.net, 2)} wins."]
 
 
+# ---------------------------------------------------------------- the ledger: the arithmetic man by man
+def worth_typical(av) -> float:
+    """What a man is worth to a TYPICAL club after his pay, in wins: the grade's own value with every win worth
+    the same (the race switched off for him): sum over the seasons held of 0.92^k x (projected WAR - pay in wins).
+    For a trade this is exactly his value minus his piece of the race input (Grade.parts["race"])."""
+    return float(sum((grade.DISCOUNT ** k) * (av.proj[k] - av.cost[k]) for k in range(len(av.proj))))
+
+
+def _r1(x: float) -> float:
+    v = round(float(x), 1)
+    return 0.0 if v == 0 else v
+
+
+def ledger(g, consts: dict | None = None) -> dict | None:
+    """The numbers of the reveal's ledger (pass 3, section 3b), from the Grade alone. One row per man:
+    seasons held, projected WAR over them, pay in wins over them, and worth (to a typical club, signed: a man
+    going out counts against you); a minor leaguer his scout's band and his chance of reaching the majors; a
+    player to be named the usual one. Then the roster fit (when 0.05 or more either way), the place in the
+    race, and the net. Every figure is rounded to one decimal for display and the race line takes the rounding,
+    so the printed rows, fit and race add up exactly to the printed net. None for a Rule 5 pick (it keeps its
+    one-line arithmetic)."""
+    if g.kind not in ("trade", "fa"):
+        return None
+    rows = []
+    sides = (("in", g.gets), ("out", g.gives)) if g.kind == "trade" else (("in", g.gets),)
+    for side, avs in sides:
+        for i, av in enumerate(avs):
+            w = worth_typical(av) * (1 if side == "in" else -1)
+            row = {"side": side, "i": i, "kind": av.kind, "worth": _r1(w)}
+            if av.kind == "mlb":
+                n = len(av.proj)
+                row.update({"seasons": n, "in_season": bool(av.state.in_season), "war": _r1(sum(av.proj)),
+                            "pay": _r1(sum(av.cost))})
+            elif av.kind == "minor" and av.rating is not None and av.prospect is not None:
+                row.update({"band": prospect_band(av, consts) if consts else None,
+                            "reach": one_in(float(av.rating.p_reach))})
+            else:
+                row["usual"] = "player to be named" if av.kind == "ptbnl" else "minor leaguer"
+            rows.append(row)
+    fit = _r1(g.fit) if abs(float(g.fit)) >= 0.05 else None
+    net = _r1(g.net)
+    race = _r1(net - sum(r["worth"] for r in rows) - (fit or 0.0))
+    return {"rows": rows, "fit": fit, "race": race, "net": net, "verdict": VERDICTS[g.verdict]}
+
+
+def ledger_adds_up(L: dict) -> bool:
+    """The printed rows, fit and race line add up to the printed net (to the tenth)."""
+    tot = sum(r["worth"] for r in L["rows"]) + (L.get("fit") or 0.0) + L["race"]
+    return abs(round(tot, 1) - L["net"]) < 1e-9
+
+
 def absurd_pair(g) -> dict | None:
     """P7: a young big leaguer with a poor record valued like a proven regular because of years of control.
     Returns the pair when found (validator reports; the memo explains)."""
@@ -2531,7 +3662,9 @@ def memo(g, consts: dict) -> dict:
     st, s = summary_line(g, consts)
     ht, h = hinge_tpl(g, consts)
     out = {"verdict": VERDICTS[g.verdict], "summary": s, "hinge": h, "for": pro, "against": con,
-           "math": math_lines(g, consts), "tpl": {"summary": st, "hinge": ht}}
+           "tpl": {"summary": st, "hinge": ht}}
+    if g.kind == "rule5":
+        out["math"] = math_lines(g, consts)
     shown = {b["f"] for b in pro + con}
     ft, fair = fairness(g, consts, shown)
     if fair:

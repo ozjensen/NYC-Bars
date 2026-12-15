@@ -769,11 +769,11 @@ body {
 /* ---------- 14. Intro and notices ---------- */
 
 .screen-intro, .screen-notice { padding-top: .4rem; }
-/* ten empty frames, waiting */
+/* five empty frames, waiting (today's five) */
 .screen-intro::before, .screen-notice::before {
   content: "";
   height: 2rem;
-  background: repeating-linear-gradient(90deg, var(--slot) 0 calc(10% - var(--seam)), transparent calc(10% - var(--seam)) 10%);
+  background: repeating-linear-gradient(90deg, var(--slot) 0 calc(20% - var(--seam)), transparent calc(20% - var(--seam)) 20%);
   margin-right: calc(-1 * var(--seam));
 }
 .screen-intro > .eyebrow { color: var(--lamp); margin-top: .5rem; }
@@ -982,3 +982,11 @@ dialog strong { font-weight: 700; }
 .recap-item, .recap-head { color: var(--paint); }
 /* the stat plates bleed one seam past the card on each side by design: let them, without a sideways scroll */
 .card { overflow-x: clip; overflow-clip-margin: var(--seam); }
+
+/* The ledger (pass 3) */
+.ledger .lg-name { color: var(--paint); font-weight: 700; }
+.ledger .lg-label, .ledger .lg-detail { color: var(--paint-dim); font-size: var(--fs-note); }
+.ledger .lg-worth { color: var(--paint); font-weight: 700; }
+.ledger .lg-worth[data-sign="neg"] { color: var(--neg); }
+.ledger .lg-foot { border-top: 1px solid var(--rule); padding-top: .3rem; }
+.ledger .lg-head { color: var(--paint-dim); font-weight: 700; font-size: var(--fs-note); text-transform: uppercase; letter-spacing: .04em; margin-top: .2rem; }

@@ -238,6 +238,29 @@ function menLines(ans) {
     x.odds ? h('span', { class: 'man-odds' }, ` ${x.odds}`) : null)));
 }
 
+// The ledger (pass 3): man by man, what he is worth to a typical club after pay, then the roster fit, the
+// club's place in the race and the net. Two lines a man so it fits a 360px screen; the numbers add up.
+function ledgerView(L) {
+  const row = (r) => h('li', { class: `lg-row lg-${r.side}` },
+    h('p', { class: 'lg-line' }, h('span', { class: 'lg-name' }, r.name), ' ', h('span', { class: 'lg-label' }, r.label),
+      ' ', h('span', { class: 'lg-worth', dataset: { sign: r.w < 0 ? 'neg' : 'pos' } }, r.worth)),
+    h('p', { class: 'lg-detail' }, r.detail));
+  const foot = (r) => h('li', { class: `lg-foot lg-${r.k}` },
+    h('p', { class: 'lg-line' }, h('span', { class: 'lg-name' }, r.label), ' ',
+      h('span', { class: 'lg-worth', dataset: { sign: r.w < 0 ? 'neg' : 'pos' } }, r.worth)));
+  // trades: "You get" over the men coming in, "You give up" over the men leaving
+  const heads = L.heads || {};
+  const items = [];
+  let side = null;
+  for (const r of L.rows) {
+    if (r.side !== side && heads[r.side]) items.push(h('li', { class: `lg-head lg-head-${r.side}` }, heads[r.side]));
+    side = r.side;
+    items.push(row(r));
+  }
+  return h('section', { class: 'ledger' }, h('h4', { class: 'eyebrow' }, L.caption),
+    h('ul', { class: 'lg-list' }, items, L.foot.map(foot)));
+}
+
 // The reveal (playtest P1): the call line, the real names, the summary and the what-if, then the memo
 // folded under one tap. info: { calls, call, factorHit, points, tag, tagText, square, picked, scored }.
 export function revealView(q, ans, info) {
@@ -263,9 +286,10 @@ export function revealView(q, ans, info) {
       h('ul', null, keyTexts.map((t) => h('li', { class: 'key-reason' }, t))),
       info.picked && !info.factorHit ? h('p', { class: 'memo-picked' }, `You picked: ${info.picked}`) : null),
     memoBody(m, ans),
+    ans.ledger ? ledgerView(ans.ledger) : null,
     h('section', { class: 'happened' }, h('h4', { class: 'eyebrow' }, 'What actually happened'),
       h('p', { class: 'result-text' }, ans.result_text),
       ans.club_after ? h('p', { class: 'club-after' }, ans.club_after) : null,
-      menLines(ans)));
+      ans.ledger ? null : menLines(ans)));
   return { top, memo };
 }

@@ -301,6 +301,7 @@ def test_every_reason_is_true_short_and_clean(sample):
         assert [r["f"] for r in R] == list(g.chips)
         for r in R:
             assert len(r["text"]) <= explain.REASON_MAX, r["text"]
+            assert explain.fits(r["text"]), r["text"]
             assert explain.check_template(g, consts, r["tpl"], r["text"]) is None
             assert explain.banned_in(r["text"]) is None, r["text"]
             assert not re.search(r"\b(19|20)\d\d\b", r["text"])
@@ -322,14 +323,61 @@ def test_memo_rules(sample):
         m = explain.memo(g, consts)
         assert len(m["summary"]) <= explain.SUMMARY_MAX
         assert len(m["for"]) <= 2 and len(m["against"]) <= 2
-        if m["hinge"].startswith("Take away"):
-            assert g.key[0] in g.hinges
+        tid, _t = explain.hinge_tpl(g, consts)
+        if g.hinges:
+            assert tid == "hinge.if" and g.key[0] in g.hinges   # the key always flips the call when anything does
+            assert m["hinge"].endswith(f"and this is a {explain.VERDICTS[g.what_if[g.key[0]]]}.")
         if not g.hinges:
             assert m["hinge"] == "Nothing flips this one on its own."
         for s in [m["summary"], m["hinge"]] + [b["text"] for b in m["for"] + m["against"]]:
             assert explain.banned_in(s) is None, s
             if "all but in" in s:
                 assert "You were all but in; what he adds counts in October" in s
+
+
+def test_ledger_adds_up_and_each_worth_is_value_less_race(sample):
+    """Pass 3, the reveal's ledger: the printed lines add up to the printed net on every trade and signing, and
+    each man's worth is exactly his value to this club less his share of the race input (Grade.parts)."""
+    consts, P = sample
+    seen = 0
+    for d in P:
+        g = d.grade
+        L = explain.ledger(g, consts)
+        if d.kind == "rule5":
+            assert L is None
+            continue
+        seen += 1
+        assert explain.ledger_adds_up(L)
+        assert L["net"] == round(float(g.net), 1) or abs(L["net"] - float(g.net)) <= 0.05 + 1e-9
+        assert L["verdict"] == explain.VERDICTS[g.verdict]
+        assert abs(L["race"] - round(L["race"], 1)) < 1e-9
+        if d.kind == "trade":
+            for side, avs, sgn in (("gets", g.gets, 1), ("gives", g.gives, -1)):
+                for i, av in enumerate(avs):
+                    c = g.parts["race"][side][i]
+                    assert abs(sgn * explain.worth_typical(av) - (sgn * av.value - c)) < 1e-6
+        # the unrounded lines add up too: the race line is the race input on the men (the roster fit line is
+        # the fit as the grade counts it, already at this club's win values)
+        race_men = g.deltas.get("race", 0.0) - (g.parts["race"].get("fit", 0.0) if d.kind == "trade" else 0.0)
+        unrounded = sum((1 if r["side"] == "in" else -1) * explain.worth_typical(
+            (g.gets if r["side"] == "in" else g.gives)[r["i"]]) for r in L["rows"]) + float(g.fit)
+        if d.kind == "trade":
+            assert abs(float(g.net) - unrounded - race_men) < 1e-6
+    assert seen
+
+
+def test_reveal_ledger_passes_the_validator(sample):
+    from pipeline import reveal
+    consts, P = sample
+    for d in P[::5]:
+        if d.kind == "rule5":
+            continue
+        a = reveal.answer(d, consts)
+        bad = []
+        assert validate.check_ledger(d.grade, consts, a, bad.append) > 0
+        assert not bad, (d.id, bad)
+        for r in a["ledger"]["rows"]:
+            assert "→" not in r["detail"] and "—" not in r["detail"]
 
 
 def test_strip_is_bands_only_and_withheld_need_touches_nothing(sample):

@@ -40,8 +40,8 @@ from collections import Counter
 from pathlib import Path
 
 from . import lazy, scoring
-from .words import (CALL_LINE_WORDS, MEMO_MAX, PROSE_MAX, REVEAL_MAX, card_words, keep_counts,  # noqa: F401
-                    memo_words, prose_words, reveal_words, words)
+from .words import (CALL_LINE_WORDS, LINE_WIDTH_MAX, MEMO_MAX, PROSE_MAX, REVEAL_MAX, card_words,  # noqa: F401
+                    keep_counts, line_width, memo_words, prose_words, reveal_words, words)
 
 ROOT = Path(__file__).resolve().parent.parent
 DAYS = ROOT / "site" / "days"
@@ -454,6 +454,8 @@ def check_words(days: list, answers: dict, P: Problems) -> dict:
                 t = r.get("text", "")
                 if len(t) > REASON_MAX:
                     P.add(n, qn, f"reason over {REASON_MAX} characters: {t!r}", "length")
+                elif line_width(t) > LINE_WIDTH_MAX:
+                    P.add(n, qn, f"reason too wide for one line at 390 px: {t!r}", "length")
                 for x in NUM.findall(t):
                     if _canon(x) not in seen:
                         P.add(n, qn, f"the reason's number {x} is not on the question screen: {t!r}", "truth")
@@ -522,6 +524,28 @@ def check_repeats(days: list, answers: dict, P: Problems, days_dir: Path, ledger
         P.add(0, None, "pipeline/ledger.json is missing", "repeat")
 
 
+# ------------------------------------------------------------------ checks that do not reuse the templates
+def check_text(days: list, answers: dict, P: Problems) -> dict:
+    """Read from the printed text and cards alone (the 15 December check: the truth check re-runs the template
+    that wrote a sentence, so it cannot see a template that is wrong in itself): no two reasons on a question
+    are one fact (words.same_fact_twins), and no sentence says a figure comes from a man's record when it is
+    not within reach of the seasons printed on his card (words.record_claims)."""
+    from .words import record_claims, same_fact_twins
+    n_q = 0
+    for _f, day in days:
+        n = day["day"]
+        for q in day["questions"]:
+            a = answers.get((n, q["n"]))
+            if not isinstance(a, dict):
+                continue
+            n_q += 1
+            for i, j, why in same_fact_twins(q):
+                P.add(n, q["n"], f"reasons {i + 1} and {j + 1} are the same fact ({why})", "same fact")
+            for why in record_claims(q, a):
+                P.add(n, q["n"], why, "record claim")
+    return {"text_checked": n_q}
+
+
 # ------------------------------------------------------------------ lazy players
 def scored_views(days: list, answers: dict, kinds=("trade", "fa")) -> list:
     out = []
@@ -573,7 +597,7 @@ def check_truth(days: list, answers: dict, P: Problems) -> dict:
         by_id = {d.id: d for d in pool.load()}
     except Exception as exc:                      # no data on this machine: say so, do not pass silently
         return {"truth_check": f"skipped: the graded pool could not be loaded ({type(exc).__name__})"}
-    n_reasons = n_memo = 0
+    n_reasons = n_memo = n_ledger = 0
     for _f, day in days:
         n = day["day"]
         for q in day["questions"]:
@@ -620,7 +644,79 @@ def check_truth(days: list, answers: dict, P: Problems) -> dict:
                 n_memo += 1
                 if x not in explain.math_lines(g, consts):
                     P.add(n, q["n"], f"arithmetic line not from the grade: {x!r}", "truth")
-    return {"truth_checked": {"reasons": n_reasons, "memo_sentences": n_memo}}
+            # every trade reason is about the man (or men) its input is really about (Grade.parts)
+            for r in a.get("reasons", []):
+                if not explain.about_right_man(g, r.get("tpl", "?"), r.get("f")):
+                    P.add(n, q["n"], f"reason {r.get('f')} is not about the man its input turns on ({r.get('tpl')})", "truth")
+            n_ledger += check_ledger(g, consts, a, lambda msg: P.add(n, q["n"], msg, "truth"))
+    return {"truth_checked": {"reasons": n_reasons, "memo_sentences": n_memo, "ledger_numbers": n_ledger}}
+
+
+def check_ledger(g, consts: dict, a: dict, bad) -> int:
+    """The reveal's ledger against the Grade: every worth, the roster fit, the race line and the net re-derived
+    (explain.ledger), each printed as the page prints it; each big leaguer's seasons, projected WAR and pay
+    quoted as the grade has them; his position and age as on the day; and the printed lines adding up to the
+    printed net. Returns how many numbers were checked."""
+    import re as _re
+    from . import explain, reveal
+    L = explain.ledger(g, consts)
+    S = a.get("ledger")
+    if L is None:
+        if S:
+            bad("a ledger is shown for a decision that has none")
+        return 0
+    if not S:
+        bad("a trade or signing without its ledger")
+        return 0
+    k = 0
+    if len(S.get("rows", [])) != len(L["rows"]):
+        bad("the ledger does not list every man in the deal")
+        return 0
+    avs = {"in": g.gets, "out": g.gives}
+    for want, got in zip(L["rows"], S["rows"]):
+        k += 1
+        if got.get("side") != want["side"] or abs(got.get("w", 99) - want["worth"]) > 1e-9 or \
+                got.get("worth") != reveal.signed(want["worth"]):
+            bad(f"ledger worth for {got.get('name')!r} is not the grade's ({got.get('worth')} against {want['worth']})")
+        av = avs[want["side"]][want["i"]]
+        det = got.get("detail", "")
+        if want["kind"] == "mlb":
+            k += 3
+            if got.get("label") != f"{av.state.pos}, {int(av.state.age)}":
+                bad(f"ledger label for {got.get('name')!r} is not his position and age on the day")
+            if f"projected {explain.w1(want['war'])} WAR, pay {explain.w1(want['pay'])} wins;" not in det:
+                bad(f"ledger line for {got.get('name')!r} does not quote the grade's WAR and pay")
+            nums = _re.match(r"(Next season|Next (\d+) seasons|Rest of that season|That season and (\d+) more|Over the (\d+)-year deal):", det)
+            if not nums:
+                bad(f"ledger line for {got.get('name')!r} does not say how many seasons")
+            else:
+                n_said = 1 if nums.group(1) in ("Next season", "Rest of that season") else \
+                    int(nums.group(2) or 0) or (int(nums.group(3)) + 1 if nums.group(3) else int(nums.group(4) or 0))
+                if n_said != want["seasons"]:
+                    bad(f"ledger line for {got.get('name')!r} says {n_said} seasons, the grade holds him {want['seasons']}")
+        elif want.get("reach"):
+            k += 1
+            if not (det.lower().startswith(f"{want['reach']} reach the majors.") and
+                    str(got.get("label", "")).endswith(f", {want['band']}")):
+                bad(f"ledger line for {got.get('name')!r} does not quote his rating and chance of arriving")
+        elif "the usual" not in det:
+            bad(f"ledger line for {got.get('name')!r} should say he counts as the usual one")
+    foot = {r.get("k"): r for r in S.get("foot", [])}
+    for key, val in (("fit", L["fit"]), ("race", L["race"]), ("net", L["net"])):
+        if val is None:
+            if key in foot:
+                bad(f"ledger shows a {key} line the grade does not have")
+            continue
+        k += 1
+        r = foot.get(key)
+        if r is None or abs(r.get("w", 99) - val) > 1e-9 or r.get("worth") != reveal.signed(val):
+            bad(f"ledger {key} line is not the grade's ({None if r is None else r.get('worth')} against {val})")
+    if foot.get("net", {}).get("label") != f"Net: {L['verdict']}":
+        bad("ledger net line does not carry the sharp call")
+    tot = sum(r.get("w", 0.0) for r in S["rows"]) + sum(r.get("w", 0.0) for kk, r in foot.items() if kk in ("fit", "race"))
+    if abs(round(tot, 1) - foot.get("net", {}).get("w", 99)) > 1e-9:
+        bad("the ledger's lines do not add up to its net")
+    return k
 
 
 # ------------------------------------------------------------------ render (needs node and playwright)
@@ -697,7 +793,7 @@ def check_deep(days: list, answers: dict, P: Problems) -> dict:
                 P.add(n, q["n"], "no input flips this one: the hinge must say so", "truth")
             if hinge.startswith("Only") and not explain.pulls_against(g, g.key[0]):
                 P.add(n, q["n"], "'Only X keeps this from ...' but the key does not pull against the verdict", "truth")
-            if g.kind != "rule5" and re.search(r"\b(need|needs|hole|weak spot|weakest|depth chart)\b",
+            if g.kind != "rule5" and re.search(r"\b(need|needs|hole|weak spot|weakest spot|weakest position|depth chart)\b",
                                                m.get("summary", ""), re.I) and \
                     "need" not in g.key and "need" not in g.hinges:
                 P.add(n, q["n"], "the summary leans on roster need, which neither decides nor flips this one", "truth")
@@ -798,6 +894,7 @@ def run(days_dir: Path = DAYS, ledger_path: Path = LEDGER, deep: bool = False, t
     info.update(check_words(days, answers, P))
     check_repeats(days, answers, P, days_dir, ledger_path)
     if not any(isinstance(a, Exception) for a in answers.values()):
+        info.update(check_text(days, answers, P))
         info.update(check_lazy(days, answers, P))
         if truth or deep:
             info.update(check_truth(days, answers, P))

@@ -244,7 +244,7 @@ Decisions:
   |---|---|
   | Standings and playoff odds | Built, reviewed, fixed. Done. |
   | Prospect records (`pipeline/prospects.py`) | Built, reviewed, fixed. Done. Interface: `research/briefs/prospects_data_api.md`. |
-  | Club depth charts (`pipeline/roster.py`) | Built, reviewed ("pass with fixes"). **Fixes in progress.** |
+  | Club depth charts (`pipeline/roster.py`) | Built, reviewed, fixed. Done. Interface and rulings: `research/briefs/roster_api.md`. |
   | Prospect rating (`pipeline/prospect_value.py`) | Draft nearly complete (cut off). Being finished, then reviewed. |
   | New grade (`pipeline/grade.py`) | Not built. Brief ready; needs the three above. |
   | New reasons, write-up, cards, screens; days rebuilt | Not built. Brief ready. |
@@ -283,6 +283,14 @@ Decisions:
   - Roster fit seldom moves a verdict (above half a win on about one trade side in ten; the
     sign of a deal flips on under 1%). Need therefore shows mainly on the screen (the club
     strip, who steps in) and enters the number at its measured size.
+  - *Depth charts as fixed (15 December):* 72 tests pass. In season the chart now reads who
+    has been STARTING from the dated daily game logs (never how well anyone played), so idle
+    and retired men drop out (Mays 1974, Hundley 1998) and this-season debutants hold no slot.
+    Fitted constants: lineup squeeze 0.70 (the measured effect does not exclude zero), pitchers
+    counted the old way, off-position discount 0.96, a man keeps last season's position unless
+    a move gains 0.75 wins, in-season share 0.50 (stated, not fitted). Injuries stay invisible
+    until a man has missed 20 games. **Run `python -m pipeline.roster_fit` after any
+    `python -m pipeline.fit`.**
   - The rating draft overshoots at the top (its twenty highest averaged 4.1 WAR against a
     rating of 9.6): being recalibrated by band before review.
 - Two visual directions exist as theme stylesheets (`site/css/theme-cardboard.css`,

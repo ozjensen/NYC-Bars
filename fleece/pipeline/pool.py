@@ -30,15 +30,18 @@ for-prospects deal is a fair question.
 """
 from __future__ import annotations
 
+import functools
 import hashlib
+import json
 import pickle
 from collections import Counter
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from . import fit, grade, market, moves, players, prospects, realized, seasons, sources
+from . import control, fit, grade, market, moves, players, prospects, realized, seasons, sources
 
 OUT = sources.DERIVED / "pool.pkl"
 V1 = sources.DERIVED / "pool_v1.pkl"
@@ -56,6 +59,17 @@ FA_BLOCKERS = {"no_salary", "never_played", "bad_date", "in_season", "lower_boun
                "split_at_pay_reset", "near_minimum", "midseason_grant", "late_grant", "club_control_risk"}
 MIN_FA_PAID_WINS = 0.75        # paid like at least a three-quarter-win player
 MIN_TRACK = 0.30               # at least this much big-league playing time (full seasons) in the last three
+
+# Record checks (pass 5). These keep a decision out of the game because something PRINTED on its card could not be
+# confirmed, not because of what the decision is. They are applied after everything else, and a decision that
+# fails only these still counts when the verdict bars are fitted (Decision.bar_ok), so checking more contracts
+# later brings questions back without moving anybody's grade.
+WALK_UNCONFIRMED = "walk year rests on estimated service (no free agency that autumn on record)"
+CONTROL_CONTRADICTED = "record contradicts the estimated seasons of control"
+LENGTH_UNCHECKED = "multi-year contract length not checked against a published report"
+LENGTH_DIFFERS = "published report gives a different contract length"
+CHECK_REASONS = {WALK_UNCONFIRMED, CONTROL_CONTRADICTED, LENGTH_UNCHECKED, LENGTH_DIFFERS}
+FA_CHECKED = Path(__file__).with_name("fa_checked.json")
 
 PEDIGREE_ERA = "minor leaguer before the minor-league record begins"
 STOPPED = "season cut short by a stoppage that had not happened yet"
@@ -77,6 +91,7 @@ class Decision:
     why_not: list = field(default_factory=list)
     source: object = None     # the Trade, or the deal / pick dict
     interest: float = 0.0     # used to order the pool: bigger, clearer decisions first
+    bar_ok: bool = False      # fit to be a question apart from the record checks (CHECK_REASONS): fits the bars
 
 
 def side_for(tid: int) -> int:
@@ -278,6 +293,75 @@ def stopped_on(date: pd.Timestamp, stops: dict | None = None) -> bool:
     return bool(s and s["keep_out"] and s["keep_out"][0] <= date < s["keep_out"][1])
 
 
+# ------------------------------------------------------------------ record checks
+def _grant_window(d: pd.Timestamp) -> str:
+    """When in the year a grant of free agency fell: 'autumn' (the end-of-season class), 'late' (21 November to
+    January: a player let go unsigned, i.e. non-tendered) or 'midyear'. Same split as market.fa_deals()."""
+    md = (d.month, d.day)
+    if (10, 1) <= md <= (11, 20):
+        return "autumn"
+    return "late" if md >= (11, 21) or md <= (1, 31) else "midyear"
+
+
+def control_line_issue(v, date: pd.Timestamp) -> str:
+    """'' when the file's record of free-agency grants is consistent with a control line that rests on ESTIMATED
+    service time (no source lists service time; research/control.md puts the estimate a season out for a quarter
+    to a third of players near a boundary). Otherwise why the trade is kept out:
+
+      * the card would say his club control ends after this season, and the record does not show him granted
+        free agency that autumn (the same rule a veteran's contract already has to meet);
+      * the card would say he has one more season, and the record shows him a free agent this very autumn;
+      * he was let go unsigned in December at or after the season the card calls his last: a club can only
+        do that to a player still under its control, so he had less service than estimated.
+
+    Like a veteran's contract end, this reads a later row of the file to check a fact of the day. It never
+    changes a card or a grade; it only decides whether the trade is used."""
+    c = v.ctrl
+    if c is None or c.basis not in ("pre_arb", "arb"):
+        return ""
+    last = v.state.season + c.seasons_after                       # the last season the card says he is controlled
+    nxt = next(((x, t) for x, t in control._fa_grants().get(v.asset.pid, []) if x > date), None)
+    if nxt is None:
+        return WALK_UNCONFIRMED if c.seasons_after == 0 else ""
+    x, typ = nxt
+    after = x.year if x.month >= 4 else x.year - 1                # the season the grant followed
+    win = _grant_window(x)
+    if typ == "Fg" and win == "late" and after >= last:
+        return CONTROL_CONTRADICTED
+    if c.seasons_after == 0:
+        return "" if (typ == "Fg" and win == "autumn" and after == last) else WALK_UNCONFIRMED
+    if c.seasons_after == 1 and typ == "Fg" and win == "autumn" and after < last:
+        return CONTROL_CONTRADICTED
+    return ""
+
+
+@functools.lru_cache(maxsize=None)
+def fa_checked() -> dict:
+    """Multi-year signings whose length has been checked against a published report: "tid:pid" -> the entry
+    (at least {"years": guaranteed years reported}). The file is a FILTER: nothing in it is ever shown. A
+    rebuilt length joins a contract to a later option year or extension about one time in eleven
+    (research/contracts.md), and the record cannot tell, so a multi-year signing is a question only when a
+    report gives the same number of guaranteed years."""
+    if not FA_CHECKED.exists():
+        return {}
+    with open(FA_CHECKED) as fh:
+        return dict(json.load(fh).get("deals", {}))
+
+
+def length_issue(deal: dict) -> str:
+    if int(deal["years"]) < 2:
+        return ""
+    chk = fa_checked().get(f"{deal['tid']}:{deal['pid']}")
+    if chk is None:
+        return LENGTH_UNCHECKED
+    return "" if int(chk["years"]) == int(deal["years"]) else LENGTH_DIFFERS
+
+
+def core(why: list) -> list:
+    """The reasons that are about the decision itself (everything but the record checks)."""
+    return [w for w in why if w not in CHECK_REASONS]
+
+
 # ------------------------------------------------------------------ trades
 def trade_issues(tr, g, stops: dict | None = None) -> list:
     """Every reason this trade, from this chair, is NOT fit to be a game question (empty = fit)."""
@@ -320,6 +404,10 @@ def trade_issues(tr, g, stops: dict | None = None) -> list:
     sub = substance(g)
     if sub["recent"] < MIN_RECENT_WAR and sub["proj"] < MIN_HEADLINE_PROJ:
         why.append(FRINGE)
+    for v in mlb:                                     # record checks last (see CHECK_REASONS)
+        w = control_line_issue(v, tr.date)
+        if w and w not in why:
+            why.append(w)
     return why
 
 
@@ -343,11 +431,11 @@ def build_trades(consts: dict, both_sides: bool = False, verbose: bool = False) 
                                     [f"ungradable: {type(exc).__name__}"], tr))
                 continue
             why = trade_issues(tr, g, stops)
-            if not why:
+            if not core(why):
                 g = grade.grade_trade(tr, side, consts, need=True)       # a question: draw the depth chart
             res = realized.trade_result(g, consts)
             out.append(Decision(f"T{tr.tid}-{side}", "trade", tr.date, side, g, res, not why, why, tr,
-                                interest=interest_of(g)))
+                                interest=interest_of(g), bar_ok=not core(why)))
     return out
 
 
@@ -383,11 +471,15 @@ def build_fa(consts: dict) -> list:
             why.append("no club payroll")
         if st.age < 17 or st.age > 48:
             why.append("age unknown")
-        if not why:
+        fit_apart_from_checks = not why
+        if fit_apart_from_checks:
             g = grade.grade_fa(deal, consts, need=True)
+        w = length_issue(deal)                            # record check last (see CHECK_REASONS)
+        if w:
+            why.append(w)
         res = realized.fa_result(g, consts)
         out.append(Decision(f"F{deal['tid']}", "fa", deal["date"], deal["team"], g, res, not why, why, deal,
-                            interest=interest_of(g)))
+                            interest=interest_of(g), bar_ok=fit_apart_from_checks))
     return out
 
 
@@ -410,7 +502,7 @@ def build_rule5(consts: dict) -> list:
             why.append("age unknown")
         res = realized.rule5_result(g, pick, consts)
         out.append(Decision(f"D{pick['tid']}", "rule5", pick["date"], pick["team"], g, res, not why, why, pick,
-                            interest=interest_of(g)))
+                            interest=interest_of(g), bar_ok=not why))
     return out
 
 

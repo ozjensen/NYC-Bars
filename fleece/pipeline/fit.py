@@ -426,7 +426,8 @@ V1_VERDICT = {"trade": {"abs": 1.0, "rel": 0.5}, "fa": {"abs": 0.75, "rel": 0.3}
 
 
 def fit_verdict_bars(pool: list, consts: dict) -> dict:
-    """The verdict bars, refitted on the qualifying decisions of a built pool so that, among qualifying trades,
+    """The verdict bars, refitted on the decisions of a built pool that are fit to be questions (whether or not
+    their printed contract terms have passed the record checks) so that, among those trades,
     half the nets clear the 'strong' bar (Do it / Walk away) and half do not (Lean yes / Lean no): with the
     sign split by the grade itself, the four answers come out about equally common. Likewise for signings.
     The shape of the bar (VERDICT_SHAPE: absolute part to relative part) is kept; one scale is fitted, the
@@ -437,7 +438,9 @@ def fit_verdict_bars(pool: list, consts: dict) -> dict:
     prev = consts.get("_verdict_report") or {}
     mixes, rep_scale = {}, {}
     for kind, shape in VERDICT_SHAPE.items():
-        x = [d.grade for d in pool if d.ok and d.kind == kind and d.grade is not None]
+        # bar_ok: fit to be a question apart from the record checks (pool.CHECK_REASONS), so that checking more
+        # contracts later never moves a bar, and with it somebody else's grade
+        x = [d.grade for d in pool if getattr(d, "bar_ok", d.ok) and d.kind == kind and d.grade is not None]
         net = np.array([g.net for g in x])
         size = np.array([g.extra["spread"] if kind == "trade" else g.scale for g in x])
         ratio = np.abs(net) / np.maximum(shape["abs"], shape["rel"] * size)

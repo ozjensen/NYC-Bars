@@ -457,7 +457,9 @@ def test_the_stored_pool_follows_the_key_rule():
     n = 0
     for d in pool.load():
         g = d.grade
-        if not d.ok or g is None:
+        # bar_ok: fit to be a question apart from the record checks (pool.CHECK_REASONS). Those that fail only a
+        # record check are graded as questions too and must follow the rule just the same
+        if not d.bar_ok or g is None:
             continue
         n += 1
         assert g.key == grade.key_factors(g.deltas, g.verdict, g.what_if), d.id
@@ -495,3 +497,61 @@ def test_no_stored_story_shows_a_position_falling_when_a_man_is_added():
                     continue
                 bad.append((d.id, s))
     assert not bad, bad[:10]
+
+
+def test_record_checks_keep_questions_out_without_moving_a_grade():
+    """Pass 5. A multi-year signing is a question only when its length is in the checked list; a control line
+    that rests on estimated service must agree with the record of free-agency grants. Neither may change which
+    decisions the verdict bars are fitted on."""
+    if not pool.OUT.exists():
+        pytest.skip("pool not built (python -m pipeline.pool)")
+    checked = pool.fa_checked()
+    n_fa = n_tr = 0
+    for d in pool.load():
+        if d.grade is None:
+            assert not d.ok and not d.bar_ok
+            continue
+        assert d.ok == (not d.why_not)
+        assert d.bar_ok == (not pool.core(d.why_not)), d.id
+        if d.kind == "fa" and d.bar_ok:
+            years = int(d.source["years"])
+            entry = checked.get(f"{d.source['tid']}:{d.source['pid']}")
+            want = years < 2 or (entry is not None and int(entry["years"]) == years)
+            assert d.ok == want, d.id
+            n_fa += 1
+        if d.kind == "trade" and d.bar_ok:
+            issues = {pool.control_line_issue(v, d.date) for v in d.grade.gets + d.grade.gives if v.kind == "mlb"}
+            assert d.ok == (issues <= {""}), d.id
+            n_tr += 1
+    assert n_fa > 600 and n_tr > 600
+
+
+def test_control_line_check_on_hand_made_cases():
+    import types
+    import pandas as pd
+    from pipeline import control
+
+    def man(pid, season, after, basis="arb"):
+        return types.SimpleNamespace(ctrl=control.Control(after, basis, 5.2, None, "service time"),
+                                     state=types.SimpleNamespace(season=season), asset=types.SimpleNamespace(pid=pid))
+    grants = {"walked": [(pd.Timestamp("2010-11-01"), "Fg")],
+              "nontendered": [(pd.Timestamp("2010-12-02"), "Fg")],
+              "released": [(pd.Timestamp("2010-06-15"), "R")],
+              "extended": [(pd.Timestamp("2013-11-01"), "Fg")]}
+    old = control._fa_grants
+    control._fa_grants = lambda: grants
+    try:
+        day = pd.Timestamp("2010-07-20")
+        f = pool.control_line_issue
+        assert f(man("walked", 2010, 0), day) == ""                              # walk year, confirmed that autumn
+        assert f(man("extended", 2010, 0), day) == pool.WALK_UNCONFIRMED         # no grant that autumn
+        assert f(man("released", 2010, 0), pd.Timestamp("2010-05-01")) == pool.WALK_UNCONFIRMED
+        assert f(man("nobody", 2010, 0), day) == pool.WALK_UNCONFIRMED           # nothing on record
+        assert f(man("nontendered", 2010, 0), day) == pool.CONTROL_CONTRADICTED  # still under control in December
+        assert f(man("walked", 2010, 1), day) == pool.CONTROL_CONTRADICTED       # card: one more season; he walked
+        assert f(man("walked", 2010, 2), day) == ""                              # two or more: not judged
+        assert f(man("extended", 2010, 3), day) == ""
+        assert f(man("nontendered", 2009, 0), pd.Timestamp("2009-07-20")) == pool.CONTROL_CONTRADICTED
+        assert f(man("walked", 2010, 0, basis="contract"), day) == ""            # only estimated lines are judged
+    finally:
+        control._fa_grants = old

@@ -30,8 +30,21 @@ const POS_NAME = {
   CF: 'centre field', RF: 'right field', DH: 'designated hitter', SP: 'rotation', RP: 'bullpen',
 };
 
-export function strip(s, label) {
+// The positions this move touches, from the cells (the outlined ones), for the folded strip's one line.
+function touchedLine(s) {
+  const t = s.cells.filter((c) => c.touched).map((c) => c.pos);
+  return t.length ? ` Touches ${t.join(', ')}.` : '';
+}
+
+export function strip(s, label, fold = false) {
   if (!s) return null;
+  if (fold) {
+    // fan 12: on the question screen the strip folds to one line (its own summary, from the day file) until tapped
+    return h('details', { class: 'strip-fold' },
+      h('summary', { class: 'strip-sum' }, h('span', { class: 'strip-sum-text' }, `${s.line}${touchedLine(s)}`),
+        h('span', { class: 'strip-sum-more', 'aria-hidden': 'true' }, 'By position')),
+      strip(s, label, false));
+  }
   return h('figure', { class: 'strip' },
     h('ol', { class: 'strip-cells', 'aria-label': label || 'Your club by position' }, s.cells.map((c) => h('li', {
       class: `cell band-${c.band}${c.touched ? ' is-touched' : ''}`,
@@ -45,7 +58,7 @@ export function strip(s, label) {
       s.note ? h('span', { class: 'strip-note' }, s.note) : null));
 }
 
-export function clubPanel(club) {
+export function clubPanel(club, opts = {}) {
   const wl = club.record && Number.isFinite(club.w) && Number.isFinite(club.l)
     ? h('span', { class: 'club-wl', 'aria-label': `${club.w} wins, ${club.l} losses` },
       h('span', { class: 'wl-w', 'aria-hidden': 'true' }, String(club.w)), h('span', { class: 'wl-sep', 'aria-hidden': 'true' }, '-'), h('span', { class: 'wl-l', 'aria-hidden': 'true' }, String(club.l)))
@@ -59,7 +72,7 @@ export function clubPanel(club) {
   h('h3', { class: 'eyebrow' }, `Your club · ${club.month}`),
   body,
   club.payroll ? h('p', { class: 'club-payroll' }, club.payroll) : null,
-  strip(club.strip),
+  strip(club.strip, null, !!opts.fold),
   club.note ? h('p', { class: 'club-note' }, club.note) : null);
 }
 
@@ -240,7 +253,8 @@ function menLines(ans) {
 
 // The ledger (pass 3): man by man, what he is worth to a typical club after pay, then the roster fit, the
 // club's place in the race and the net. Two lines a man (pass 4: each on one line at 390 px); the numbers add up.
-function ledgerView(L) {
+const LEDGER_HEADING = 'Wins after pay, man by man';
+function ledgerView(L, barText) {
   const row = (r) => h('li', { class: `lg-row lg-${r.side}` },
     h('p', { class: 'lg-line' }, h('span', { class: 'lg-name' }, r.name), ' ', h('span', { class: 'lg-label' }, r.label),
       ' ', h('span', { class: 'lg-worth', dataset: { sign: r.w < 0 ? 'neg' : 'pos' } }, r.worth)),
@@ -257,20 +271,25 @@ function ledgerView(L) {
     side = r.side;
     items.push(row(r));
   }
-  return h('section', { class: 'ledger' }, h('h4', { class: 'eyebrow' }, L.caption),
+  return h('section', { class: 'ledger' }, h('h4', { class: 'eyebrow', title: L.caption || null }, LEDGER_HEADING),
     h('ul', { class: 'lg-list' }, items, L.foot.map(foot)),
-    L.note ? h('p', { class: 'lg-note' }, L.note) : null);
+    L.note ? h('p', { class: 'lg-note' }, L.note) : null,
+    barText ? h('p', { class: 'lg-note lg-bar' }, barText) : null);
 }
 
 // The reveal (playtest P1): the call line, the real names, the summary and the what-if, then the memo
 // folded under one tap. info: { calls, call, factorHit, points, tag, tagText, square, picked, scored }.
 export function revealView(q, ans, info) {
   const m = ans.memo || {};
+  // lock 9d: the points keep the first row's right end; the three calls wrap on the left if they must
   const callLine = h('p', { class: `call-line grade-${info.square}`, dataset: { points: info.points, sharp: ans.verdict, yours: info.call, factor: info.factorHit ? 'hit' : 'miss' } },
-    h('span', { class: 'cl-you' }, `You: ${info.calls[info.call]}`),
-    h('span', { class: 'cl-sharp' }, `Sharp: ${info.calls[ans.verdict]}`),
-    h('span', { class: `cl-reason ${info.factorHit ? 'hit' : 'miss'}` }, info.factorHit ? 'Reason ✓' : 'Reason ✗'),
-    h('span', { class: 'cl-points' }, info.pointsText));
+    h('span', { class: 'cl-calls' },
+      h('span', { class: 'cl-you' }, `You: ${info.calls[info.call]}`), ' ',
+      h('span', { class: 'cl-sharp' }, `Sharp: ${info.calls[ans.verdict]}`), ' ',
+      h('span', { class: `cl-reason ${info.factorHit ? 'hit' : 'miss'}` }, info.factorHit ? 'Reason ✓' : 'Reason ✗')),
+    ' ',
+    h('span', { class: 'cl-points' }, info.pointsText),
+    info.pullText ? h('span', { class: 'cl-pull' }, info.pullText) : null);
   const top = h('section', { class: 'reveal-top' },
     callLine,
     h('div', { class: 'crowd', hidden: true, dataset: { slot: 'crowd' } }),
@@ -287,7 +306,7 @@ export function revealView(q, ans, info) {
       h('ul', null, keyTexts.map((t) => h('li', { class: 'key-reason' }, t))),
       info.picked && !info.factorHit ? h('p', { class: 'memo-picked' }, `You picked: ${info.picked}`) : null),
     memoBody(m, ans),
-    ans.ledger ? ledgerView(ans.ledger) : null,
+    ans.ledger ? ledgerView(ans.ledger, info.barText) : null,
     h('section', { class: 'happened' }, h('h4', { class: 'eyebrow' }, 'What actually happened'),
       h('p', { class: 'result-text' }, ans.result_text),
       ans.club_after ? h('p', { class: 'club-after' }, ans.club_after) : null,

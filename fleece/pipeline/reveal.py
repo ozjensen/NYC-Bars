@@ -491,18 +491,29 @@ def nickname(club: str) -> str:
     return club.split()[-1] if club else club
 
 
-def surname(name: str) -> str:
-    """The same rule as the memo's (explain.surname): 'Paul Lo Duca' -> 'Lo Duca', 'Ken Griffey Jr.' -> 'Griffey'."""
-    return explain.surname(name)
+def surname(av) -> str:
+    """The memo's one surname rule (explain.surname): the official last-name column ('John Vander Wal' -> 'Vander
+    Wal'), else the printed name's last word."""
+    return explain.surname(av)
+
+
+def headline_man(g):
+    """The man the recap row names: of the men coming to the club in the chair, the one with the biggest line in the
+    table (pass 5: the old rule took the most projected WAR, so 'Vander Wal to the Giants' beside a bigger line for
+    Schmidt); never a player to be named."""
+    named = [av for av in g.gets if av.kind != "ptbnl" and av.asset.name and av.asset.name != "PTBNL"]
+    if not named:
+        return None
+    return max(named, key=lambda av: (round(abs(explain.worth_typical(av)), 1), av.kind == "mlb"))
 
 
 def short_headline(d, g) -> str:
-    """The end screen's recap row: 'Pavano to the Yankees' (the main man coming to the club in the chair)."""
+    """The end screen's recap row: 'Pavano to the Yankees'."""
     me = nickname(explain.team_name(g.team, g.date.year))
-    main = explain.main_piece(g.gets)
-    if main is None or main.kind == "ptbnl" or not main.asset.name:
+    main = headline_man(g)
+    if main is None:
         return f"A deal by the {me}"
-    return f"{surname(main.asset.name)} to the {me}"
+    return f"{surname(main)} to the {me}"
 
 
 def check_sane(ans: dict) -> None:

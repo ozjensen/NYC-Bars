@@ -147,7 +147,8 @@ def an(num: str) -> str:
 
 POS_NOUN = {"C": "catcher", "1B": "first baseman", "2B": "second baseman", "3B": "third baseman", "SS": "shortstop",
             "LF": "left fielder", "CF": "centre fielder", "RF": "right fielder", "DH": "designated hitter", "SP": "starter",
-            "RP": "reliever", "OF": "outfielder", "IF": "infielder", "P": "pitcher", "H": "hitter"}
+            "RP": "reliever", "OF": "outfielder", "IF": "infielder", "P": "pitcher", "H": "hitter",
+            "UT": "utility man"}
 
 
 def noun(pos) -> str:
@@ -326,9 +327,11 @@ def scout_band(war6_league: float, consts: dict, table: str = "stats") -> str:
     return SCOUT_BANDS[-1]
 
 
+# the Mexican League (code 19) is a Triple-A league: before the answer it is called by its level, never by its
+# name (a league name is barred from the public half; pass 5, truth 14: "MEX" on a prospect row)
 LEVEL_WORD = {11: "Triple-A", 12: "Double-A", 13: "High-A", 14: "Single-A", 15: "Short-season A",
-              16: "Rookie ball", 17: "Rookie ball", 19: "the Mexican League"}
-LEVEL_SHORT = {11: "AAA", 12: "AA", 13: "A+", 14: "A", 15: "A-", 16: "Rk", 17: "Rk", 19: "MEX"}
+              16: "Rookie ball", 17: "Rookie ball", 19: "Triple-A"}
+LEVEL_SHORT = {11: "AAA", 12: "AA", 13: "A+", 14: "A", 15: "A-", 16: "Rk", 17: "Rk", 19: "AAA"}
 LEVEL_LADDER = {11: 6, 12: 5, 13: 4, 14: 3, 15: 2, 16: 1, 17: 0, 19: 6}
 
 
@@ -1539,8 +1542,8 @@ def _prospect_pos(ps) -> str:
 
 
 def card_noun(av, short: bool = False) -> str | None:
-    """What his card says he is: 'centre fielder' / 'CF'; a minor leaguer 'Double-A shortstop' / 'Double-A SS' /
-    (short=2) 'AA SS'."""
+    """What his card says he is: 'centre fielder' / 'CF'; a minor leaguer 'Double-A shortstop' / 'Double-A SS'.
+    A level is always written out (pass 5, truth 4: 'The A- LF leaving')."""
     if av.kind == "mlb":
         return av.state.pos if short else noun(av.state.pos)
     if av.kind == "minor" and av.prospect is not None:
@@ -1549,10 +1552,7 @@ def card_noun(av, short: bool = False) -> str | None:
         what = PROSPECT_NOUN.get(pos) or (pos if short else noun(pos))
         lvl = prospect_level(ps) if ps.era == "stats" else None
         if lvl:
-            ab = LEVEL_SHORT[lvl] if short == 2 else LEVEL_WORD[lvl]
-            if ab == "A":           # "the A pitcher" reads as an article (pass 4 check): Single-A in full
-                ab = LEVEL_WORD[lvl]
-            return f"{ab} {what}"
+            return f"{LEVEL_WORD[lvl]} {what}"
         return f"{what} prospect" if what in ("pitcher", "hitter") else f"{what} prospect"
     if av.kind == "ptbnl":
         return "player to be named"
@@ -1567,21 +1567,18 @@ def card_age(av) -> int | None:
     return None
 
 
-def pub_names(D, av, side: str) -> list:
-    """Ways to name a man before the answer, longest first, by what is on his card and the side he is on:
-    'your new centre fielder' / 'the starter leaving'; with his age when another man on his side shares the
-    noun ('the 26-year-old starter leaving'); card abbreviations as the short form ('your new CF'). Lower case
-    (the template capitalises). [] when two men on his side cannot be told apart from their cards."""
+def _all_names(D, av, side: str) -> list:
+    """Every way his card lets us name him (see pub_names), longest first, before any pin."""
     mates = [a for a in (D.ins if side == "in" else D.outs) if a is not av]
     plain, comp = [], []
-    for short in (False, True, 2):          # 2: a minor leaguer's level abbreviated too ('AA SS'), the last resort
-        if short == 2 and av.kind != "minor":
-            break
+    for short in (False, True):
         n = card_noun(av, short)
         if not n:
             return []
         clash = [m for m in mates if card_noun(m, short) == n]
-        if not clash:
+        # a card with no stated position ('player'): with another man on his side, his age says which one he is
+        # (pass 5, truth 4: 'The player leaving is 21' with two men leaving)
+        if not clash and not (n == "player" and mates):
             plain.append(f"your new {n}" if side == "in" else f"the {n} leaving")
             continue
         age = card_age(av)
@@ -1591,7 +1588,43 @@ def pub_names(D, av, side: str) -> list:
         if len(clash) == 1:
             word = "younger" if age < card_age(clash[0]) else "older"
             comp.append(f"the {word} {n} coming in" if side == "in" else f"the {word} {n} leaving")
-    return plain + comp
+    out = []
+    for x in plain + comp:
+        if x not in out:
+            out.append(x)
+    return out
+
+
+def label_key(nm: str) -> str:
+    """A label as one man's name, whichever template carries it: 'your new CF' and 'new CF' are the same label."""
+    nm = nm.lower()
+    for lead in ("your new ", "the "):
+        if nm.startswith(lead):
+            return ("new " + nm[len(lead):]) if lead == "your new " else nm[len(lead):]
+    return nm
+
+
+def _full_label(key: str) -> str:
+    return ("your " + key) if key.startswith("new ") else ("the " + key)
+
+
+def pub_names(D, av, side: str) -> list:
+    """Ways to name a man before the answer, longest first, by what is on his card and the side he is on:
+    'your new centre fielder' / 'the starter leaving'; with his age when another man on his side shares the
+    noun ('the 26-year-old starter leaving'); card abbreviations as the short form ('your new CF'). Lower case
+    (the template capitalises). [] when two men on his side cannot be told apart from their cards.
+    Pass 5 (truth 4, fan 13): ONE label per man through a question. When the reasons of a question would name a man
+    two ways ('The SS leaving' and 'The shortstop leaving'), settle_labels() pins him to one, and this returns it."""
+    pins = getattr(D, "pins", None) or {}
+    if id(av) in pins:
+        return [_full_label(pins[id(av)])]
+    return _all_names(D, av, side)
+
+
+def _note(D, av, nm: str) -> None:
+    used = getattr(D, "used", None)
+    if used is not None:
+        used.setdefault(id(av), set()).add(label_key(nm))
 
 
 def pub_two(D, pieces: list) -> list:
@@ -1601,13 +1634,27 @@ def pub_two(D, pieces: list) -> list:
         labs = []
         for p in pieces:
             names = pub_names(D, p.av, p.side)
-            if len(names) < 2:
+            if not names:
                 return out
-            nm = names[-1] if short == "last" else names[1 if short else 0]
-            labs.append(nm.replace("your new ", "new ").replace("the ", "", 1) if nm.startswith(("your new", "the "))
-                        else nm)
-        out.append(labs)
+            if len(names) == 1:              # pinned (or one name only): the same label every time
+                nm = names[0]
+            else:
+                nm = names[-1] if short == "last" else names[1 if short else 0]
+            labs.append(label_key(nm))
+        if labs not in out:
+            out.append(labs)
     return out
+
+
+def _pair_forms(D, P, fmt):
+    """The first pair sentence fmt(a, b) that fits, with both men's labels noted (one label per man)."""
+    for a, b in pub_two(D, P):
+        t = fmt(a, b)
+        if t and fits(t):
+            _note(D, P[0].av, a)
+            _note(D, P[1].av, b)
+            return {"text": t}
+    return None
 
 
 def side_name(D, side: str, n: int) -> str:
@@ -1630,8 +1677,14 @@ def _fit_first(forms):
 
 def _named_forms(D, p, *fmts) -> dict | None:
     """Each fmt(label) -> sentence, tried with each public name of the man in piece p: the full name with every
-    form first, then the card abbreviation."""
-    return _fit_first([fmt(_cap(nm)) for nm in pub_names(D, p.av, p.side) for fmt in fmts])
+    form first, then the card abbreviation. The label used is noted (settle_labels)."""
+    for nm in pub_names(D, p.av, p.side):
+        for fmt in fmts:
+            t = fmt(_cap(nm))
+            if t and fits(t):
+                _note(D, p.av, nm)
+                return {"text": t}
+    return None
 
 
 # ---------------------------------------------------------------- the trade reasons, man by man
@@ -1665,6 +1718,28 @@ def _risk_thin_same_man(D, av) -> bool:
     return t is not None and t.av is av and (not _three(av) or _short_career_same_man(D, av))
 
 
+def _risk_coffee_same_man(D, av) -> bool:
+    """The risk reason on this question is about this big leaguer and says he had a cup of coffee last season (pass 5,
+    truth 11: 'a cup of coffee last year' beside '0.4 WAR last season' is one short season told twice)."""
+    if "risk" not in D.g.chips or av.kind != "mlb":
+        return False
+    t = top_man(D.g, "risk")
+    st = av.state
+    return (t is not None and t.av is av and bool(st.past) and st.past[0].played and is_coffee(st.past[0], st.kind)
+            and not _three(av))
+
+
+def _now_war(av) -> str | None:
+    """His WAR this season so far, as the first row of his card prints it (in season, when he has played), else
+    None."""
+    if av.kind != "mlb":
+        return None
+    r = _card_row(av, "now")
+    if r and r.get("played") and r.get("war") is not None:
+        return w1(r["war"])
+    return None
+
+
 @tpl("t.talent.one", "talent", "one man carries 60%+ of the talent input (Grade.parts), a big leaguer who played last "
      "season: his printed WAR last season (not used when the risk reason is about the same man)")
 def _tt_one(D):
@@ -1672,7 +1747,13 @@ def _tt_one(D):
     if not F or F["kind"] != "one":
         return None
     p = F["pieces"][0]
-    if p.av.kind != "mlb" or D.last_war(p.av) is None or _risk_same_man(D, p.av):
+    if p.av.kind != "mlb":
+        return None
+    now = _now_war(p.av)
+    if now is not None:          # in season the card's first row is this season so far: quote that row (pass 5)
+        return _named_forms(D, p, lambda who: f"{who} has {now} WAR so far this season.",
+                            lambda who: f"{who}: {now} WAR so far this season.", lambda who: f"{who}: {now} WAR this season.")
+    if D.last_war(p.av) is None or _risk_same_man(D, p.av) or _risk_coffee_same_man(D, p.av):
         return None
     x = w1(D.last_war(p.av))
     return _named_forms(D, p, lambda who: f"{who} had {x} WAR last season.", lambda who: f"{who}: {x} WAR last year.")
@@ -1685,7 +1766,9 @@ def _tt_career(D):
     if not F or F["kind"] != "one":
         return None
     p = F["pieces"][0]
-    if p.av.kind != "mlb" or not _risk_same_man(D, p.av) and D.last_war(p.av) is not None:
+    if p.av.kind != "mlb" or _now_war(p.av) is not None:
+        return None
+    if not (_risk_same_man(D, p.av) or _risk_coffee_same_man(D, p.av)) and D.last_war(p.av) is not None:
         return None
     if _risk_thin_same_man(D, p.av):
         return None
@@ -1714,7 +1797,15 @@ def _tt_two(D):
     if not F or F["kind"] not in ("two", "side"):
         return None
     P = F["pieces"]
-    if any(p.av.kind != "mlb" or D.last_war(p.av) is None for p in P):
+    if any(p.av.kind != "mlb" for p in P):
+        return None
+    nows = [_now_war(p.av) for p in P]
+    if all(x is not None for x in nows):        # in season: the row each card shows first (pass 5)
+        if F["kind"] == "side" and len(D.ins if P[0].side == "in" else D.outs) == 2:
+            who = side_name(D, P[0].side, 2)
+            return _fit_first([f"{_cap(who)}: {nows[0]} and {nows[1]} WAR so far this season."])
+        return _pair_forms(D, P, lambda a, b: f"WAR this season: {a} {nows[0]}, {b} {nows[1]}.")
+    if any(D.last_war(p.av) is None for p in P):
         return None
     if any(_risk_same_man(D, p.av) or _risk_thin_same_man(D, p.av) for p in P):
         # the risk reason quotes one of these men's last season (or his length of service): give the two men's
@@ -1728,14 +1819,13 @@ def _tt_two(D):
             return _named_forms(D, o, lambda who: f"{who} had {x} WAR last season.",
                                 lambda who: f"{who}: {x} WAR last year.")
         cs = [w1(p.av.state.career_war) for p in P]
-        return _fit_first([f"Career WAR: {a} {cs[0]}, {b} {cs[1]}." for a, b in pub_two(D, P)])
+        return _pair_forms(D, P, lambda a, b: f"Career WAR: {a} {cs[0]}, {b} {cs[1]}.")
     xs = [w1(D.last_war(p.av)) for p in P]
     if F["kind"] == "side":
         who = side_name(D, P[0].side, 2)
         if len(D.ins if P[0].side == "in" else D.outs) == 2:
             return _fit_first([f"{_cap(who)}: {xs[0]} and {xs[1]} WAR last season."])
-    forms = [f"WAR last year: {a} {xs[0]}, {b} {xs[1]}." for a, b in pub_two(D, P)]
-    return _fit_first(forms)
+    return _pair_forms(D, P, lambda a, b: f"WAR last year: {a} {xs[0]}, {b} {xs[1]}.")
 
 
 @tpl("t.risk.three", "risk", "the man carrying the most of the risk input (Grade.parts) played all of his last three "
@@ -1810,7 +1900,12 @@ def _ta_one(D):
         return None
     # a name that already carries his age ('the 23-year-old starter leaving') would say it twice
     names = [nm for nm in pub_names(D, p.av, p.side) if "-year-old" not in nm]
-    return _fit_first([f"{_cap(nm)} is {age}." for nm in names])
+    for nm in names:
+        t = f"{_cap(nm)} is {age}."
+        if fits(t):
+            _note(D, p.av, nm)
+            return {"text": t}
+    return None
 
 
 @tpl("t.age.two", "age", "no man carries 60% of the age input and the top two are on different sides: the ages on the "
@@ -1869,8 +1964,7 @@ def _tc_two(D):
     if any(p.av.kind != "mlb" or is_reserve(p.av) for p in P) or P[0].av.state.in_season:
         return None
     ns = [control_seasons(p.av) for p in P]
-    forms = [f"Seasons of control: {a} {ns[0]}, {b} {ns[1]}." for a, b in pub_two(D, P)]
-    return _fit_first(forms)
+    return _pair_forms(D, P, lambda a, b: f"Seasons of control: {a} {ns[0]}, {b} {ns[1]}.")
 
 
 @tpl("t.money.one", "money", "the man carrying the most of the money input: his pay as on his card (when his card "
@@ -1912,7 +2006,12 @@ def _tt_top(D):
         return None
     st = p.av.state
     forms = []
-    if D.last_war(p.av) is not None and not _risk_same_man(D, p.av):
+    now = _now_war(p.av)
+    if now is not None:          # in season: the card's first row (pass 5)
+        forms.append(lambda who: f"{who} has {now} WAR so far this season.")
+        forms.append(lambda who: f"{who}: {now} WAR so far this season.")
+        forms.append(lambda who: f"{who}: {now} WAR this season.")
+    elif D.last_war(p.av) is not None and not _risk_same_man(D, p.av) and not _risk_coffee_same_man(D, p.av):
         x = w1(D.last_war(p.av))
         forms.append(lambda who: f"{who} had {x} WAR last season.")
         forms.append(lambda who: f"{who}: {x} WAR last year.")
@@ -2054,7 +2153,7 @@ def _ta_top(D):
     if p is None or card_age(p.av) is None:
         return None
     age = card_age(p.av)
-    return _named_forms(D, p, lambda who: f"{who} is {age}.")
+    return _named_forms(D, p, lambda who: None if "-year-old" in who else f"{who} is {age}.")
 
 
 @tpl("t.control.top", "control", "no sentence about the top two fits: the seasons of control of the man carrying the "
@@ -2216,10 +2315,34 @@ def reason_for(D, f: str) -> tuple:
 REASON_LINES = 2          # words.REASON_LINES_MAX
 
 
+def settle_labels(D) -> None:
+    """One label per man through a question (pass 5, truth 4 and fan 13: 'The SS leaving' beside 'The shortstop
+    leaving'). Every reason is drafted; a man named two ways is pinned to the shortest of them (it fit wherever a
+    longer one did) and the reasons are drafted again, until no man has two names. A function of the Grade alone,
+    so validate.py's check_template settles the same way before it re-renders a reason."""
+    D.pins = {}
+    for _ in range(6):
+        D.used = {}
+        for f in D.g.chips:
+            try:
+                reason_for(D, f)
+            except NoReason:
+                pass
+        two = {k: v for k, v in D.used.items() if len(v) > 1}
+        if not two:
+            break
+        for k, v in two.items():
+            # the shortest, and one that does not carry his age when another will do (an age reason must not
+            # read 'The 23-year-old starter leaving is 23')
+            D.pins[k] = min(v, key=lambda x: ("-year-old" in x, len(x), x))
+    D.used = None
+
+
 def reasons(g, consts: dict) -> list:
     """The reasons offered for a question: [{"f", "text", "tpl", "dir"}], one per chip, in chip order.
     dir is +1 when the input pushed toward yes, -1 toward no, 0 when it did not move."""
     D = Deal(g, consts)
+    settle_labels(D)
     out = []
     for f in g.chips:
         name, text = reason_for(D, f)
@@ -2244,6 +2367,7 @@ def check_template(g, consts: dict, tpl_id: str, text: str) -> str | None:
     if t is None:
         return f"unknown template {tpl_id}"
     D = Deal(g, consts)
+    settle_labels(D)
     # as reason_for tries it: at one line, and at two only when it does not hold or fit at one
     now = _render(D, tpl_id, 1) or _render(D, tpl_id, REASON_LINES)
     if not now:
@@ -3241,29 +3365,84 @@ def bullets(g, consts: dict) -> tuple:
 SUFFIXES = ("Jr", "Sr", "II", "III", "IV")
 
 
-SURNAME_PARTICLES = {"de", "del", "della", "la", "las", "los", "le", "lo", "van", "von", "der", "den", "da", "di", "du",
-                     "st.", "mac"}
+@functools.lru_cache(maxsize=None)
+def _official_last() -> tuple:
+    """(Lahman id -> last name, MLB id -> last name): the official last-name columns (Lahman People.nameLast for
+    every big leaguer; the Chadwick register's name_last for a minor leaguer, by his MLB id). Pass 5 (truth 2): a
+    list of particles cut 'John Vander Wal' to 'Wal'; the record's own column is right for every man."""
+    import pandas as pd
+    ppl = sources._lahman("People")
+    lah = {p: str(n) for p, n in zip(ppl.playerID, ppl.nameLast) if isinstance(p, str) and isinstance(n, str) and n}
+    reg = {}
+    try:
+        from . import prospects
+        r = prospects.register()
+        r = r[r.mlbam.notna() & (r.name_last.astype(str) != "")]
+        reg = {int(m): str(n) for m, n in zip(r.mlbam, r.name_last) if not pd.isna(m)}
+    except Exception:
+        reg = {}
+    return lah, reg
 
 
-def surname(name: str) -> str:
-    """'Juan De Paula' -> 'De Paula', 'Enyel De Los Santos' -> 'De Los Santos' (pass 4: a particle belongs to the
-    surname), 'Ken Griffey Jr.' -> 'Griffey'."""
-    parts = [p for p in (name or "").split() if p.rstrip(".").rstrip(",") not in SUFFIXES]
+def _clean_parts(name: str) -> list:
+    return [p for p in (name or "").split() if p.rstrip(".").rstrip(",") not in SUFFIXES]
+
+
+def official_last(av) -> str | None:
+    """His last name from the official column (see _official_last), or None when the record has none for him or
+    it is not the end of the name the reveal prints (then the printed name's last word is used)."""
+    a = getattr(av, "asset", av)
+    name = getattr(a, "name", None) or ""
+    lah, reg = _official_last()
+    last = None
+    pid = getattr(a, "pid", None)
+    if pid and pid in lah:
+        last = lah[pid]
+    else:
+        ident = getattr(a, "identity", None)
+        m = getattr(ident, "mlbam", None) if ident is not None else None
+        if m is not None:
+            try:
+                last = reg.get(int(m))
+            except (TypeError, ValueError):
+                last = None
+    if not last:
+        return None
+    import unicodedata
+    plain = lambda s: unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()  # noqa: E731
+    parts = _clean_parts(name)
+    k = len(last.split())
+    if len(parts) <= k:
+        return None
+    tail = " ".join(parts[-k:]).rstrip(",")
+    # the printed spelling of the same words ('Nunez' where the register writes 'Nuñez')
+    return tail if plain(tail) == plain(last) else None
+
+
+def surname(av) -> str:
+    """A man's surname for the sealed half. Pass an AssetValue or an Asset: his official last name ('John Vander Wal'
+    -> 'Vander Wal', 'Paul Lo Duca' -> 'Lo Duca'); with no official column for him, or given a bare string, the
+    last word of the printed name, suffixes dropped ('Ken Griffey Jr.' -> 'Griffey')."""
+    if not isinstance(av, str):
+        o = official_last(av)
+        if o:
+            return o
+        name = getattr(getattr(av, "asset", av), "name", "") or ""
+    else:
+        name = av
+    parts = _clean_parts(name)
     if not parts:
         return name or ""
-    i = len(parts) - 1
-    while i > 1 and parts[i - 1].lower() in SURNAME_PARTICLES:
-        i -= 1
-    return " ".join(parts[i:]).rstrip(",")
+    return parts[-1].rstrip(",")
 
 
 def mname(g, av) -> str:
     """A man's name in the sealed half: his surname, or his full name when another man in the deal shares it."""
     if av.kind == "ptbnl" or not av.asset.name or av.asset.name == "PTBNL":
         return "the player to be named"
-    s = surname(av.asset.name)
+    s = surname(av)
     others = [o for o in list(g.gets) + list(g.gives) if o is not av and o.asset.name and o.kind != "ptbnl"]
-    if any(surname(o.asset.name) == s for o in others):
+    if any(surname(o) == s for o in others):
         return av.asset.name
     return s
 

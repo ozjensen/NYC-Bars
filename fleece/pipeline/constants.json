@@ -2407,6 +2407,75 @@
    }
   ],
   "method": "weights = wins delivered for the club per win of projection, by place, relative to the regulars; see research/roster.md",
+  "newcomer_margin": {
+   "grid": {
+    "-0.25": {
+     "cases": 1669,
+     "newcomer_first_string": 0.1282,
+     "newcomer_really_started_most": 0.2774,
+     "right": 0.5878
+    },
+    "-0.5": {
+     "cases": 1669,
+     "newcomer_first_string": 0.0677,
+     "newcomer_really_started_most": 0.2774,
+     "right": 0.5668
+    },
+    "-1.0": {
+     "cases": 1669,
+     "newcomer_first_string": 0.0234,
+     "newcomer_really_started_most": 0.2774,
+     "right": 0.5386
+    },
+    "0.0": {
+     "cases": 1669,
+     "newcomer_first_string": 0.2738,
+     "newcomer_really_started_most": 0.2774,
+     "right": 0.5902
+    },
+    "0.25": {
+     "cases": 1669,
+     "newcomer_first_string": 0.4841,
+     "newcomer_really_started_most": 0.2774,
+     "right": 0.5554
+    },
+    "0.5": {
+     "cases": 1669,
+     "newcomer_first_string": 0.6189,
+     "newcomer_really_started_most": 0.2774,
+     "right": 0.5081
+    },
+    "0.75": {
+     "cases": 1669,
+     "newcomer_first_string": 0.6914,
+     "newcomer_really_started_most": 0.2774,
+     "right": 0.4811
+    },
+    "1.0": {
+     "cases": 1669,
+     "newcomer_first_string": 0.7519,
+     "newcomer_really_started_most": 0.2774,
+     "right": 0.45
+    },
+    "1.5": {
+     "cases": 1669,
+     "newcomer_first_string": 0.8035,
+     "newcomer_really_started_most": 0.2774,
+     "right": 0.4152
+    },
+    "always": {
+     "cases": 1669,
+     "newcomer_first_string": 0.8748,
+     "newcomer_really_started_most": 0.2774,
+     "right": 0.3697
+    }
+   },
+   "rule": "in season a hitter arriving in the move takes the job at his own position only if he projects within newcomer_margin wins of the man who has been starting there; chosen from a grid on who started most at that position over the club's next thirty games",
+   "seasons": [
+    1970,
+    2019
+   ]
+  },
   "off_position_profile": [
    {
     "at_dh": 91,
@@ -2823,13 +2892,13 @@
      "average_projection_this_season": 0.465,
      "cases": 1574,
      "ratio_by_season": [
-      -0.1539,
+      -0.0943,
       -0.0844,
       -0.0807
      ],
      "this_season_95pct": [
-      -0.1639,
-      -0.1431
+      -0.1,
+      -0.0893
      ]
     },
     "winter": {
@@ -2849,33 +2918,61 @@
    },
    "hitter_removed": {
     "in_season": {
-     "average_projection_this_season": 0.53,
-     "cases": 1220,
+     "average_projection_this_season": 0.577,
+     "cases": 1024,
      "ratio_by_season": [
-      0.1251,
-      0.1125,
-      0.122
+      0.0765,
+      0.0516,
+      0.0515
      ],
      "this_season_95pct": [
-      0.1139,
-      0.1385
+      0.0715,
+      0.0816
      ]
     },
     "winter": {
-     "average_projection_this_season": 1.187,
-     "cases": 1467,
+     "average_projection_this_season": 1.263,
+     "cases": 1338,
      "ratio_by_season": [
-      0.0772,
-      0.0869,
-      0.091
+      0.0602,
+      0.064,
+      0.0629
      ],
      "this_season_95pct": [
-      0.0713,
-      0.0826
+      0.0563,
+      0.0645
      ]
     }
    },
-   "rule": "What a club's roster does to a hitter's value ON AVERAGE: for every hitter added to a new club (the acquisitions above: trades and signings, projecting for at least 0.3 wins that season) and every hitter traded away by a club he was on (projecting for at least 0.3 wins), the change through the depth chart minus the change the old way, divided by the man's own projection, season by season (this season, next, the one after), as a ratio of sums. Winter moves and moves made in season are kept apart. Unblended: the grade multiplies it by the same share (squeeze x fade, x in_season_share in season) that marginal() applies, so 'the typical club' and 'this club' are measured with one yardstick. Pitchers: none (their squeeze is 0).",
+   "hitter_removed_sidelined": {
+    "in_season": {
+     "average_projection_this_season": 0.285,
+     "cases": 196,
+     "ratio_by_season": [
+      0.64,
+      0.64,
+      0.64
+     ],
+     "this_season_95pct": [
+      0.64,
+      0.64
+     ]
+    },
+    "winter": {
+     "average_projection_this_season": 0.394,
+     "cases": 129,
+     "ratio_by_season": [
+      0.64,
+      0.64,
+      0.64
+     ],
+     "this_season_95pct": [
+      0.64,
+      0.64
+     ]
+    }
+   },
+   "rule": "What a club's roster does to a hitter's value ON AVERAGE: for every hitter added to a new club (the acquisitions above: trades and signings, projecting for at least 0.3 wins that season) and every hitter traded away by a club he was on (projecting for at least 0.3 wins), the change through the depth chart minus the change the old way, divided by the man's own projection, season by season (this season, next, the one after), as a ratio of sums. Winter moves and moves made in season are kept apart. Unblended: the grade multiplies it by the same share (squeeze x fade, x in_season_share in season) that marginal() applies, so 'the typical club' and 'this club' are measured with one yardstick. Pitchers: none (their squeeze is 0). Departing hitters who held no regular place on their club's card (idle in season; no real time last season out of it) are averaged on their own (hitter_removed_sidelined): such a man is a bench man on any club's chart, so what that takes off his value is the same for the typical club and cancels out of need.",
    "seasons": [
     1969,
     2019
@@ -3081,17 +3178,23 @@
   },
   "fa": {
    "decisions": 701,
-   "mix_with_new_bars": {
+   "mix_with_bars_before": {
     "0": 141,
-    "1": 149,
-    "2": 202,
+    "1": 148,
+    "2": 203,
     "3": 209
    },
-   "mix_with_old_bars": {
+   "mix_with_new_bars": {
     "0": 141,
-    "1": 149,
-    "2": 202,
+    "1": 148,
+    "2": 203,
     "3": 209
+   },
+   "mix_with_v1_bars": {
+    "0": 131,
+    "1": 158,
+    "2": 221,
+    "3": 191
    },
    "scale": 0.9318
   },
@@ -3106,20 +3209,36 @@
    }
   },
   "trade": {
-   "decisions": 718,
+   "decisions": 716,
+   "mix_with_bars_before": {
+    "0": 185,
+    "1": 189,
+    "2": 171,
+    "3": 171
+   },
    "mix_with_new_bars": {
-    "0": 186,
-    "1": 190,
-    "2": 169,
-    "3": 173
+    "0": 187,
+    "1": 187,
+    "2": 171,
+    "3": 171
    },
-   "mix_with_old_bars": {
-    "0": 188,
-    "1": 188,
-    "2": 169,
-    "3": 173
+   "mix_with_v1_bars": {
+    "0": 211,
+    "1": 163,
+    "2": 156,
+    "3": 186
    },
-   "scale": 1.1374
+   "scale": 1.1289
+  },
+  "v1": {
+   "fa": {
+    "abs": 0.75,
+    "rel": 0.3
+   },
+   "trade": {
+    "abs": 1.0,
+    "rel": 0.5
+   }
   }
  },
  "control": {
@@ -5407,6 +5526,7 @@
     0.61
    ]
   },
+  "newcomer_margin": 0.0,
   "off_position": 0.96,
   "rotation": {
    "a": [
@@ -5431,7 +5551,7 @@
   "typical_fit": {
    "hitter_added": {
     "in_season": [
-     -0.1539,
+     -0.0943,
      -0.0844,
      -0.0807
     ],
@@ -5443,14 +5563,26 @@
    },
    "hitter_removed": {
     "in_season": [
-     0.1251,
-     0.1125,
-     0.122
+     0.0765,
+     0.0516,
+     0.0515
     ],
     "winter": [
-     0.0772,
-     0.0869,
-     0.091
+     0.0602,
+     0.064,
+     0.0629
+    ]
+   },
+   "hitter_removed_sidelined": {
+    "in_season": [
+     0.64,
+     0.64,
+     0.64
+    ],
+    "winter": [
+     0.64,
+     0.64,
+     0.64
     ]
    }
   }
@@ -5511,8 +5643,8 @@
    "rel": 0.0
   },
   "trade": {
-   "abs": 1.137,
-   "rel": 0.569
+   "abs": 1.129,
+   "rel": 0.564
   }
  }
 }

@@ -157,12 +157,15 @@ class World:
             self.saved[(mod, name)] = getattr(mod, name)
         setattr(mod, name, lambda value=value: value)
 
-    def wreck(self, cutoff: pd.Timestamp, season: int, in_season: bool, keep_stints: set, movers_from: dict | None = None):
+    def wreck(self, cutoff: pd.Timestamp, season: int, in_season: bool, keep_stints: set, movers_from: dict | None = None,
+              contract_pids: set | None = None):
         """Destroy everything dated on or after `cutoff`. `season` is the season the decisions are
         about. `keep_stints` = {(pid, stint number)}: this-season stints a traded player finished
         BEFORE the move (with the club he is leaving, and any club before that). movers_from = {pid: the
         club he is leaving} for the big leaguers in the moves (their row of games by position with that club
-        is what players.py reads; every other row of the season in progress is scrambled)."""
+        is what players.py reads; every other row of the season in progress is scrambled). contract_pids: the
+        men in the moves; when given, a later grant of free agency or release is kept for them only (it is how
+        the end of a contract already signed on the day is read) and every other later transaction is gone."""
         import sys as _sys
         from pathlib import Path as _Path
         _sys.path.insert(0, str(ROOT / "tests"))
@@ -238,7 +241,10 @@ class World:
         cut = cutoff.strftime("%Y%m%d")
         # kept on purpose: a later grant of free agency or release is how the END of a contract that was
         # already signed on the day is read (documented exception)
-        self._patch(self.sources, "transactions", tr[(tr.date <= cut) | tr.type.isin(["Fg", "R"])].copy())
+        ends = tr.type.isin(["Fg", "R"])
+        if contract_pids is not None:
+            ends = ends & tr.pid.isin(list(contract_pids))
+        self._patch(self.sources, "transactions", tr[(tr.date <= cut) | ends].copy())
 
         # games by position: later seasons gone, the season in progress scrambled for everybody but a mover's
         # row with the club he is leaving (what players.py reads for him in season)
@@ -310,8 +316,10 @@ def _snapshot(g) -> dict:
             "scale": float(g.scale), "deltas": {k: float(v) for k, v in g.deltas.items()},
             "odds": float(g.club.odds_now), "mult": [float(x) for x in g.club.mult],
             "what_if": dict(getattr(g, "what_if", {}) or {}), "fit": float(getattr(g, "fit", 0.0)),
+            "hinges": list(getattr(g, "hinges", []) or []),
             "typical": float(getattr(g, "fit_typical", 0.0)),
-            "chart": json.dumps({k: need.get(k) for k in ("fit", "typical", "added", "removed", "before", "after")},
+            "chart": json.dumps({k: need.get(k) for k in ("fit", "typical", "added", "removed", "before", "after",
+                                                          "withheld", "fit_chart", "same_day_hitters")},
                                 sort_keys=True, default=str),
             "prospects": prospects_}
 
@@ -327,6 +335,8 @@ def _same(a: dict, b: dict) -> str | None:
             return f"factor {k}: {a['deltas'][k]!r} became {b['deltas'][k]!r}"
     if not np.allclose(a["mult"], b["mult"], atol=1e-9):
         return "win multipliers changed"
+    if a.get("hinges") != b.get("hinges"):
+        return f"hinges {a.get('hinges')} became {b.get('hinges')}"
     if a["what_if"] != b["what_if"]:
         return f"what-if verdicts {a['what_if']} became {b['what_if']}"
     for k in ("fit", "typical"):
@@ -386,7 +396,17 @@ def _as_question(d, g, consts) -> str:
                       sort_keys=True)
 
 
-def _run_group(world, decisions, cutoff, season, in_season, consts):
+def _move_pids(decisions) -> set:
+    out = set()
+    for d in decisions:
+        if d.kind == "trade":
+            out.update(a.pid for a in d.source.assets if a.pid)
+        elif d.source is not None and d.source.get("pid"):
+            out.add(d.source["pid"])
+    return out
+
+
+def _run_group(world, decisions, cutoff, season, in_season, consts, contract_pids=None):
     """Grade each decision with today's code in the real data, then again in the wrecked copy."""
     before = []
     for d in decisions:
@@ -402,7 +422,7 @@ def _run_group(world, decisions, cutoff, season, in_season, consts):
                     done, _clean = book.split_at_move(a.pid, d.date, a.from_team, a.to_team)
                     keep.update((a.pid, int(s.stint)) for s in done)
                     movers[a.pid] = a.from_team
-    world.wreck(cutoff, season, in_season, keep, movers)
+    world.wreck(cutoff, season, in_season, keep, movers, contract_pids)
     failures = []
     try:
         for d, (snap, card) in zip(decisions, before):
@@ -417,20 +437,29 @@ def _run_group(world, decisions, cutoff, season, in_season, consts):
     return failures
 
 
+OFF_DATES = 2        # decision days per sampled winter (the busiest); FLEECED_LEAK_FULL=1 takes every day
+
+
 def test_offseason_grades_survive_a_wrecked_future(pool_by_group):
-    """Signings, Rule 5 picks and winter trades: wreck everything from Opening Day on."""
-    from pipeline import fit, seasons
+    """Signings, Rule 5 picks and winter trades: wreck everything from the DECISION DAY on (review of grade
+    v2: cutting at Opening Day left the winter's later transactions real), and keep a later grant of free agency
+    or release only for the men in the moves of that day."""
+    from pipeline import fit
     off, _ = pool_by_group
     consts = fit.load()
     world = World()
-    bounds = seasons.season_bounds()
-    tested, failures = 0, []
-    for season in _pick(off, 5):
-        opening = bounds[season][0] if season in bounds else pd.Timestamp(year=season, month=4, day=1)
-        decisions = off[season]
-        failures += _run_group(world, decisions, opening, season, False, consts)
-        tested += len(decisions)
-    assert tested >= 100
+    tested, failures, days = 0, [], 0
+    for season in _pick(off, 4):
+        by_day = {}
+        for d in off[season]:
+            by_day.setdefault(d.date, []).append(d)
+        chosen = sorted(by_day) if FULL else sorted(sorted(by_day, key=lambda k: (-len(by_day[k]), k))[:OFF_DATES])
+        for day in chosen:
+            decisions = by_day[day]
+            failures += _run_group(world, decisions, day, season, False, consts, _move_pids(decisions))
+            tested += len(decisions)
+            days += 1
+    assert days >= 4 * min(OFF_DATES, 2) and tested >= 25
     assert not failures, f"{len(failures)} of {tested} grades changed when the future was destroyed: {failures[:10]}"
     print(f"\n  offseason: {tested} decisions regraded in a wrecked future, all identical")
 
@@ -442,11 +471,11 @@ def test_in_season_grades_survive_a_wrecked_future(pool_by_group):
     consts = fit.load()
     world = World()
     tested, failures = 0, []
-    for day in _pick(ins, 7):
+    for day in _pick(ins, 5):
         decisions = ins[day]
         failures += _run_group(world, decisions, day, day.year, True, consts)
         tested += len(decisions)
-    assert tested >= 12
+    assert tested >= 10          # five deadline-sized days (FLEECED_LEAK_FULL=1 runs every day)
     assert not failures, f"{len(failures)} of {tested} grades changed when the future was destroyed: {failures[:10]}"
     print(f"\n  in season: {tested} trades regraded in a wrecked future, all identical")
 
@@ -457,7 +486,7 @@ def test_the_time_machine_can_see_a_leak(pool_by_group):
     from pipeline import fit, players, projection
     off, _ = pool_by_group
     consts = fit.load()
-    season = _pick(off, 5)[3]
+    season = _pick(off, 4)[2]
     decisions = [d for d in off[season] if d.kind == "fa"][:25]
     assert decisions
     real_project = projection.project

@@ -442,6 +442,7 @@ def restamp(pool: list, consts: dict) -> None:
         size = g.extra["spread"] if g.kind == "trade" else g.scale
         g.verdict = grade.verdict_from(g.net, size, consts, g.kind)
         g.what_if = {f: grade.verdict_from(g.net - dv, size, consts, g.kind) for f, dv in g.deltas.items()}
+        g.hinges = [f for f, _ in sorted(g.deltas.items(), key=lambda kv: -abs(kv[1])) if g.what_if[f] != g.verdict]
 
 
 def load(path=OUT) -> list:

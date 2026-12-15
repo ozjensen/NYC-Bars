@@ -29,6 +29,12 @@ What is fitted, and on what (every club's chart on Opening Day morning, 1969-201
                      counting both men wherever they played. Pitchers: 0, stated (it cannot be tested with
                      this design). marginal() blends by it. See SQUEEZE_RULE.
   in_season_share    stated, not fitted (0.5): what every share is multiplied by for a move made in season.
+  newcomer_margin    (grade v2 review) in season, a hitter arriving in the move takes the job at his own
+                     position only if he projects within this many wins of the man who has been starting there:
+                     the value, from a grid, under which the chart's first-string man at his position is most
+                     often the man who then started most there over the club's next thirty games, on every
+                     in-season trade that brought a hitter, 1970-2019. python -m pipeline.roster_fit newcomer
+  typical_fit        (grade v2) what a club's roster does to a hitter's value on average: see TYPICAL_RULE.
 The study that chose the forms, with the out-of-sample checks, is research/roster.py -> roster.md.
 """
 from __future__ import annotations
@@ -916,7 +922,10 @@ TYPICAL_RULE = (
     "the change the old way, divided by the man's own projection, season by season (this season, next, the one "
     "after), as a ratio of sums. Winter moves and moves made in season are kept apart. Unblended: the grade "
     "multiplies it by the same share (squeeze x fade, x in_season_share in season) that marginal() applies, so "
-    "'the typical club' and 'this club' are measured with one yardstick. Pitchers: none (their squeeze is 0).")
+    "'the typical club' and 'this club' are measured with one yardstick. Pitchers: none (their squeeze is 0). "
+    "Departing hitters who held no regular place on their club's card (idle in season; no real time last season "
+    "out of it) are averaged on their own (hitter_removed_sidelined): such a man is a bench man on any club's "
+    "chart, so what that takes off his value is the same for the typical club and cancels out of need.")
 
 
 def _removals(first: int, last: int, consts: dict | None = None) -> pd.DataFrame:
@@ -944,7 +953,8 @@ def _removals(first: int, last: int, consts: dict | None = None) -> pd.DataFrame
         before = roster._build(fr, date, base, rc)
         for e in mine:
             after = roster._build(fr, date, [x for x in base if x.pid != e.pid], rc)
-            row = {"date": date, "S": S, "fr": fr, "pid": e.pid, "in_season": bool(sp.in_season)}
+            row = {"date": date, "S": S, "fr": fr, "pid": e.pid, "in_season": bool(sp.in_season),
+                   "sidelined": bool(roster._sidelined(e, before.window > 0))}
             for h in range(roster.HORIZONS):
                 row[f"p{h}"] = float(e.proj[h])
                 row[f"chart{h}"] = float(after.cards[h].unit["lineup"] - before.cards[h].unit["lineup"])
@@ -963,7 +973,12 @@ def typical_fit(first: int = FIT_FIRST, last: int = FIT_LAST, consts: dict | Non
     Rm = _removals(first, last, consts)
     say(f"    {len(Rm)} hitters removed")
     out, rep = {}, {}
-    for name, d, sign in (("hitter_added", A, 1.0), ("hitter_removed", Rm, -1.0)):
+    # a man who held no regular place on his club's card (idle in season, no real time last season out of it) is
+    # a bench man on ANY club's chart: his own average, so that what his idleness takes off his value cancels out of
+    # 'need' (grade v2 review: a hurt regular was booked as need) and the other departures are not mixed with his
+    side = Rm.sidelined.astype(bool) if "sidelined" in Rm.columns else pd.Series(False, index=Rm.index)
+    for name, d, sign in (("hitter_added", A, 1.0), ("hitter_removed", Rm[~side], -1.0),
+                           ("hitter_removed_sidelined", Rm[side], -1.0)):
         out[name], rep[name] = {}, {}
         for when, part in (("winter", d[~d.in_season]), ("in_season", d[d.in_season])):
             ratios, ns = [], []
@@ -995,6 +1010,105 @@ def typical_fit(first: int = FIT_FIRST, last: int = FIT_LAST, consts: dict | Non
     return {"typical_fit": out, "report": rep}
 
 
+NEWCOMER_GRID = (-1.0, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0, 1.5, None)    # None: he always claims (the old rule)
+NEWCOMER_NO_MID = (1981, 1994, 2020)
+
+
+def newcomer_margin(first: int = 1970, last: int = FIT_LAST, consts: dict | None = None, verbose: bool = True) -> dict:
+    """Fit roster "newcomer_margin" on who STARTED (the answers; never an input to a chart). Every in-season trade
+    that brought a hitter with a big-league record and a fielding position to a club, with 20 or more of the
+    club's games to come: the chart's card for that morning with the newcomers in, under each margin, against the
+    man who started most at the newcomer's own position over the club's next thirty games."""
+    import collections
+    say = print if verbose else (lambda *a, **k: None)
+    consts, rc, key = roster._resolve(consts)
+    t = sources.transactions()
+    t = t[(t.type == "T") & t.pid.notna() & (t.to_team != "") & (t.month > 0) & (t.day > 0) & (t.year >= first)
+          & (t.year <= last) & ~t.year.isin(NEWCOMER_NO_MID)]
+    groups = collections.defaultdict(list)
+    for r in t.itertuples(index=False):
+        groups[(r.to_team, pd.Timestamp(year=int(r.year), month=int(r.month), day=int(r.day)))].append(r)
+    score = {m: [0, 0, 0, 0] for m in NEWCOMER_GRID}
+    lineups: dict = {}
+    for (team, date), rs in sorted(groups.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+        cal = roster.season_point(date)
+        if not cal.in_season:
+            continue
+        try:
+            fr = roster._club(team, cal.season)
+        except Exception:
+            continue
+        D = roster._ymd(date)
+        _, window, lo = roster._window(fr, D, cal)
+        if not window:
+            continue
+        settled = frozenset(m.pid for m in roster._members(fr, D) if m.how == "played here" or m.since < lo)
+        adds = []
+        for r in rs:
+            try:
+                got = roster._piece_entry(roster.Piece(pid=r.pid, from_team=r.from_team or None, to_team=r.to_team),
+                                          date, consts, "added", None, team, None, settled)
+            except Exception:
+                got = None
+            if got and got[0].kind == "H" and got[0].pos in roster.FIELD:
+                adds.append(got[0])
+        if not adds:
+            continue
+        base, _ = roster._roster(fr, D, key)
+        ids = {e.pid for e in adds}
+        entries = [e for e in base if e.pid not in ids] + adds
+        lg = roster._clubs()["lg"].get((roster._season_key(cal.season), fr))
+        dh = bool(lg) and roster.has_dh(lg, cal.season)
+        if cal.season not in lineups:
+            d = roster._lineup_rows(cal.season)
+            d = d[d.pos.isin(roster.POS_LABELS)]
+            lineups[cal.season] = d.assign(fr=[roster.franchise(x) for x in d.team])
+        d = lineups[cal.season]
+        d = d[d.fr == fr]
+        days = sorted(set(d.day[d.day >= D]))[:30]
+        if len(days) < 20:
+            continue
+        fut = d[d.day.isin(days)]
+        for e in adds:
+            c = collections.Counter(fut.pid[fut.pos == e.pos])
+            if not c:
+                continue
+            top = min(c.items(), key=lambda kv: (-kv[1], kv[0]))[0]
+            for m in NEWCOMER_GRID:
+                r2 = dict(rc)
+                r2["newcomer_margin"] = 1e9 if m is None else m
+                men = roster._deploy(entries, dh, r2, 0, window).strings.get(e.pos, [])
+                first_man = men[0][0].pid if men else None
+                sc = score[m]
+                sc[0] += first_man == top
+                sc[1] += 1
+                sc[2] += first_man == e.pid
+                sc[3] += top == e.pid
+    table = {("always" if m is None else str(m)): {"right": round(v[0] / max(v[1], 1), 4), "cases": v[1],
+                                                   "newcomer_first_string": round(v[2] / max(v[1], 1), 4),
+                                                   "newcomer_really_started_most": round(v[3] / max(v[1], 1), 4)}
+             for m, v in score.items()}
+    best = max((m for m in NEWCOMER_GRID if m is not None), key=lambda m: (score[m][0], -abs(m)))
+    say(f"    newcomer margin: {best} ({table[str(best)]}); old rule (always claims): {table['always']}")
+    return {"newcomer_margin": float(best),
+            "report": {"rule": "in season a hitter arriving in the move takes the job at his own position only if "
+                               "he projects within newcomer_margin wins of the man who has been starting there; "
+                               "chosen from a grid on who started most at that position over the club's next "
+                               "thirty games", "seasons": [first, last], "grid": table}}
+
+
+def save_newcomer(first: int = 1970, last: int = FIT_LAST) -> dict:
+    """Add roster "newcomer_margin" (and its report) without touching any other roster constant."""
+    from . import fit as _fit
+    consts = _fit.load()
+    got = newcomer_margin(first, last, consts)
+    rc = dict(consts["roster"])
+    rc["newcomer_margin"] = got["newcomer_margin"]
+    rep = dict(consts.get("_roster_report", {}))
+    rep["newcomer_margin"] = got["report"]
+    return _fit.save({"roster": rc, "_roster_report": rep})
+
+
 def save_typical(first: int = FIT_FIRST, last: int = FIT_LAST) -> dict:
     """Add the typical-club averages to constants["roster"] (and their report to "_roster_report") without
     touching any other roster constant. python -m pipeline.roster_fit typical"""
@@ -1019,6 +1133,9 @@ def main() -> None:
     out = fit()
     save(out)
     roster.cache_clear()
+    print("the in-season newcomer margin ...")
+    save_newcomer()
+    roster.cache_clear()
     print("the typical club ...")
     save_typical()
     roster.cache_clear()
@@ -1031,5 +1148,7 @@ if __name__ == "__main__":
     from pipeline import roster_fit as _rf     # run through the package so cached tables are shared
     if sys.argv[1:] == ["typical"]:             # only the typical-club averages (grade v2), nothing else refitted
         _rf.save_typical()
+    elif sys.argv[1:] == ["newcomer"]:          # only the in-season newcomer margin (grade v2 review)
+        _rf.save_newcomer()
     else:
         _rf.main()

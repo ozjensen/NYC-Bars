@@ -44,11 +44,11 @@ _Data flags (why this would not be a daily question as is): minor leaguer before
 
 | In the chair | Process grade | What actually happened | Tag |
 |---|---|---|---|
-| Chicago Cubs | **Walk away** (-5.0) | got 1.2 WAR, gave up 16.5; -8.5 wins; club finished 103-58, won the World Series | bad call that burned |
-| New York Yankees | **Do it** (+4.7) | got 16.5 WAR, gave up 1.2; +8.3 wins; club finished 84-78, missed the postseason | good call that worked |
+| Chicago Cubs | **Walk away** (-4.8) | got 1.2 WAR, gave up 16.5; -8.5 wins; club finished 103-58, won the World Series | bad call that burned |
+| New York Yankees | **Do it** (+4.6) | got 16.5 WAR, gave up 1.2; +8.3 wins; club finished 84-78, missed the postseason | good call that worked |
 
-- Chicago Cubs: Getting 0.4 projected WAR, giving 1.5 projected WAR + 3 minor leaguers; a win now worth 1.6x normal to this club (playoff odds 94%); net -5.0 wins after salary and aging. Hinge: the talent changing hands and age.
-- New York Yankees: Getting 1.5 projected WAR + 3 minor leaguers, giving 0.4 projected WAR; a win now worth 1.2x normal to this club (playoff odds 17%); net +4.7 wins after salary and aging. Hinge: the talent changing hands and age.
+- Chicago Cubs: Getting 0.4 projected WAR, giving 1.5 projected WAR + 3 minor leaguers; a win now worth 1.6x normal to this club (playoff odds 94%); net -4.8 wins after salary and aging. Hinge: age.
+- New York Yankees: Getting 1.5 projected WAR + 3 minor leaguers, giving 0.4 projected WAR; a win now worth 1.2x normal to this club (playoff odds 17%); net +4.6 wins after salary and aging. Hinge: age and the talent changing hands.
 
 **5. 29 Nov 1971: Cincinnati Reds get Joe Morgan (28, 2B), Denis Menke (31, SS), Jack Billingham (29, SP), Cesar Geronimo (24, LF), Ed Armbrister (minor leaguer); Houston Astros get Lee May (29, 1B), Tommy Helms (31, 2B), Jimmy Stewart (33, LF)**
 
@@ -79,10 +79,10 @@ _Data flags (why this would not be a daily question as is): minor leaguer before
 | In the chair | Process grade | What actually happened | Tag |
 |---|---|---|---|
 | Baltimore Orioles | **Lean yes** (+2.1) | got 4.8 WAR, gave up 12.5; -11.2 wins | good call, bad beat |
-| Oakland Athletics | **Lean no** (-2.7) | got 12.5 WAR, gave up 4.8; +11.8 wins | bad call that got away with it |
+| Oakland Athletics | **Lean no** (-2.8) | got 12.5 WAR, gave up 4.8; +11.8 wins | bad call that got away with it |
 
 - Baltimore Orioles: Getting 10.7 projected WAR + 1 minor leaguer, giving 7.2 projected WAR; a win next season worth 1.3x normal to this club (playoff odds 31%); net +2.1 wins after salary and aging. Hinge: the talent changing hands and years of control.
-- Oakland Athletics: Getting 7.2 projected WAR, giving 10.7 projected WAR + 1 minor leaguer; a win next season worth 1.5x normal to this club (playoff odds 41%); net -2.7 wins after salary and aging. Hinge: the talent changing hands and years of control.
+- Oakland Athletics: Getting 7.2 projected WAR, giving 10.7 projected WAR + 1 minor leaguer; a win next season worth 1.5x normal to this club (playoff odds 41%); net -2.8 wins after salary and aging. Hinge: the talent changing hands and years of control.
 
 **8. 15 Jun 1977: Cincinnati Reds get Tom Seaver (32, SP); New York Mets get Pat Zachry (25, SP), Doug Flynn (26, 2B), Steve Henderson (minor leaguer), Dan Norman (minor leaguer)**
 
@@ -90,11 +90,11 @@ _Data flags (why this would not be a daily question as is): minor leaguer before
 
 | In the chair | Process grade | What actually happened | Tag |
 |---|---|---|---|
-| Cincinnati Reds | **Lean yes** (+1.4) | got 16.0 WAR, gave up 11.4; +11.0 wins; club finished 88-74, missed the postseason | good call that worked |
-| New York Mets | **Lean no** (-0.3) | got 11.4 WAR, gave up 16.0; -5.0 wins; club finished 64-98, missed the postseason | bad call that burned |
+| Cincinnati Reds | **Lean yes** (+1.3) | got 16.0 WAR, gave up 11.4; +11.0 wins; club finished 88-74, missed the postseason | good call that worked |
+| New York Mets | **Lean no** (-0.2) | got 11.4 WAR, gave up 16.0; -5.0 wins; club finished 64-98, missed the postseason | bad call that burned |
 
-- Cincinnati Reds: Getting 10.9 projected WAR, giving 8.8 projected WAR + 2 minor leaguers; a win now worth 1.3x normal to this club (playoff odds 17%); net +1.4 wins after salary and aging. Hinge: the talent changing hands.
-- New York Mets: Getting 8.8 projected WAR + 2 minor leaguers, giving 10.9 projected WAR; a win now worth 0.5x normal to this club (playoff odds 1%); net -0.3 wins after salary and aging. Hinge: the talent changing hands.
+- Cincinnati Reds: Getting 10.9 projected WAR, giving 8.8 projected WAR + 2 minor leaguers; a win now worth 1.3x normal to this club (playoff odds 17%); net +1.3 wins after salary and aging. Hinge: the talent changing hands.
+- New York Mets: Getting 8.8 projected WAR + 2 minor leaguers, giving 10.9 projected WAR; a win now worth 0.5x normal to this club (playoff odds 1%); net -0.2 wins after salary and aging. Hinge: the talent changing hands.
 
 **9. 27 Jan 1982: Chicago Cubs get Larry Bowa (36, SS), Ryne Sandberg (22, SS); Philadelphia Phillies get Ivan de Jesus (29, SS)**
 
@@ -114,10 +114,10 @@ _Data flags (why this would not be a daily question as is): veteran contract len
 
 | In the chair | Process grade | What actually happened | Tag |
 |---|---|---|---|
-| New York Mets | **Do it** (+1.7) | got 21.2 WAR, gave up 0.7; +10.4 wins; club finished 68-94, missed the postseason | good call that worked |
+| New York Mets | **Do it** (+1.6) | got 21.2 WAR, gave up 0.7; +10.4 wins; club finished 68-94, missed the postseason | good call that worked |
 | St. Louis Cardinals | **Walk away** (-5.4) | got 0.7 WAR, gave up 21.2; -21.0 wins; club finished 79-83, missed the postseason | bad call that burned |
 
-- New York Mets: Getting 11.1 projected WAR, giving 4.6 projected WAR; a win now worth 0.5x normal to this club (playoff odds 1%); net +1.7 wins after salary and aging. Hinge: the talent changing hands.
+- New York Mets: Getting 11.1 projected WAR, giving 4.6 projected WAR; a win now worth 0.5x normal to this club (playoff odds 1%); net +1.6 wins after salary and aging. Hinge: the talent changing hands.
 - St. Louis Cardinals: Getting 4.6 projected WAR, giving 11.1 projected WAR; a win now worth 1.9x normal to this club (playoff odds 39%); net -5.4 wins after salary and aging. Hinge: the talent changing hands.
 
 **11. 21 Jul 1988: New York Yankees get Ken Phelps (33, DH); Seattle Mariners get Jay Buhner (23, CF), Rick Balabon (minor leaguer), a player to be named**
@@ -183,10 +183,10 @@ _Data flags (why this would not be a daily question as is): veteran contract end
 | In the chair | Process grade | What actually happened | Tag |
 |---|---|---|---|
 | Los Angeles Dodgers | **Lean no** (-2.9) | got 4.7 WAR, gave up 26.1; -17.2 wins | bad call that burned |
-| Montreal Expos | **Lean yes** (+2.9) | got 26.1 WAR, gave up 4.7; +19.2 wins | good call that worked |
+| Montreal Expos | **Lean yes** (+2.8) | got 26.1 WAR, gave up 4.7; +19.2 wins | good call that worked |
 
 - Los Angeles Dodgers: Getting 6.0 projected WAR, giving 9.4 projected WAR; a win next season worth 0.9x normal to this club (playoff odds 17%); net -2.9 wins after salary and aging. Hinge: age and years of control.
-- Montreal Expos: Getting 9.4 projected WAR, giving 6.0 projected WAR; a win next season worth 1.3x normal to this club (playoff odds 49%); net +2.9 wins after salary and aging. Hinge: years of control and age.
+- Montreal Expos: Getting 9.4 projected WAR, giving 6.0 projected WAR; a win next season worth 1.3x normal to this club (playoff odds 49%); net +2.8 wins after salary and aging. Hinge: years of control and age.
 
 **17. 31 Jul 1997: Oakland Athletics get Eric Ludwick (25, RP), T. J. Mathews (27, RP), Blake Stein (minor leaguer); St. Louis Cardinals get Mark McGwire (33, 1B)**
 
@@ -209,8 +209,8 @@ _Data flags (why this would not be a daily question as is): too small_
 | Boston Red Sox | **Do it** (+1.4) | got 26.8 WAR, gave up 0.3; +17.5 wins; club finished 78-84, missed the postseason | good call that worked |
 | Seattle Mariners | **Walk away** (-1.3) | got 0.3 WAR, gave up 26.8; -18.4 wins; club finished 90-72, made the postseason | bad call that burned |
 
-- Boston Red Sox: Getting 1.8 projected WAR + 1 minor leaguer, giving 0.2 projected WAR; a win now worth 0.6x normal to this club (playoff odds 2%); net +1.4 wins after salary and aging. Hinge: risk and years of control.
-- Seattle Mariners: Getting 0.2 projected WAR, giving 1.8 projected WAR + 1 minor leaguer; a win now worth 2.2x normal to this club (playoff odds 55%); net -1.3 wins after salary and aging. Hinge: risk and years of control.
+- Boston Red Sox: Getting 1.8 projected WAR + 1 minor leaguer, giving 0.2 projected WAR; a win now worth 0.6x normal to this club (playoff odds 2%); net +1.4 wins after salary and aging. Hinge: the talent changing hands and risk.
+- Seattle Mariners: Getting 0.2 projected WAR, giving 1.8 projected WAR + 1 minor leaguer; a win now worth 2.2x normal to this club (playoff odds 55%); net -1.3 wins after salary and aging. Hinge: the talent changing hands and risk.
 
 **19. 31 Jul 1998: Houston Astros get Randy Johnson (34, SP); Seattle Mariners get Freddy Garcia (minor leaguer), Carlos Guillen (minor leaguer), a player to be named (John Halama)**
 
@@ -229,10 +229,10 @@ _Data flags (why this would not be a daily question as is): ptbnl_
 | In the chair | Process grade | What actually happened | Tag |
 |---|---|---|---|
 | Cleveland Indians | **Lean yes** (+0.5) | got 37.1 WAR, gave up 6.4; +15.8 wins; club finished 74-88, missed the postseason | good call that worked |
-| Montreal Expos | **Lean no** (-0.7) | got 6.4 WAR, gave up 37.1; -15.7 wins; club finished 83-79, missed the postseason | bad call that burned |
+| Montreal Expos | **Lean no** (-0.8) | got 6.4 WAR, gave up 37.1; -15.7 wins; club finished 83-79, missed the postseason | bad call that burned |
 
-- Cleveland Indians: Getting 0.0 projected WAR + 3 minor leaguers, giving 6.5 projected WAR; a win now worth 0.8x normal to this club (playoff odds 7%); net +0.5 wins after salary and aging. Hinge: years of control and the talent changing hands.
-- Montreal Expos: Getting 6.5 projected WAR, giving 0.0 projected WAR + 3 minor leaguers; a win now worth 0.7x normal to this club (playoff odds 6%); net -0.7 wins after salary and aging. Hinge: the talent changing hands and years of control.
+- Cleveland Indians: Getting 0.0 projected WAR + 3 minor leaguers, giving 6.5 projected WAR; a win now worth 0.8x normal to this club (playoff odds 7%); net +0.5 wins after salary and aging. Hinge: years of control.
+- Montreal Expos: Getting 6.5 projected WAR, giving 0.0 projected WAR + 3 minor leaguers; a win now worth 0.7x normal to this club (playoff odds 6%); net -0.8 wins after salary and aging. Hinge: years of control.
 
 **21. 30 Jul 2004: New York Mets get Bartolome Fortunato (29, RP), Victor Zambrano (28, SP); Tampa Bay Devil Rays get Scott Kazmir (minor leaguer), Jose Diaz (minor leaguer)**
 
@@ -254,17 +254,17 @@ _Data flags (why this would not be a daily question as is): too many players_
 | Florida Marlins | **Lean yes** (+0.4) | got 6.9 WAR, gave up 6.5; +3.8 wins | good call that worked |
 
 - Detroit Tigers: Getting 13.8 projected WAR, giving 8.4 projected WAR + 2 minor leaguers; a win next season worth 1.2x normal to this club (playoff odds 41%); net +2.9 wins after salary and aging. Hinge: the talent changing hands and risk.
-- Florida Marlins: Getting 8.4 projected WAR + 2 minor leaguers, giving 13.8 projected WAR; a win next season worth 0.8x normal to this club (playoff odds 12%); net +0.4 wins after salary and aging. Hinge: the money and risk.
+- Florida Marlins: Getting 8.4 projected WAR + 2 minor leaguers, giving 13.8 projected WAR; a win next season worth 0.8x normal to this club (playoff odds 12%); net +0.4 wins after salary and aging. Hinge: the talent changing hands and the money.
 
 **23. 31 Jul 2007: Atlanta Braves get Mark Teixeira (27, 1B), Ron Mahay (36, RP); Texas Rangers get Jarrod Saltalamacchia (22, C), Elvis Andrus (minor leaguer), Neftali Feliz (minor leaguer), Matt Harrison (minor leaguer), Beau Jones (minor leaguer)**
 
 | In the chair | Process grade | What actually happened | Tag |
 |---|---|---|---|
 | Atlanta Braves | **Walk away** (-4.6) | got 10.5 WAR, gave up 40.1; -10.8 wins; club finished 84-78, missed the postseason | bad call that burned |
-| Texas Rangers | **Do it** (+5.7) | got 40.1 WAR, gave up 10.5; +13.8 wins; club finished 75-87, missed the postseason | good call that worked |
+| Texas Rangers | **Do it** (+5.8) | got 40.1 WAR, gave up 10.5; +13.8 wins; club finished 75-87, missed the postseason | good call that worked |
 
 - Atlanta Braves: Getting 5.2 projected WAR, giving 7.8 projected WAR + 4 minor leaguers; a win now worth 1.5x normal to this club (playoff odds 21%); net -4.6 wins after salary and aging. Hinge: age.
-- Texas Rangers: Getting 7.8 projected WAR + 4 minor leaguers, giving 5.2 projected WAR; a win now worth 0.5x normal to this club (playoff odds under 1%); net +5.7 wins after salary and aging. Hinge: age.
+- Texas Rangers: Getting 7.8 projected WAR + 4 minor leaguers, giving 5.2 projected WAR; a win now worth 0.5x normal to this club (playoff odds under 1%); net +5.8 wins after salary and aging. Hinge: age.
 
 **24. 9 Dec 2012: Kansas City Royals get James Shields (31, SP), Wade Davis (27, RP), a player to be named (Elliot Johnson); Tampa Bay Rays get Wil Myers (minor leaguer), Jake Odorizzi (23, SP), Mike Montgomery (minor leaguer), Patrick Leonard (minor leaguer)**
 
@@ -275,8 +275,8 @@ _Data flags (why this would not be a daily question as is): ptbnl_
 | Kansas City Royals | **Walk away** (-3.8) | got 14.3 WAR, gave up 25.3; -6.9 wins | bad call that burned |
 | Tampa Bay Rays | **Do it** (+3.3) | got 25.3 WAR, gave up 14.3; +5.8 wins | good call that worked |
 
-- Kansas City Royals: Getting 4.9 projected WAR + 1 player to be named, giving 2.1 projected WAR + 3 minor leaguers; a win next season worth 0.8x normal to this club (playoff odds 14%); net -3.8 wins after salary and aging. Hinge: the talent changing hands.
-- Tampa Bay Rays: Getting 2.1 projected WAR + 3 minor leaguers, giving 4.9 projected WAR + 1 player to be named; a win next season worth 1.2x normal to this club (playoff odds 50%); net +3.3 wins after salary and aging. Hinge: the talent changing hands.
+- Kansas City Royals: Getting 4.9 projected WAR + 1 player to be named, giving 2.1 projected WAR + 3 minor leaguers; a win next season worth 0.8x normal to this club (playoff odds 14%); net -3.8 wins after salary and aging. Hinge: the talent changing hands and age.
+- Tampa Bay Rays: Getting 2.1 projected WAR + 3 minor leaguers, giving 4.9 projected WAR + 1 player to be named; a win next season worth 1.2x normal to this club (playoff odds 50%); net +3.3 wins after salary and aging. Hinge: the talent changing hands and age.
 
 **25. 28 Nov 2014: Oakland Athletics get Brett Lawrie (25, 3B), Sean Nolin (25, SP), Kendall Graveman (24, RP), Franklin Barreto (minor leaguer); Toronto Blue Jays get Josh Donaldson (29, 3B)**
 
@@ -422,9 +422,9 @@ _Warning: The contract length here is a reconstruction the data cannot vouch for
 
 | In the chair | Process grade | What actually happened | Tag |
 |---|---|---|---|
-| Texas Rangers | **Lean yes** (+1.4) | 41.3 WAR over the deal vs 20.9 paid for; +19.9 wins | good call that worked |
+| Texas Rangers | **Lean yes** (+1.1) | 41.3 WAR over the deal vs 20.9 paid for; +19.9 wins | good call that worked |
 
-- Texas Rangers: Paid like a 2.6-win player for 8 years; projected 18.3 WAR over the deal against 20.9 paid for; a win next season worth 1.2x normal to this club (playoff odds 40%); net +1.4 wins. Hinge: age.
+- Texas Rangers: Paid like a 2.6-win player for 8 years; projected 18.3 WAR over the deal against 20.9 paid for; a win next season worth 1.2x normal to this club (playoff odds 40%); net +1.1 wins. Hinge: age.
 
 **38. 15 Dec 2012: Los Angeles Angels of Anaheim sign Josh Hamilton (32, LF): 4 years at $20.3M a year (rebuilt)**
 

@@ -421,6 +421,10 @@ VERDICT_SHAPE = {"trade": {"abs": 1.0, "rel": 0.50}, "fa": {"abs": 0.75, "rel": 
 share of the decision's size, in this ratio. fit_verdict_bars() scales both by one fitted number."""
 
 
+V1_VERDICT = {"trade": {"abs": 1.0, "rel": 0.5}, "fa": {"abs": 0.75, "rel": 0.3}}   # the bars of the v1 grade
+#                                                         (constants.json before grade v2), kept to report the mix
+
+
 def fit_verdict_bars(pool: list, consts: dict) -> dict:
     """The verdict bars, refitted on the qualifying decisions of a built pool so that, among qualifying trades,
     half the nets clear the 'strong' bar (Do it / Walk away) and half do not (Lean yes / Lean no): with the
@@ -430,7 +434,8 @@ def fit_verdict_bars(pool: list, consts: dict) -> dict:
     Fitted on the grades only: nothing here looks at how a move turned out."""
     old = dict(consts.get("verdict", {}))
     out = {"rule5": old.get("rule5", {"abs": 0.35, "rel": 0.0})}
-    rep = {"shape": VERDICT_SHAPE, "before": old}
+    prev = consts.get("_verdict_report") or {}
+    mixes, rep_scale = {}, {}
     for kind, shape in VERDICT_SHAPE.items():
         x = [d.grade for d in pool if d.ok and d.kind == kind and d.grade is not None]
         net = np.array([g.net for g in x])
@@ -438,13 +443,23 @@ def fit_verdict_bars(pool: list, consts: dict) -> dict:
         ratio = np.abs(net) / np.maximum(shape["abs"], shape["rel"] * size)
         lam = float(np.median(ratio)) if len(ratio) else 1.0
         out[kind] = {"abs": round(shape["abs"] * lam, 3), "rel": round(shape["rel"] * lam, 3)}
+        rep_scale[kind] = round(lam, 4)
 
-        def mix(bars):
+        def mix(bars, net=net, size=size):
             strong = np.maximum(bars["abs"], bars["rel"] * size)
             v = np.where(net >= strong, 0, np.where(net >= 0, 1, np.where(net > -strong, 2, 3)))
             return {int(k): int((v == k).sum()) for k in range(4)}
-        rep[kind] = {"decisions": int(len(x)), "scale": round(lam, 4),
-                     "mix_with_old_bars": mix(old.get(kind, shape)) if len(x) else {},
+        mixes[kind] = (x, mix)
+    # "before" = the bars this refit replaced. A rerun that refits the same bars keeps the "before" of the run
+    # that last changed them, so rerunning the pool does not rewrite the file (review of grade v2)
+    unchanged = all(out[k] == old.get(k) for k in VERDICT_SHAPE) and prev.get("before")
+    before = prev["before"] if unchanged else old
+    rep = {"shape": VERDICT_SHAPE, "before": before, "v1": V1_VERDICT}
+    for kind, (x, mix) in mixes.items():
+        rep[kind] = {"decisions": int(len(x)), "scale": round(float(out[kind]["abs"] / VERDICT_SHAPE[kind]["abs"]), 4)
+                     if not len(x) else rep_scale[kind],
+                     "mix_with_bars_before": mix(before.get(kind, VERDICT_SHAPE[kind])) if len(x) else {},
+                     "mix_with_v1_bars": mix(V1_VERDICT[kind]) if len(x) else {},
                      "mix_with_new_bars": mix(out[kind]) if len(x) else {}}
     return {"verdict": out, "_verdict_report": rep}
 

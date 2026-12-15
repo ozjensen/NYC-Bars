@@ -278,3 +278,115 @@ def test_talent_off_uses_the_usual_traded_minor_leaguer(trades, consts, monkeypa
     monkeypatch.setattr(prospect_value, "rate", rate)
     vt = grade.value_minor(a, tr.date, club, consts, frozenset({"talent"}))
     assert vt.proj[2] == pytest.approx(0.3) and vt.proj[3] == pytest.approx(0.3)
+
+
+# ------------------------------------------------------------------ fixes after the independent review of grade v2
+def _trade(tid):
+    rows = pool.identities()
+    tr = next(t for t in moves.trades() if t.tid == tid)
+    pool.attach_identities(tr, rows)
+    return tr
+
+
+def test_a_newcomer_does_not_take_the_job_of_a_far_better_starter(consts):
+    """Yankees, 16 May 1976: Fran Healy (0.59) arrived; the chart used to make him the catcher over Thurman
+    Munson (3.77). With the fitted in-season rule (roster.newcomer_margin) the starter keeps his job, the story
+    does not say Healy displaces him, and catcher's value does not fall when a man is ADDED."""
+    assert consts["roster"]["newcomer_margin"] == pytest.approx(0.0)
+    g = grade.grade_trade(_trade(61227), "NYA", consts)
+    healy = next(a for a in g.need["added"] if a["pid"] == "healyfr02")
+    assert not healy["regular"] and (healy["displaces"] is None or healy["displaces"]["pid"] != "munsoth01")
+    assert g.need["after"]["slots"]["C"]["value"] >= g.need["before"]["slots"]["C"]["value"] - 1e-9
+
+
+def test_a_hurt_regular_leaving_is_not_need(consts):
+    """Giants, 1 August 2016: Matt Duffy had not started for weeks (idle). The chart counts him as a bench man,
+    but so does the typical club (hitter_removed_sidelined), so his idleness does not show as need."""
+    g = grade.grade_trade(_trade(74965), "SFN", consts)
+    duffy = next(a for a in g.need["removed"] if a["pid"] == "duffyma01")
+    assert duffy["idle"] and duffy["sidelined"]
+    assert abs(g.deltas["need"]) < 0.05
+
+
+def test_typical_club_cancels_a_sidelined_departure():
+    """typical_vec on a hand-made Marginal: a sidelined hitter removed alone gets the sidelined ratio."""
+    rc = {"typical_fit": {"hitter_added": {"winter": [-0.1] * 3, "in_season": [-0.1] * 3},
+                          "hitter_removed": {"winter": [0.1] * 3, "in_season": [0.1] * 3},
+                          "hitter_removed_sidelined": {"winter": [0.64] * 3, "in_season": [0.64] * 3}}}
+    share = [{"lineup": 0.7, "rotation": 0.0, "bullpen": 0.0}] * 3
+    m = type("M", (), {"fit": [0, 0, 0], "in_season_share": 1.0, "share": share, "added": [],
+                       "removed": [{"pos": "3B", "proj": [1.0, 2.0, 2.0], "sidelined": True}]})()
+    assert grade.typical_vec(m, rc) == pytest.approx([0.7 * 0.64 * 1.0, 0.7 * 0.64 * 2.0, 0.7 * 0.64 * 2.0])
+    m.removed[0]["sidelined"] = False
+    assert grade.typical_vec(m, rc) == pytest.approx([0.07, 0.14, 0.14])
+
+
+def test_minor_leaguers_are_off_the_big_league_card_until_they_are_expected(consts):
+    """Mariners, 31 July 1998 (Randy Johnson for three minor leaguers): none of them holds a big-league place
+    this season or is said to take anybody's job; a removed minor leaguer is never someone's 'next up'."""
+    g = grade.grade_trade(_trade(63017), "SEA", consts)
+    mins = [a for a in g.need["added"] if a["pid"] is None]
+    assert mins
+    for a, av in zip(mins, [v for v in g.gets if v.basis == "rating"]):
+        if round(av.rating.years_to) >= 1:
+            assert not a["on_card"] and a["slot"] == roster.OFF_CARD and not a["regular"]
+        assert a["displaces"] is None
+    for a in g.need["removed"]:
+        assert a["next_up"] is None or a["next_up"]["pid"] is not None
+
+
+def test_a_hitter_past_his_control_holds_no_place(consts):
+    """A man added with one season of control is off the later cards: no place there, and no fit."""
+    day = T("2010-12-10")
+    one = roster.marginal("BOS", day, add=[roster.Piece(proj=[2.0, 2.0, 2.0], kind="H", pos="SS", control=1)])
+    assert one.old[1] == 0.0 and one.chart[1] == pytest.approx(0.0, abs=1e-12) and one.fit[1] == pytest.approx(0.0)
+    assert one.after.cards[1].place(None) is None
+    assert all(e.proj[1] == 0.0 for e in one.after.entries if e.origin == "given")
+
+
+def test_an_unordered_same_day_hitter_move_withholds_need(consts):
+    """Seattle, 8 January 2004: Rich Aurilia signed the day the club traded its shortstop, and the file cannot
+    say which came first. Need is the typical club's (zero) and the story is marked withheld."""
+    from pipeline import market
+    deals = market.fa_deals()
+    deal = deals[deals.tid == 1734].iloc[0].to_dict()
+    g = grade.grade_fa(deal, consts)
+    assert g.need["withheld"] == grade.SAME_DAY_WITHHELD and g.need["same_day_hitters"] >= 1
+    assert g.deltas["need"] == pytest.approx(0.0, abs=1e-12) and g.fit == pytest.approx(g.fit_typical)
+
+
+def test_hinges_are_the_inputs_that_change_the_verdict(trades, consts):
+    for tid, tr in trades.items():
+        g = grade.grade_trade(tr, tr.teams[0], consts)
+        assert set(g.hinges) == {f for f, v in g.what_if.items() if v != g.verdict}
+        assert g.hinges == sorted(g.hinges, key=lambda f: -abs(g.deltas[f]))
+
+
+def test_no_stored_story_shows_a_position_falling_when_a_man_is_added():
+    """In the built pool: where a hitter is added and nobody at that position leaves in the same move, that
+    position's value after the move is never below its value before IN SEASON (review: a backup 'displacing' a
+    star), unless the man who was there moved to start at another position. Out of season the fitted stay-at-home
+    rule may put a newcomer at his own position ahead of a man playing out of his: then the fall is under the
+    home margin and the man displaced is not at his own position."""
+    if not pool.OUT.exists():
+        pytest.skip("pool not built")
+    margin = fit.load()["roster"]["home_margin"]
+    bad = []
+    for d in pool.load():
+        if not (d.ok and d.kind in ("trade", "fa")) or not d.grade.need or not d.grade.need.get("ok"):
+            continue
+        n = d.grade.need
+        gone = {a["slot"] for a in n["removed"]}
+        for a in n["added"]:
+            s = a["slot"]
+            if a["pos"] in ("SP", "RP") or s not in n["before"]["slots"] or s in gone:
+                continue
+            x = a.get("displaces")
+            if x is not None and a.get("displaced_to") in n["before"]["slots"]:
+                continue     # the man there moved to start at another position: the club is better overall
+            fall = n["before"]["slots"][s]["value"] - n["after"]["slots"][s]["value"]
+            if fall > 1e-9:
+                if not n["before"]["in_season"] and x is not None and x["pos"] != s and fall <= margin + 1e-9:
+                    continue
+                bad.append((d.id, s))
+    assert not bad, bad[:10]

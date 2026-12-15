@@ -806,6 +806,15 @@ class Entry:
     #                            more from OLD_AGE on). A man who did not holds no regular place unless the lineups
     #                            show him starting. (True for a man whose projection is supplied: nothing to judge by.)
     acquired: bool = False     # the club got him on a dated move since his last completed season
+    on_card: tuple | None = None   # by season h: is he on that season's big-league card at all? None = every
+    #                                season. A man in the move is off the card in the seasons after his control
+    #                                ends, and a minor leaguer before the season his rating expects him to arrive
+    #                                (Piece.control, Piece.arrives): he holds no place there, not a place worth 0.
+
+    home: bool = True              # takes the stay-at-home margin at his own position (False: a minor leaguer)
+
+    def present(self, h: int) -> bool:
+        return self.on_card is None or (h < len(self.on_card) and bool(self.on_card[h]))
 
     @property
     def printable_why(self) -> str:
@@ -995,6 +1004,10 @@ def _claims(e: Entry, window: int) -> dict:
     """position -> a man's claim on it: the games he STARTED there among the club's last `window` (for any
     club: a man who has just arrived brings his starts with him). A man arriving in the move being valued
     claims his own position as if he had started every one of them: the club is getting him to play.
+    _deal_hitters withdraws that claim, and any claim from the starts he brings, when the man who has been
+    starting there projects better than the newcomer by more than the margin (rc "newcomer_margin", else home_margin): a backup catcher does not
+    take the job from the best catcher in the league (grade v2 review; checked on who started the club's
+    next thirty games after in-season trades, research/briefs note in reports/grade_v2.md).
     The rule was chosen against three others on who started the club's next thirty games (roster.md 7)."""
     if window <= 0:
         return {}
@@ -1002,6 +1015,21 @@ def _claims(e: Entry, window: int) -> dict:
     if e.newcomer and e.pos in POS_LABELS:
         out[e.pos] = window
     return out
+
+
+def _incumbents(hitters: list, window: int, h: int) -> dict:
+    """position -> projection of the man who has been starting there (most starts over the club's last `window`
+    games; ties go to the better projection), among the men who are not arriving in the move."""
+    best = {}
+    for e in hitters:
+        if e.newcomer:
+            continue
+        for p, n in e.recent:
+            if p in POS_LABELS and n > 0:
+                k = (n, e.proj[h])
+                if p not in best or k > best[p]:
+                    best[p] = k
+    return {p: float(k[1]) for p, k in best.items()}
 
 
 def _deal_hitters(hitters: list, slots: tuple, h: int, rc: dict, window: int = 0) -> tuple:
@@ -1017,6 +1045,7 @@ def _deal_hitters(hitters: list, slots: tuple, h: int, rc: dict, window: int = 0
     off, margin = rc["off_position"], float(rc.get("home_margin", 0.0))
     strings = {s: [] for s in slots}
     left = sorted(hitters, key=lambda e: (-e.proj[h], e.pid or e.name))
+    incumbent = _incumbents(left, window, h) if window > 0 else {}
     for _ in range(STRINGS):
         if not left:
             break
@@ -1026,6 +1055,11 @@ def _deal_hitters(hitters: list, slots: tuple, h: int, rc: dict, window: int = 0
             p = e.proj[h]
             rec = dict(e.recent) if window > 0 else {}
             claims = _claims(e, window)
+            if e.newcomer:
+                # a far better man has been starting there: the newcomer does not take his job, whether the claim
+                # is his own position or the starts he brings from his old club
+                nm = float(rc.get("newcomer_margin", margin))
+                claims = {q: n for q, n in claims.items() if q not in incumbent or p >= incumbent[q] - nm}
             for j, s in enumerate(slots):
                 n = rec.get(s, 0)
                 claim = claims.get(s, 0)
@@ -1036,7 +1070,10 @@ def _deal_hitters(hitters: list, slots: tuple, h: int, rc: dict, window: int = 0
                 else:
                     continue
                 V[i, j] = v
-                M[i, j] = v + _CLAIM * claim + (margin + 2e-6 if s == e.pos else (1e-6 if s in e.elig else 0.0))
+                # the stay-at-home margin is for a man's own position; a minor leaguer (Piece.home=False: an
+                # expected value spread over his chance of arriving) never takes a place on the strength of it
+                home = s == e.pos and e.home
+                M[i, j] = v + _CLAIM * claim + (margin + 2e-6 if home else (1e-6 if s in e.elig else 0.0))
         rows, cols = linear_sum_assignment(M, maximize=True)
         used = set()
         for i, j in zip(rows, cols):
@@ -1082,6 +1119,7 @@ def _deploy(entries: list, dh: bool, rc: dict, h: int, window: int = 0, lineups_
     the same is done to men who did not play real time in the majors last season."""
     if lineups_read is None:
         lineups_read = window > 0
+    entries = [e for e in entries if e.present(h)]
     slots = FIELD + (("DH",) if dh else ())
     w, w_rest = rc["lineup"]["w"], rc["lineup"].get("rest", 0.0)
     a, a_rest = rc["rotation"]["a"], rc["rotation"].get("rest", 0.0)
@@ -1280,7 +1318,7 @@ def _build(fr: str, date: pd.Timestamp, entries: list, rc: dict, unplaced=()) ->
     c.slots = {s: Standing(cards[0].slot[s], soft=soft or s in SOFT_FLAGS) for s in c.slot_names()}
     c.units = {u: Standing(v, soft=soft or u in SOFT_FLAGS) for u, v in cards[0].unit.items()}
     for e in entries:
-        if e.kind == "H" and e.pos in cards[0].strings and not _sidelined(e, window > 0):
+        if e.kind == "H" and e.present(0) and e.pos in cards[0].strings and not _sidelined(e, window > 0):
             men = cards[0].strings[e.pos]
             if (not men or men[0][0] is not e) and e.proj[0] > cards[0].slot[e.pos] + 1e-9 \
                     and e.proj[0] > c.alt.get(e.pos, (0.0, None))[0]:
@@ -1376,7 +1414,13 @@ class Piece:
                market module): wins this season (the REST of it, in season), next season, the one after.
                When given it replaces the pipeline projection.
     kind, pos  needed with proj when there is no big-league record: "H"/"SP"/"RP" and a position
-    control    seasons the club would have him, counting this one (default: every season looked at)
+    control    seasons the club would have him, counting this one (default: every season looked at). From
+               the season his control ends he is off the card (no place, no value), not a man worth 0.
+    arrives    the first season (h) he is on the big-league card: a minor leaguer is off it before the
+               season his rating expects him to arrive (default 0: this season). Off the card means no
+               place and no value in the chart AND in the old way, so a season he is away adds no fit.
+    home       False: he takes no stay-at-home margin at his position (a minor leaguer given as an expected
+               value: he is placed there only when his projection earns it).
     moving     Does he really change clubs on this date? It matters only in season: a real mover's line
                with the club he is leaving ended that day, so it is dated and is read (as grade.py reads
                it); anybody else's season is a season total and is NOT read.
@@ -1398,6 +1442,8 @@ class Piece:
     name: str | None = None
     control: int = PROJ_SEASONS
     moving: bool | None = None
+    arrives: int = 0
+    home: bool = True
 
 
 @dataclass
@@ -1646,9 +1692,16 @@ def _piece_entry(p: Piece, date: pd.Timestamp, consts: dict, origin: str, frm: s
     if p.name:
         e = dataclasses.replace(e, name=p.name)
     n = max(0, int(p.control))
-    if n < PROJ_SEASONS:
-        e = dataclasses.replace(e, proj=tuple(v if k < n else 0.0 for k, v in enumerate(e.proj)))
+    a = max(0, int(getattr(p, "arrives", 0) or 0))
+    on = tuple(a <= k < n for k in range(PROJ_SEASONS))
+    if not all(on):
+        e = dataclasses.replace(e, proj=tuple(v if on[k] else 0.0 for k, v in enumerate(e.proj)), on_card=on)
+    if not getattr(p, "home", True):
+        e = dataclasses.replace(e, home=False)
     return dataclasses.replace(e, origin="given" if p.proj is not None else origin), n
+
+
+OFF_CARD = "not on the big-league card this season"
 
 
 def _slot_label(place) -> str:
@@ -1724,7 +1777,11 @@ def _story_added(e: Entry, before: Deployment, after: Deployment, rc: dict, gone
     place = _find(after, e)
     out = {"pid": e.pid, "name": e.name, "pos": e.pos, "age": e.age, "proj": [float(v) for v in e.proj],
            "slot": _slot_label(place), "string": place[1] if place else None, "displaces": None,
-           "displaced_to": None, "regular": False, "printable": True, "printable_why": "in the move"}
+           "displaced_to": None, "regular": False, "printable": True, "printable_why": "in the move",
+           "on_card": e.present(0)}
+    if not e.present(0):
+        out["slot"] = OFF_CARD
+        return out
     if place is None:
         return out
     s, k = place
@@ -1741,13 +1798,15 @@ def _story_added(e: Entry, before: Deployment, after: Deployment, rc: dict, gone
         was = before.strings.get(s, [])
         if len(was) >= k:
             x = was[k - 1][0]
-    if x is not None:
+    if x is not None and e.home and x.home:
+        # a minor leaguer (Piece.home=False) is never said to take, or lose, a named big leaguer's job
         out["displaces"] = _man(x)
         out["displaced_to"] = _to_label(x, after, gone, "leaves in the same move")
     return out
 
 
-def _story_removed(e: Entry, before: Deployment, after: Deployment, rc: dict, came: frozenset = frozenset()) -> dict:
+def _story_removed(e: Entry, before: Deployment, after: Deployment, rc: dict, came: frozenset = frozenset(),
+                   lineups_read: bool = False) -> dict:
     """Where a removed man stood and who steps up (this season's card). `came`: ids of the men arriving
     in the same move.
 
@@ -1755,11 +1814,18 @@ def _story_removed(e: Entry, before: Deployment, after: Deployment, rc: dict, ca
     next_up       a hitter: the man who holds that position and string afterwards. A pitcher who held a
                   regular place: the man who holds a regular place afterwards and did not before. None
                   when nobody steps up. A dict from _man().
-    next_up_from  where that man stood on the old card, or "arrives in the same move"."""
+    next_up_from  where that man stood on the old card, or "arrives in the same move".
+    sidelined     he held no regular place on the old card (idle in season, or no real time last season out of
+                  it): what the club loses is a bench man, on any club. on_card: False for a minor leaguer not
+                  yet expected in the majors (slot OFF_CARD)."""
     place = _find(before, e)
     out = {"pid": e.pid, "name": e.name, "pos": e.pos, "age": e.age, "proj": [float(v) for v in e.proj],
            "slot": _slot_label(place), "string": place[1] if place else None, "next_up": None,
-           "next_up_from": None, "regular": False, "idle": e.idle, "printable": True, "printable_why": "in the move"}
+           "next_up_from": None, "regular": False, "idle": e.idle, "printable": True, "printable_why": "in the move",
+           "on_card": e.present(0), "sidelined": _sidelined(e, lineups_read)}
+    if not e.present(0):
+        out["slot"] = OFF_CARD
+        return out
     if place is None:
         return out
     s, k = place
@@ -1776,7 +1842,7 @@ def _story_removed(e: Entry, before: Deployment, after: Deployment, rc: dict, ca
         now = after.strings.get(s, [])
         if len(now) >= k:
             x = now[k - 1][0]
-    if x is not None:
+    if x is not None and e.home and x.home:
         out["next_up"] = _man(x)
         out["next_up_from"] = _to_label(x, before, came, "arrives in the same move")
     return out
@@ -1898,7 +1964,8 @@ def marginal(team: str, date: pd.Timestamp, add=(), remove=(), consts: dict | No
                     chart=chart_delta, old=old_delta, fade=fades, share=shares, blend=blend, by_unit=by_unit,
                     old_by_unit=old_by_unit, blend_by_unit=blend_by_unit,
                     added=[_story_added(e, before.cards[0], after.cards[0], rc, gone) for e in adds],
-                    removed=[_story_removed(e, before.cards[0], after.cards[0], rc, came) for e in rems],
+                    removed=[_story_removed(e, before.cards[0], after.cards[0], rc, came, before.window > 0)
+                             for e in rems],
                     skipped=skipped, notes=notes, before=before, after=after,
                     in_season_share=float(rc.get("in_season_share", IN_SEASON_SHARE)) if cal.in_season else 1.0)
 

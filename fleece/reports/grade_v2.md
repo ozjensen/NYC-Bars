@@ -12,74 +12,60 @@ Rules: the 3 trades where the club's need moved the answer most (largest need de
 
 ### Need moved the answer most
 
-#### 2016-08-01: SFN (in season) - need delta +0.94
+#### 2006-11-08: SDN (winter) - need delta -0.59
 
-- Club that morning: playoff odds 86%, a win worth 1.92 of the average club's.
-- Gets: Matt Moore (SP, age 27, projected 0.3 WAR this season, 4 season(s) of control) value to the club +1.85 wins | what happened: 0.0 WAR over the next 4 season(s), realised -0.21 wins
-- Gives: Matt Duffy (3B, age 25, projected 0.8 WAR this season, 5 season(s) of control) value to the club +7.56 wins | what happened: 3.0 WAR over the next 5 season(s), realised +0.26 wins
-- Gives: Lucius Fox (minor leaguer, hitter, age 19, top level no completed season; rated 1.14 WAR over six seasons, 47% chance to arrive; the usual player of his kind 0.09) value to the club +0.52 wins | what happened: -0.6 WAR over the next 1 season(s), realised -0.26 wins
-- Gives: Michael Santos (minor leaguer, pitcher, age 21, top level Single-A in 2015; rated 0.49 WAR over six seasons, 32% chance to arrive; the usual player of his kind 0.15) value to the club +0.24 wins | what happened: 0.0 WAR over the next 0 season(s), realised +0.00 wins
-- In: Matt Moore goes to SP5, ahead of Matt Cain (projected 0.0 WAR).
-- Out: Matt Duffy leaves bench. 3B before: 0.1 WAR, rank 13 of 15 (weakness); after: 0.1, rank 13 (weakness).
-- Out: the minor leaguer leaves SS third string. SS before: 1.1 WAR, rank 1 of 15 (strength); after: 1.1, rank 1 (strength).
-- Out: the minor leaguer leaves spare starter 6.
-- Need: FIT +1.15 wins for this club against +0.21 for the typical club (need delta +0.94).
-- Deltas (wins; positive pushed toward yes): talent -1.62, need +0.94, race -0.76, control -1.70, money +1.97, age -3.35, risk +3.87
-- Verdict: old Walk away (net -6.87, key price); new **Walk away** (net -5.32, key risk/age). What-if: without talent -> Lean no, without control -> Lean no, without age -> Lean no
+- Club that morning: playoff odds 33%, a win worth 1.16 of the average club's.
+- Gets: Andrew Brown (RP, age 26, projected 0.2 WAR this season, 6 season(s) of control) value to the club +0.62 wins | what happened: 0.6 WAR over the next 6 season(s), realised +0.45 wins
+- Gets: Kevin Kouzmanoff (DH, age 25, projected 0.3 WAR this season, 6 season(s) of control) value to the club +1.31 wins | what happened: 7.3 WAR over the next 6 season(s), realised +6.70 wins
+- Gives: Josh Barfield (2B, age 24, projected 2.3 WAR this season, 5 season(s) of control) value to the club +8.91 wins | what happened: -0.5 WAR over the next 5 season(s), realised -3.44 wins
+- In: Andrew Brown goes to RP7, ahead of Justin Hampson (projected 0.1 WAR). RP before: 4.2 WAR, rank 3 of 16 (strength); after: 4.3, rank 1 (strength).
+- In: Kevin Kouzmanoff goes to bench.
+- Out: Josh Barfield leaves 2B. 2B before: 2.3 WAR, rank 3 of 16 (strength); after: 0.0, rank 16 (weakness).
+- Need: FIT -0.35 wins for this club against +0.24 for the typical club (need delta -0.59).
+- Deltas (wins; positive pushed toward yes): talent -1.18, need -0.59, race -0.71, control -1.57, money +2.41, age -3.07, risk +4.90
+- Verdict: old Walk away (net -6.98, key price/risk); new **Walk away** (net -7.33, key risk). What-if: without age -> Lean no
 
-What happened (kept apart from the grade): realised -0.20 wins for this club.
+What happened (kept apart from the grade): realised +10.59 wins for this club.
 
-#### 1985-06-27: SDN (in season) - need delta +0.88
+#### 2016-12-07: WAS (winter) - need delta +0.50
 
-- Club that morning: playoff odds 71%, a win worth 2.21 of the average club's.
-- Gets: Roy Lee Jackson (RP, age 31, projected 0.2 WAR this season, 1 season(s) of control) value to the club +0.29 wins | what happened: 0.7 WAR over the next 1 season(s), realised +1.48 wins
-- Gets: a player to be named value to the club +0.50 wins | what happened: 0.0 WAR over the next 0 season(s), realised +0.00 wins
-- Gives: Alan Wiggins (2B, age 27, projected 1.0 WAR this season, 3 season(s) of control) value to the club +3.77 wins | what happened: -0.6 WAR over the next 3 season(s), realised -2.61 wins
-- In: Roy Lee Jackson goes to RP5, ahead of Marty Decker (projected 0.1 WAR). RP before: 2.0 WAR, rank 5 of 12; after: 2.1, rank 2 (strength).
-- Out: Alan Wiggins leaves bench. 2B before: 0.5 WAR, rank 10 of 12 (weakness); after: 0.5, rank 10 (weakness).
-- Need: FIT +1.09 wins for this club against +0.20 for the typical club (need delta +0.88).
-- Deltas (wins; positive pushed toward yes): talent -0.10, need +0.88, race -1.25, control -0.28, money +1.54, age -0.60, risk +1.36
-- Verdict: old Walk away (net -2.98, key record/price); new **Lean no** (net -1.89, key money/risk). What-if: without need -> Walk away, without money -> Walk away, without risk -> Walk away
+- Club that morning: playoff odds 54%, a win worth 1.22 of the average club's.
+- Gets: Adam Eaton (CF, age 28, projected 4.4 WAR this season, 3 season(s) of control) value to the club +8.52 wins | what happened: 3.4 WAR over the next 3 season(s), realised -0.93 wins
+- Gives: Lucas Giolito (SP, age 22, projected 0.3 WAR this season, 6 season(s) of control) value to the club +1.52 wins | what happened: 11.2 WAR over the next 6 season(s), realised +10.37 wins
+- Gives: Reynaldo Lopez (SP, age 23, projected 0.4 WAR this season, 6 season(s) of control) value to the club +1.89 wins | what happened: 5.2 WAR over the next 6 season(s), realised +3.33 wins
+- Gives: Dane Dunning (minor leaguer, pitcher, age 21, top level Short-season A in 2016; rated 2.85 WAR over six seasons, 63% chance to arrive; the usual player of his kind 0.33) value to the club +1.49 wins | what happened: 3.9 WAR over the next 5 season(s), realised +2.11 wins
+- In: Adam Eaton goes to RF, ahead of Bryce Harper (projected 4.1 WAR). RF before: 4.1 WAR, rank 1 of 15 (strength); after: 4.4, rank 1 (strength).
+- Out: Lucas Giolito leaves spare starter 7.
+- Out: Reynaldo Lopez leaves spare starter 6.
+- Out: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- Need: FIT -0.04 wins for this club against -0.54 for the typical club (need delta +0.50).
+- Deltas (wins; positive pushed toward yes): talent +3.93, need +0.50, race +1.22, control -1.12, money -2.84, age -1.74, risk -4.13
+- Verdict: old Do it (net +4.53, key price); new **Lean yes** (net +3.58, key risk/talent). What-if: without talent -> Lean no, without money -> Do it, without age -> Do it, without risk -> Do it
 
-What happened (kept apart from the grade): realised +4.08 wins for this club.
+What happened (kept apart from the grade): realised -16.73 wins for this club.
 
-#### 1969-12-12: NYN (winter) - need delta +0.71
+#### 1972-11-27: CLE (winter) - need delta -0.41
 
-- Club that morning: playoff odds 34%, a win worth 1.39 of the average club's.
-- Gets: Ray Sadecki (SP, age 29, projected 1.0 WAR this season, 7 season(s) of control) value to the club +4.48 wins | what happened: 8.5 WAR over the next 7 season(s), realised +8.65 wins
-- Gets: Dave Marshall (LF, age 27, projected 0.1 WAR this season, 7 season(s) of control) value to the club +0.42 wins | what happened: -0.5 WAR over the next 7 season(s), realised -0.58 wins
-- Gives: Bob Heise (SS, age 23, projected 0.5 WAR this season, 7 season(s) of control) value to the club +4.41 wins | what happened: 0.9 WAR over the next 7 season(s), realised +0.84 wins
-- Gives: Jim Gosger (CF, age 27, projected 0.2 WAR this season, 7 season(s) of control) value to the club +1.16 wins | what happened: -1.0 WAR over the next 7 season(s), realised -0.21 wins
-- In: Ray Sadecki goes to SP5, ahead of Nolan Ryan (projected 1.0 WAR).
-- In: Dave Marshall goes to LF backup, ahead of Rod Gaspar (projected 0.7 WAR). LF before: 4.0 WAR, rank 1 of 12 (strength); after: 4.0, rank 1 (strength).
-- Out: Bob Heise leaves bench. SS before: 1.5 WAR, rank 5 of 12; after: 1.5, rank 5.
-- Out: Jim Gosger leaves CF backup; next up Rod Gaspar (projected 0.7 WAR). CF before: 3.0 WAR, rank 4 of 12; after: 3.0, rank 4.
-- Need: FIT +0.84 wins for this club against +0.13 for the typical club (need delta +0.71).
-- Deltas (wins; positive pushed toward yes): talent -2.96, need +0.71, race +0.25, control -1.08, money +0.00, age -3.93, risk +4.90
-- Verdict: old Lean no (net -0.67, key risk/age); new **Lean yes** (net +0.18, key risk/age). What-if: without need -> Lean no, without race -> Lean no, without age -> Do it, without risk -> Walk away
+- Club that morning: playoff odds 6%, a win worth 0.70 of the average club's.
+- Gets: John Ellis (1B, age 24, projected 0.8 WAR this season, 7 season(s) of control) value to the club +4.48 wins | what happened: 3.7 WAR over the next 7 season(s), realised +2.66 wins
+- Gets: Jerry Kenney (3B, age 28, projected 1.2 WAR this season, 7 season(s) of control) value to the club +3.87 wins | what happened: 0.2 WAR over the next 7 season(s), realised +0.16 wins
+- Gets: Charlie Spikes (RF, age 22, projected 0.3 WAR this season, 7 season(s) of control) value to the club +2.51 wins | what happened: 0.8 WAR over the next 7 season(s), realised +0.64 wins
+- Gets: Rusty Torres (RF, age 24, projected 0.4 WAR this season, 7 season(s) of control) value to the club +3.12 wins | what happened: -0.2 WAR over the next 7 season(s), realised -0.23 wins
+- Gives: Graig Nettles (3B, age 28, projected 4.6 WAR this season, 7 season(s) of control) value to the club +15.83 wins | what happened: 37.0 WAR over the next 7 season(s), realised +25.58 wins
+- Gives: Jerry Moses (C, age 26, projected 0.5 WAR this season, 7 season(s) of control) value to the club +2.20 wins | what happened: -0.1 WAR over the next 7 season(s), realised -0.11 wins
+- In: John Ellis goes to DH, ahead of Jerry Moses (projected 0.5 WAR). C before: 2.6 WAR, rank 4 of 12; after: 2.6, rank 4.
+- In: Jerry Kenney goes to 3B, ahead of Graig Nettles (projected 4.6 WAR). SS before: 1.5 WAR, rank 5 of 12; after: 1.5, rank 5.
+- In: Charlie Spikes goes to RF third string. RF before: 2.2 WAR, rank 4 of 12; after: 2.2, rank 4.
+- In: Rusty Torres goes to 1B backup, ahead of Walt Williams (projected 0.3 WAR). RF before: 2.2 WAR, rank 4 of 12; after: 2.2, rank 4.
+- Out: Graig Nettles leaves 3B; next up Jerry Kenney (projected 1.2 WAR). 3B before: 4.6 WAR, rank 2 of 12 (strength); after: 1.2, rank 10 (weakness).
+- Out: Jerry Moses leaves DH; next up John Ellis (projected 0.8 WAR). C before: 2.6 WAR, rank 4 of 12; after: 2.6, rank 4.
+- Need: FIT -0.31 wins for this club against +0.10 for the typical club (need delta -0.41).
+- Deltas (wins; positive pushed toward yes): talent -11.12, need -0.41, race +1.24, control -0.45, money +0.00, age +7.63, risk +4.24
+- Verdict: old Lean no (net -4.05, key price/age); new **Lean no** (net -4.36, key talent). What-if: without talent -> Lean yes, without age -> Walk away
 
-What happened (kept apart from the grade): realised +7.43 wins for this club.
+What happened (kept apart from the grade): realised -22.24 wins for this club.
 
 ### Prospect ratings moved it most
-
-#### 2015-12-09: ATL (winter) - rating shift +3.74 wins against the flat value
-
-- Club that morning: playoff odds 13%, a win worth 0.78 of the average club's.
-- Gets: Ender Inciarte (CF, age 25, projected 4.0 WAR this season, 5 season(s) of control) value to the club +10.33 wins | what happened: 9.7 WAR over the next 5 season(s), realised +2.74 wins
-- Gets: Aaron Blair (minor leaguer, pitcher, age 23, top level Triple-A in 2015; rated 3.83 WAR over six seasons, 84% chance to arrive; the usual player of his kind 0.55) value to the club +1.97 wins | what happened: -2.0 WAR over the next 2 season(s), realised -1.17 wins
-- Gets: Dansby Swanson (minor leaguer, hitter, age 21, top level Short-season A in 2015; rated 5.18 WAR over six seasons, 91% chance to arrive; the usual player of his kind 0.27) value to the club +2.49 wins | what happened: 9.3 WAR over the next 6 season(s), realised +7.36 wins
-- Gives: Shelby Miller (SP, age 25, projected 2.6 WAR this season, 3 season(s) of control) value to the club +3.14 wins | what happened: -1.2 WAR over the next 3 season(s), realised -3.61 wins
-- Gives: Gabe Speier (minor leaguer, pitcher, age 20, top level Single-A in 2015; rated 0.44 WAR over six seasons, 34% chance to arrive; the usual player of his kind 0.34) value to the club +0.20 wins | what happened: 1.1 WAR over the next 5 season(s), realised +0.32 wins
-- In: Ender Inciarte goes to LF, ahead of Joey Terdoslavich (projected 0.1 WAR). RF before: 0.9 WAR, rank 11 of 15; after: 0.9, rank 11.
-- In: the minor leaguer goes to spare starter 7.
-- In: the minor leaguer goes to SS backup. SS before: 1.5 WAR, rank 5 of 15; after: 1.5, rank 5.
-- Out: Shelby Miller leaves SP1; next up Bud Norris (projected 0.3 WAR).
-- Out: the minor leaguer leaves spare reliever 19. RP before: 3.1 WAR, rank 13 of 15 (weakness); after: 3.1, rank 13 (weakness).
-- Need: FIT -0.05 wins for this club against -0.41 for the typical club (need delta +0.36).
-- Deltas (wins; positive pushed toward yes): talent +6.61, need +0.36, race -1.26, control +2.53, money -3.11, age +2.91, risk -4.40
-- Verdict: old Do it (net +7.71, key price); new **Do it** (net +11.39, key talent). What-if: without talent -> Lean yes
-
-What happened (kept apart from the grade): realised +12.23 wins for this club.
 
 #### 2010-12-06: SDN (winter) - rating shift +3.70 wins against the flat value
 
@@ -89,13 +75,13 @@ What happened (kept apart from the grade): realised +12.23 wins for this club.
 - Gets: Rey Fuentes (minor leaguer, hitter, age 19, top level Single-A in 2010; rated 3.67 WAR over six seasons, 74% chance to arrive; the usual player of his kind 0.24) value to the club +1.95 wins | what happened: -0.6 WAR over the next 3 season(s), realised -0.33 wins
 - Gets: a player to be named value to the club +0.55 wins | what happened: -0.3 WAR over the next 1 season(s), realised -0.22 wins
 - Gives: Adrian Gonzalez (1B, age 29, projected 3.7 WAR this season, 1 season(s) of control) value to the club +2.19 wins | what happened: 6.9 WAR over the next 1 season(s), realised +5.93 wins
-- In: the minor leaguer goes to SP4, ahead of Josh Geer (projected 0.2 WAR).
-- In: the minor leaguer goes to 1B backup, ahead of Aaron Cunningham (projected 0.4 WAR). 1B before: 3.7 WAR, rank 3 of 16 (strength); after: 1.5, rank 7.
-- In: the minor leaguer goes to CF third string. CF before: 1.3 WAR, rank 13 of 16 (weakness); after: 1.3, rank 13 (weakness).
+- In: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- In: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- In: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
 - Out: Adrian Gonzalez leaves 1B; next up Will Venable (projected 1.6 WAR). 1B before: 3.7 WAR, rank 3 of 16 (strength); after: 1.5, rank 7.
-- Need: FIT -0.13 wins for this club against +0.18 for the typical club (need delta -0.31).
-- Deltas (wins; positive pushed toward yes): talent +3.85, need -0.31, race -0.29, control +2.82, money -0.01, age +3.43, risk -1.26
-- Verdict: old Lean yes (net +0.05, key price/control) [was not a question]; new **Do it** (net +3.62, key talent/age). What-if: without talent -> Lean no, without control -> Lean yes, without age -> Lean yes
+- Need: FIT -0.04 wins for this club against +0.14 for the typical club (need delta -0.19).
+- Deltas (wins; positive pushed toward yes): talent +2.72, need -0.19, race -0.28, control +2.82, money -0.01, age +3.42, risk -1.27
+- Verdict: old Lean yes (net +0.05, key price/control) [was not a question]; new **Do it** (net +3.71, key age/control). What-if: without talent -> Lean yes, without control -> Lean yes, without age -> Lean yes
 
 What happened (kept apart from the grade): realised +5.31 wins for this club.
 
@@ -105,18 +91,38 @@ What happened (kept apart from the grade): realised +5.31 wins for this club.
 - Gets: Mat Latos (SP, age 24, projected 1.9 WAR this season, 4 season(s) of control) value to the club +4.91 wins | what happened: 7.9 WAR over the next 4 season(s), realised +5.72 wins
 - Gives: Yonder Alonso (LF, age 25, projected 0.4 WAR this season, 5 season(s) of control) value to the club +1.63 wins | what happened: 5.6 WAR over the next 5 season(s), realised +4.51 wins
 - Gives: Edinson Volquez (SP, age 28, projected 0.1 WAR this season, 3 season(s) of control) value to the club +0.21 wins | what happened: 0.5 WAR over the next 3 season(s), realised +0.29 wins
-- Gives: Brad Boxberger (minor leaguer, pitcher, age 23, top level Triple-A in 2011; rated 3.39 WAR over six seasons, 82% chance to arrive; the usual player of his kind 0.56) value to the club +1.99 wins | what happened: 2.5 WAR over the next 6 season(s), realised +1.54 wins
+- Gives: Brad Boxberger (minor leaguer, pitcher, age 23, top level Triple-A in 2011; rated 3.39 WAR over six seasons, 82% chance to arrive; the usual player of his kind 0.57) value to the club +1.99 wins | what happened: 2.5 WAR over the next 6 season(s), realised +1.54 wins
 - Gives: Yasmani Grandal (minor leaguer, hitter, age 23, top level Double-A in 2011; rated 4.65 WAR over six seasons, 91% chance to arrive; the usual player of his kind 0.43) value to the club +2.68 wins | what happened: 10.9 WAR over the next 6 season(s), realised +6.66 wins
 - In: Mat Latos goes to SP1, ahead of Bronson Arroyo (projected 0.5 WAR).
 - Out: Yonder Alonso leaves LF backup; next up Dave Sappelt (projected 0.4 WAR). LF before: 1.3 WAR, rank 9 of 16; after: 1.3, rank 9.
 - Out: Edinson Volquez leaves spare starter 6.
-- Out: the minor leaguer leaves spare reliever 9. RP before: 3.4 WAR, rank 13 of 16 (weakness); after: 3.2, rank 13 (weakness).
-- Out: the minor leaguer leaves C third string. C before: 1.4 WAR, rank 7 of 16; after: 1.4, rank 7.
-- Need: FIT +0.36 wins for this club against +0.13 for the typical club (need delta +0.23).
-- Deltas (wins; positive pushed toward yes): talent -2.43, need +0.23, race +0.07, control +0.24, money +0.17, age -1.27, risk +0.84
-- Verdict: old Lean yes (net +1.97, key price); new **Lean no** (net -1.23, key talent). What-if: without talent -> Lean yes, without age -> Lean yes
+- Out: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- Out: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- Need: FIT +0.34 wins for this club against +0.09 for the typical club (need delta +0.25).
+- Deltas (wins; positive pushed toward yes): talent -1.88, need +0.25, race +0.07, control +0.24, money +0.17, age -1.27, risk +0.85
+- Verdict: old Lean yes (net +1.97, key price); new **Lean no** (net -1.26, key talent). What-if: without talent -> Lean yes, without age -> Lean yes
 
 What happened (kept apart from the grade): realised -7.28 wins for this club.
+
+#### 2015-12-09: ATL (winter) - rating shift +3.50 wins against the flat value
+
+- Club that morning: playoff odds 13%, a win worth 0.78 of the average club's.
+- Gets: Ender Inciarte (CF, age 25, projected 4.0 WAR this season, 5 season(s) of control) value to the club +10.33 wins | what happened: 9.7 WAR over the next 5 season(s), realised +2.74 wins
+- Gets: Aaron Blair (minor leaguer, pitcher, age 23, top level Triple-A in 2015; rated 3.62 WAR over six seasons, 84% chance to arrive; the usual player of his kind 0.52) value to the club +1.86 wins | what happened: -2.0 WAR over the next 2 season(s), realised -1.17 wins
+- Gets: Dansby Swanson (minor leaguer, hitter, age 21, top level Short-season A in 2015; rated 4.90 WAR over six seasons, 91% chance to arrive; the usual player of his kind 0.27) value to the club +2.35 wins | what happened: 9.3 WAR over the next 6 season(s), realised +7.36 wins
+- Gives: Shelby Miller (SP, age 25, projected 2.6 WAR this season, 3 season(s) of control) value to the club +3.14 wins | what happened: -1.2 WAR over the next 3 season(s), realised -3.61 wins
+- Gives: Gabe Speier (minor leaguer, pitcher, age 20, top level Single-A in 2015; rated 0.42 WAR over six seasons, 35% chance to arrive; the usual player of his kind 0.33) value to the club +0.19 wins | what happened: 1.1 WAR over the next 5 season(s), realised +0.32 wins
+- In: Ender Inciarte goes to LF, ahead of Joey Terdoslavich (projected 0.1 WAR). RF before: 0.9 WAR, rank 11 of 15; after: 0.9, rank 11.
+- In: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- In: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- Out: Shelby Miller leaves SP1; next up Bud Norris (projected 0.3 WAR).
+- Out: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- Need withheld: another move by the club the same day that the file cannot order (the chart's own fit would have been -0.05 wins of projection); need is the typical club's.
+- Need: FIT -0.40 wins for this club against -0.40 for the typical club (need delta +0.00).
+- Deltas (wins; positive pushed toward yes): talent +6.20, need +0.00, race -1.17, control +2.53, money -3.02, age +2.87, risk -4.39
+- Verdict: old Do it (net +7.71, key price); new **Do it** (net +10.81, key talent). What-if: without talent -> Lean yes
+
+What happened (kept apart from the grade): realised +12.23 wins for this club.
 
 ### Deadline deals by a club in a race
 
@@ -124,13 +130,13 @@ What happened (kept apart from the grade): realised -7.28 wins for this club.
 
 - Club that morning: playoff odds 46%, a win worth 2.50 of the average club's.
 - Gets: Rickey Henderson (LF, age 34, projected 1.7 WAR this season, 1 season(s) of control) value to the club +3.59 wins | what happened: 0.5 WAR over the next 1 season(s), realised +0.68 wins
-- Gives: Steve Karsay (minor leaguer, pitcher, age 21, top level Single-A in 1991; rated 1.43 WAR over six seasons, 65% chance to arrive; the usual player of his kind 0.17) value to the club +0.79 wins | what happened: 6.6 WAR over the next 6 season(s), realised +4.86 wins
+- Gives: Steve Karsay (minor leaguer, pitcher, age 21, top level Single-A in 1991; rated 1.40 WAR over six seasons, 64% chance to arrive; the usual player of his kind 0.16) value to the club +0.77 wins | what happened: 6.6 WAR over the next 6 season(s), realised +4.86 wins
 - Gives: a player to be named value to the club +0.59 wins | what happened: -0.7 WAR over the next 2 season(s), realised -0.40 wins
 - In: Rickey Henderson goes to LF, ahead of Turner Ward (projected 0.1 WAR). LF before: 0.1 WAR, rank 13 of 14; after: 1.7, rank 2 (strength).
-- Out: the minor leaguer leaves spare starter 6.
-- Need: FIT -0.01 wins for this club against -0.23 for the typical club (need delta +0.21).
-- Deltas (wins; positive pushed toward yes): talent +1.81, need +0.21, race +2.26, control -4.26, money +0.00, age -0.80, risk -0.84
-- Verdict: old Do it (net +2.42, key price); new **Do it** (net +2.19, key control). What-if: without talent -> Lean yes, without need -> Lean yes, without race -> Lean no
+- Out: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- Need: FIT -0.01 wins for this club against -0.14 for the typical club (need delta +0.13).
+- Deltas (wins; positive pushed toward yes): talent +2.20, need +0.13, race +2.26, control -4.26, money -0.00, age -0.79, risk -0.83
+- Verdict: old Do it (net +2.42, key price); new **Do it** (net +2.21, key control). What-if: without talent -> Lean yes, without need -> Lean yes, without race -> Lean no
 
 What happened (kept apart from the grade): realised -3.79 wins for this club.
 
@@ -138,86 +144,87 @@ What happened (kept apart from the grade): realised -3.79 wins for this club.
 
 - Club that morning: playoff odds 38%, a win worth 1.75 of the average club's.
 - Gets: David Cone (SP, age 32, projected 2.2 WAR this season, 1 season(s) of control) value to the club +2.04 wins | what happened: 2.6 WAR over the next 1 season(s), realised +3.42 wins
-- Gives: Marty Janzen (minor leaguer, pitcher, age 22, top level Single-A in 1994; rated 0.85 WAR over six seasons, 47% chance to arrive; the usual player of his kind 0.17) value to the club +0.45 wins | what happened: -0.5 WAR over the next 2 season(s), realised -0.41 wins
-- Gives: Jason Jarvis (minor leaguer, pitcher, age 21, top level Short-season A in 1994; rated 1.34 WAR over six seasons, 56% chance to arrive; the usual player of his kind 0.17) value to the club +0.68 wins | what happened: 0.0 WAR over the next 0 season(s), realised +0.00 wins
-- Gives: Mike Gordon (minor leaguer, pitcher, age 22, top level Single-A in 1994; rated 0.40 WAR over six seasons, 42% chance to arrive; the usual player of his kind 0.17) value to the club +0.20 wins | what happened: 0.0 WAR over the next 0 season(s), realised +0.00 wins
-- In: David Cone goes to SP1, ahead of a minor leaguer (projected 0.0 WAR).
-- Out: the minor leaguer leaves SP5; next up David Cone (projected 2.3 WAR).
-- Out: the minor leaguer leaves spare reliever 10. RP before: 1.7 WAR, rank 4 of 14 (strength); after: 1.7, rank 4 (strength).
-- Out: the minor leaguer leaves spare starter 6.
+- Gives: Marty Janzen (minor leaguer, pitcher, age 22, top level Single-A in 1994; rated 0.84 WAR over six seasons, 47% chance to arrive; the usual player of his kind 0.17) value to the club +0.44 wins | what happened: -0.5 WAR over the next 2 season(s), realised -0.41 wins
+- Gives: Jason Jarvis (minor leaguer, pitcher, age 21, top level Short-season A in 1994; rated 1.32 WAR over six seasons, 55% chance to arrive; the usual player of his kind 0.17) value to the club +0.67 wins | what happened: 0.0 WAR over the next 0 season(s), realised +0.00 wins
+- Gives: Mike Gordon (minor leaguer, pitcher, age 22, top level Single-A in 1994; rated 0.40 WAR over six seasons, 42% chance to arrive; the usual player of his kind 0.17) value to the club +0.19 wins | what happened: 0.0 WAR over the next 0 season(s), realised +0.00 wins
+- In: David Cone goes to SP1, ahead of Jimmy Key (projected 1.5 WAR).
+- Out: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- Out: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- Out: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- Need withheld: another move by the club the same day that the file cannot order (the chart's own fit would have been +0.00 wins of projection); need is the typical club's.
 - Need: FIT +0.00 wins for this club against +0.00 for the typical club (need delta +0.00).
-- Deltas (wins; positive pushed toward yes): talent +1.11, need +0.00, race +1.55, control -0.77, money -1.24, age -0.38, risk +0.46
-- Verdict: old Lean yes (net +0.47, key price/record) [was not a question]; new **Lean yes** (net +0.72, key race/money). What-if: without talent -> Lean no, without race -> Lean no, without control -> Do it, without money -> Do it
+- Deltas (wins; positive pushed toward yes): talent +2.18, need +0.00, race +1.55, control -0.77, money -1.25, age -0.38, risk +0.48
+- Verdict: old Lean yes (net +0.47, key price/record) [was not a question]; new **Lean yes** (net +0.74, key talent). What-if: without talent -> Walk away, without race -> Lean no, without control -> Do it, without money -> Do it
 
 What happened (kept apart from the grade): realised +3.83 wins for this club.
 
-#### 2012-07-23: DET (in season) - race delta +1.52
+#### 2012-07-23: DET (in season) - race delta +1.51
 
 - Club that morning: playoff odds 64%, a win worth 1.95 of the average club's.
 - Gets: Omar Infante (2B, age 30, projected 0.7 WAR this season, 2 season(s) of control) value to the club +2.46 wins | what happened: 3.4 WAR over the next 2 season(s), realised +3.41 wins
 - Gets: Anibal Sanchez (SP, age 28, projected 0.8 WAR this season, 2 season(s) of control) value to the club +2.20 wins | what happened: 7.4 WAR over the next 2 season(s), realised +7.63 wins
-- Gives: Rob Brantly (minor leaguer, hitter, age 23, top level High-A in 2011; rated 2.18 WAR over six seasons, 95% chance to arrive; the usual player of his kind 0.40) value to the club +1.29 wins | what happened: -1.3 WAR over the next 5 season(s), realised -0.65 wins
+- Gives: Rob Brantly (minor leaguer, hitter, age 23, top level High-A in 2011; rated 2.23 WAR over six seasons, 95% chance to arrive; the usual player of his kind 0.42) value to the club +1.32 wins | what happened: -1.3 WAR over the next 5 season(s), realised -0.65 wins
 - Gives: Jacob Turner (SP, age 21, projected 0.1 WAR this season, 7 season(s) of control) value to the club +1.55 wins | what happened: -2.0 WAR over the next 7 season(s), realised -1.32 wins
-- Gives: Brian Flynn (minor leaguer, pitcher, age 22, top level Single-A in 2011; rated 0.82 WAR over six seasons, 52% chance to arrive; the usual player of his kind 0.33) value to the club +0.41 wins | what happened: 1.1 WAR over the next 6 season(s), realised +0.38 wins
+- Gives: Brian Flynn (minor leaguer, pitcher, age 22, top level Single-A in 2011; rated 0.83 WAR over six seasons, 52% chance to arrive; the usual player of his kind 0.33) value to the club +0.41 wins | what happened: 1.1 WAR over the next 6 season(s), realised +0.38 wins
 - In: Omar Infante goes to 2B, ahead of Ramon Santiago (projected 0.5 WAR). 2B before: 0.5 WAR, rank 10 of 14; after: 0.8, rank 6.
 - In: Anibal Sanchez goes to SP3, ahead of Jacob Turner (projected 0.1 WAR).
-- Out: the minor leaguer leaves 1B backup. C before: 1.2 WAR, rank 4 of 14 (strength); after: 1.2, rank 4 (strength).
+- Out: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
 - Out: Jacob Turner leaves SP5; next up Anibal Sanchez (projected 0.8 WAR).
-- Out: the minor leaguer leaves spare starter 6.
-- Need: FIT -0.05 wins for this club against -0.11 for the typical club (need delta +0.06).
-- Deltas (wins; positive pushed toward yes): talent -0.24, need +0.06, race +1.52, control -2.19, money -0.88, age -2.08, risk -2.38
-- Verdict: old Do it (net +1.96, key price); new **Lean yes** (net +1.36, key risk/control). What-if: without race -> Lean no, without control -> Do it, without money -> Do it, without age -> Do it, without risk -> Do it
+- Out: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- Need: FIT -0.05 wins for this club against -0.09 for the typical club (need delta +0.04).
+- Deltas (wins; positive pushed toward yes): talent +0.30, need +0.04, race +1.51, control -2.19, money -0.87, age -2.10, risk -2.38
+- Verdict: old Do it (net +1.96, key price); new **Lean yes** (net +1.33, key risk/control). What-if: without race -> Lean no, without control -> Do it, without money -> Do it, without age -> Do it, without risk -> Do it
 
 What happened (kept apart from the grade): realised +12.63 wins for this club.
 
 ### Verdict moved two or more steps
 
-#### 2017-12-14: OAK (winter) - old net +1.28, new -1.47
-
-- Club that morning: playoff odds 16%, a win worth 0.85 of the average club's.
-- Gets: Stephen Piscotty (RF, age 27, projected 1.2 WAR this season, 4 season(s) of control) value to the club +2.33 wins | what happened: 3.4 WAR over the next 4 season(s), realised +1.84 wins
-- Gives: Max Schrock (minor leaguer, hitter, age 23, top level Double-A in 2017; rated 4.47 WAR over six seasons, 74% chance to arrive; the usual player of his kind 0.44) value to the club +2.33 wins | what happened: -0.2 WAR over the next 3 season(s), realised -0.06 wins
-- Gives: Yairo Munoz (minor leaguer, hitter, age 22, top level Triple-A in 2017; rated 2.72 WAR over six seasons, 84% chance to arrive; the usual player of his kind 0.50) value to the club +1.45 wins | what happened: 0.1 WAR over the next 5 season(s), realised +0.68 wins
-- In: Stephen Piscotty goes to RF, ahead of Matt Joyce (projected 0.9 WAR). RF before: 0.9 WAR, rank 11 of 15; after: 1.2, rank 9.
-- Out: the minor leaguer leaves 2B backup; next up Chad Pinder (projected 0.7 WAR). 2B before: 1.2 WAR, rank 12 of 15 (weakness); after: 1.2, rank 12 (weakness).
-- Out: the minor leaguer leaves 3B backup. SS before: 1.7 WAR, rank 8 of 15; after: 1.7, rank 8.
-- Need: FIT -0.01 wins for this club against -0.03 for the typical club (need delta +0.02).
-- Deltas (wins; positive pushed toward yes): talent -4.03, need +0.02, race -0.09, control +0.29, money +0.28, age -1.75, risk +0.53
-- Verdict: old Do it (net +1.28, key price); new **Lean no** (net -1.47, key talent). What-if: without talent -> Do it, without age -> Lean yes
-
-What happened (kept apart from the grade): realised +1.22 wins for this club.
-
-#### 2002-06-27: CLE (in season) - old net -1.83, new +0.52
+#### 2002-06-27: CLE (in season) - old net -1.83, new +0.53
 
 - Club that morning: playoff odds 7%, a win worth 0.79 of the average club's.
 - Gets: Lee Stevens (1B, age 34, projected 0.0 WAR this season, 1 season(s) of control) value to the club -0.51 wins | what happened: 0.3 WAR over the next 1 season(s), realised -0.25 wins
-- Gets: Brandon Phillips (minor leaguer, hitter, age 20, top level Double-A in 2001; rated 3.26 WAR over six seasons, 87% chance to arrive; the usual player of his kind 0.26) value to the club +1.79 wins | what happened: 4.0 WAR over the next 6 season(s), realised +1.88 wins
-- Gets: Cliff Lee (minor leaguer, pitcher, age 23, top level High-A in 2001; rated 1.55 WAR over six seasons, 74% chance to arrive; the usual player of his kind 0.24) value to the club +0.84 wins | what happened: 4.9 WAR over the next 6 season(s), realised +2.92 wins
-- Gets: Grady Sizemore (minor leaguer, hitter, age 19, top level Single-A in 2001; rated 2.92 WAR over six seasons, 77% chance to arrive; the usual player of his kind 0.17) value to the club +1.43 wins | what happened: 27.9 WAR over the next 6 season(s), realised +14.39 wins
+- Gets: Brandon Phillips (minor leaguer, hitter, age 20, top level Double-A in 2001; rated 3.25 WAR over six seasons, 86% chance to arrive; the usual player of his kind 0.27) value to the club +1.79 wins | what happened: 4.0 WAR over the next 6 season(s), realised +1.88 wins
+- Gets: Cliff Lee (minor leaguer, pitcher, age 23, top level High-A in 2001; rated 1.55 WAR over six seasons, 74% chance to arrive; the usual player of his kind 0.24) value to the club +0.83 wins | what happened: 4.9 WAR over the next 6 season(s), realised +2.92 wins
+- Gets: Grady Sizemore (minor leaguer, hitter, age 19, top level Single-A in 2001; rated 2.91 WAR over six seasons, 77% chance to arrive; the usual player of his kind 0.17) value to the club +1.43 wins | what happened: 27.9 WAR over the next 6 season(s), realised +14.39 wins
 - Gives: Bartolo Colon (SP, age 29, projected 2.0 WAR this season, 2 season(s) of control) value to the club +2.32 wins | what happened: 7.2 WAR over the next 2 season(s), realised +4.02 wins
 - Gives: Tim Drew (SP, age 23, projected 0.1 WAR this season, 6 season(s) of control) value to the club +0.66 wins | what happened: -0.7 WAR over the next 6 season(s), realised -0.90 wins
 - In: Lee Stevens goes to 1B backup. 1B before: 2.0 WAR, rank 2 of 14 (strength); after: 2.0, rank 2 (strength).
-- In: the minor leaguer goes to DH backup.
-- In: the minor leaguer goes to SP5, ahead of Bartolo Colon (projected 2.1 WAR).
-- In: the minor leaguer goes to DH third string.
-- Out: Bartolo Colon leaves SP1; next up a minor leaguer (projected 0.0 WAR).
-- Out: Tim Drew leaves spare starter 8.
-- Need: FIT -0.05 wins for this club against -0.02 for the typical club (need delta -0.03).
-- Deltas (wins; positive pushed toward yes): talent +2.59, need -0.03, race +0.33, control +2.65, money +0.80, age +1.86, risk -1.15
-- Verdict: old Walk away (net -1.83, key price); new **Lean yes** (net +0.52, key control/talent). What-if: without talent -> Walk away, without control -> Walk away, without money -> Lean no, without age -> Lean no
+- In: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- In: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- In: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- Out: Bartolo Colon leaves SP1; next up Jaret Wright (projected 0.2 WAR).
+- Out: Tim Drew leaves spare starter 8 (he held no regular place: idle or no real time).
+- Need: FIT -0.02 wins for this club against -0.01 for the typical club (need delta -0.01).
+- Deltas (wins; positive pushed toward yes): talent +1.33, need -0.01, race +0.33, control +2.65, money +0.80, age +1.85, risk -1.16
+- Verdict: old Walk away (net -1.83, key price); new **Lean yes** (net +0.53, key control). What-if: without talent -> Lean no, without control -> Walk away, without money -> Lean no, without age -> Lean no
 
 What happened (kept apart from the grade): realised +15.83 wins for this club.
 
-#### 2010-12-06: TOR (winter) - old net -1.46, new +0.46
+#### 2017-12-14: OAK (winter) - old net +1.28, new -1.08
+
+- Club that morning: playoff odds 16%, a win worth 0.85 of the average club's.
+- Gets: Stephen Piscotty (RF, age 27, projected 1.2 WAR this season, 4 season(s) of control) value to the club +2.33 wins | what happened: 3.4 WAR over the next 4 season(s), realised +1.84 wins
+- Gives: Max Schrock (minor leaguer, hitter, age 23, top level Double-A in 2017; rated 3.97 WAR over six seasons, 75% chance to arrive; the usual player of his kind 0.40) value to the club +2.07 wins | what happened: -0.2 WAR over the next 3 season(s), realised -0.06 wins
+- Gives: Yairo Munoz (minor leaguer, hitter, age 22, top level Triple-A in 2017; rated 2.41 WAR over six seasons, 84% chance to arrive; the usual player of his kind 0.45) value to the club +1.29 wins | what happened: 0.1 WAR over the next 5 season(s), realised +0.68 wins
+- In: Stephen Piscotty goes to RF, ahead of Matt Joyce (projected 0.9 WAR). RF before: 0.9 WAR, rank 11 of 15; after: 1.2, rank 9.
+- Out: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- Out: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
+- Need: FIT -0.05 wins for this club against -0.07 for the typical club (need delta +0.03).
+- Deltas (wins; positive pushed toward yes): talent -3.07, need +0.03, race -0.11, control +0.29, money +0.12, age -1.49, risk +0.39
+- Verdict: old Do it (net +1.28, key price); new **Lean no** (net -1.08, key talent). What-if: without talent -> Do it, without age -> Lean yes
+
+What happened (kept apart from the grade): realised +1.22 wins for this club.
+
+#### 2010-12-06: TOR (winter) - old net -1.46, new +0.48
 
 - Club that morning: playoff odds 25%, a win worth 1.05 of the average club's.
-- Gets: Brett Lawrie (minor leaguer, hitter, age 20, top level Double-A in 2010; rated 4.43 WAR over six seasons, 90% chance to arrive; the usual player of his kind 0.42) value to the club +2.53 wins | what happened: 15.6 WAR over the next 6 season(s), realised +10.18 wins
+- Gets: Brett Lawrie (minor leaguer, hitter, age 20, top level Double-A in 2010; rated 4.43 WAR over six seasons, 89% chance to arrive; the usual player of his kind 0.42) value to the club +2.53 wins | what happened: 15.6 WAR over the next 6 season(s), realised +10.18 wins
 - Gives: Shaun Marcum (SP, age 29, projected 1.9 WAR this season, 2 season(s) of control) value to the club +2.01 wins | what happened: 4.5 WAR over the next 2 season(s), realised +2.93 wins
-- In: the minor leaguer goes to 2B backup, ahead of Mike McCoy (projected 0.1 WAR). 2B before: 1.7 WAR, rank 8 of 14; after: 1.7, rank 8.
+- In: the minor leaguer, not on the big-league card this season (not yet expected in the majors).
 - Out: Shaun Marcum leaves SP2; next up Jesse Litsch (projected 0.4 WAR).
-- Need: FIT -0.06 wins for this club against -0.05 for the typical club (need delta -0.01).
-- Deltas (wins; positive pushed toward yes): talent +1.70, need -0.01, race -0.09, control +0.58, money +0.75, age +1.58, risk +0.22
-- Verdict: old Walk away (net -1.46, key price); new **Lean yes** (net +0.46, key talent/age). What-if: without talent -> Lean no, without control -> Lean no, without money -> Lean no, without age -> Lean no
+- Need: FIT -0.04 wins for this club against -0.04 for the typical club (need delta +0.00).
+- Deltas (wins; positive pushed toward yes): talent +1.28, need +0.00, race -0.09, control +0.58, money +0.75, age +1.58, risk +0.21
+- Verdict: old Walk away (net -1.46, key price); new **Lean yes** (net +0.48, key age/talent). What-if: without talent -> Lean no, without control -> Lean no, without money -> Lean no, without age -> Lean no
 
 What happened (kept apart from the grade): realised +7.25 wins for this club.
 
@@ -227,18 +234,18 @@ Share of qualifying decisions whose first key reason is each input (old pool on 
 
 | Input | Trades before | Trades after | Signings before | Signings after | Rule 5 before | Rule 5 after |
 |---|---:|---:|---:|---:|---:|---:|
-| age | 164 (23%) | 160 (22%) | 73 (10%) | 74 (11%) | 117 (18%) | 117 (18%) |
-| control | 70 (10%) | 104 (14%) |  |  |  |  |
+| age | 164 (23%) | 174 (24%) | 73 (10%) | 74 (11%) | 117 (18%) | 117 (18%) |
+| control | 70 (10%) | 111 (16%) |  |  |  |  |
 | length |  |  | 174 (25%) | 176 (25%) |  |  |
 | money |  | 91 (13%) |  |  |  |  |
 | price | 373 (52%) |  | 271 (39%) | 266 (38%) |  |  |
-| race |  | 2 (0%) |  | 54 (8%) |  | 19 (3%) |
+| race |  | 1 (0%) |  | 54 (8%) |  | 19 (3%) |
 | record | 7 (1%) |  | 55 (8%) |  | 19 (3%) |  |
-| risk | 98 (14%) | 135 (19%) | 129 (18%) | 131 (19%) | 448 (70%) | 448 (70%) |
+| risk | 98 (14%) | 151 (21%) | 129 (18%) | 131 (19%) | 448 (70%) | 448 (70%) |
 | roster |  |  |  |  | 58 (9%) | 58 (9%) |
-| talent |  | 226 (31%) |  |  |  |  |
+| talent |  | 188 (26%) |  |  |  |  |
 
-Qualifying decisions: trades 712 before, 718 after; signings 702 / 701; Rule 5 642 / 642.
+Qualifying decisions: trades 712 before, 716 after; signings 702 / 701; Rule 5 642 / 642.
 
 ## 4. How often each input is key, and the verdict mix
 
@@ -246,22 +253,22 @@ Trades: how often each input is an accepted key reason (one or two per trade) an
 
 | Input | Key | In the top two |
 |---|---:|---:|
-| talent | 285 (40%) | 370 (52%) |
-| need | 0 (0%) | 2 (0%) |
-| race | 7 (1%) | 22 (3%) |
-| control | 152 (21%) | 234 (33%) |
-| money | 117 (16%) | 165 (23%) |
-| age | 242 (34%) | 345 (48%) |
-| risk | 197 (27%) | 298 (42%) |
+| talent | 251 (35%) | 339 (47%) |
+| need | 0 (0%) | 0 (0%) |
+| race | 5 (1%) | 21 (3%) |
+| control | 158 (22%) | 238 (33%) |
+| money | 119 (17%) | 168 (23%) |
+| age | 260 (36%) | 359 (50%) |
+| risk | 219 (31%) | 307 (43%) |
 
 Signings:
 
 | Input | Key | In the top two |
 |---|---:|---:|
-| price | 333 (48%) | 455 (65%) |
+| price | 333 (48%) | 457 (65%) |
 | need | 0 (0%) | 1 (0%) |
-| race | 78 (11%) | 139 (20%) |
-| length | 220 (31%) | 255 (36%) |
+| race | 78 (11%) | 138 (20%) |
+| length | 220 (31%) | 254 (36%) |
 | age | 118 (17%) | 210 (30%) |
 | risk | 206 (29%) | 342 (49%) |
 
@@ -269,20 +276,20 @@ Verdict bars (a 'strong' verdict needs net beyond BOTH the absolute bar and the 
 
 | | Absolute bar before | Share before | Absolute bar after | Share after |
 |---|---:|---:|---:|---:|
-| trade | 1.0 | 0.5 | 1.137 | 0.569 |
+| trade | 1.0 | 0.5 | 1.129 | 0.564 |
 | fa | 0.75 | 0.3 | 0.699 | 0.28 |
 | rule5 | 0.35 | 0.0 | 0.35 | 0.0 |
 
-The shape of the bar (absolute part : share part) is the old design choice; one scale was fitted so that half the qualifying decisions clear it (trades: scale 1.1374, signings 0.9318).
+The shape of the bar (absolute part : share part) is the old design choice; one scale was fitted so that half the qualifying decisions clear it (trades: scale 1.1289, signings 0.9318).
 
 | Verdict mix | Do it | Lean yes | Lean no | Walk away |
 |---|---:|---:|---:|---:|
 | Trades, old pool | 206 | 160 | 164 | 182 |
-| Trades, new grade, old bars | 188 | 188 | 169 | 173 |
-| Trades, new grade, new bars | 186 | 190 | 169 | 173 |
+| Trades, new grade, the bars before (left of the table above) | 211 | 163 | 156 | 186 |
+| Trades, new grade, new bars | 187 | 187 | 171 | 171 |
 | Signings, old pool | 142 | 159 | 214 | 187 |
-| Signings, new grade, old bars | 141 | 149 | 202 | 209 |
-| Signings, new grade, new bars | 141 | 149 | 202 | 209 |
+| Signings, new grade, the bars before | 131 | 158 | 221 | 191 |
+| Signings, new grade, new bars | 141 | 148 | 203 | 209 |
 | Rule 5, old pool | 272 | 370 | 0 | 0 |
 | Rule 5, new | 272 | 370 | 0 | 0 |
 
@@ -294,36 +301,36 @@ The same decisions (qualifying in both pools, graded from the same chair), each 
 
 | | Decisions | Correlation old | Correlation new | Rank corr. old | Rank corr. new | Yes minus no, old | Yes minus no, new |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| trade | 626 | 0.236 | 0.261 | 0.182 | 0.206 | +1.95 | +2.38 |
-| fa | 701 | 0.354 | 0.350 | 0.259 | 0.256 | +1.60 | +1.61 |
+| trade | 626 | 0.236 | 0.260 | 0.182 | 0.208 | +1.95 | +2.32 |
+| fa | 701 | 0.354 | 0.347 | 0.259 | 0.255 | +1.60 | +1.57 |
 | rule5 | 642 | 0.069 | 0.069 | -0.080 | -0.080 | n/a (no 'no' verdicts) | n/a (no 'no' verdicts) |
 
 Average real result by verdict, trades (same decisions):
 
 | Verdict | Old: decisions | Old: avg real | New: decisions | New: avg real |
 |---|---:|---:|---:|---:|
-| Do it | 183 | +1.89 | 156 | +2.12 |
-| Lean yes | 139 | -0.98 | 165 | -0.33 |
-| Lean no | 140 | -0.78 | 155 | -1.05 |
-| Walk away | 164 | -1.74 | 150 | -2.00 |
+| Do it | 183 | +1.89 | 159 | +2.07 |
+| Lean yes | 139 | -0.98 | 161 | -0.39 |
+| Lean no | 140 | -0.78 | 158 | -1.01 |
+| Walk away | 164 | -1.74 | 148 | -1.99 |
 
-Of these 626 trades, 104 changed verdict (4 by two or more steps).
+Of these 626 trades, 98 changed verdict (4 by two or more steps).
 
 ## 6. What need is worth
 
-The depth-chart story was drawn for 718 of 718 qualifying trades and 701 of 701 signings.
+The depth-chart story was drawn for 716 of 716 qualifying trades and 701 of 701 signings.
 
 | Trades | 10th pct | 25th | Median | 75th | 90th | Mean |
 |---|---:|---:|---:|---:|---:|---:|
-| FIT (wins) | -0.116 | -0.046 | +0.000 | +0.048 | +0.165 | +0.015 |
-| Need delta = FIT - FIT typical | -0.114 | -0.039 | +0.000 | +0.040 | +0.140 | +0.008 |
-| |need delta| / size of deal | +0.000 | +0.002 | +0.009 | +0.022 | +0.040 | +0.016 |
+| FIT (wins) | -0.113 | -0.043 | +0.000 | +0.041 | +0.159 | +0.015 |
+| Need delta = FIT - FIT typical | -0.068 | -0.012 | +0.000 | +0.019 | +0.073 | +0.002 |
+| |need delta| / size of deal | +0.000 | +0.000 | +0.004 | +0.011 | +0.027 | +0.009 |
 
-- |need delta| above half a win: 11 of 718 trades; above one win: 0.
-- Switching need off changes the verdict of 22 of 718 trades (3.1%) and 14 of 701 signings.
-- Need is an accepted key reason in 0 trades and among the top two inputs in 2 (0.3%); for signings 0 and 1.
-- Signings: median need delta +0.000, 90th percentile of its size 0.142.
-- Why it is small: the roster study measured the depth chart's effect at between a quarter and all of its cost, so it enters at the fitted shares (about a third this season, fading over two more, halved in season). Need shows mostly on the screen (the club strip, who steps in), and enters the number at its measured size.
+- |need delta| above half a win: 2 of 716 trades; above one win: 0.
+- Switching need off changes the verdict of 17 of 716 trades (2.4%) and 11 of 701 signings.
+- Need is an accepted key reason in 0 trades and among the top two inputs in 0 (0.0%); for signings 0 and 1.
+- Signings: median need delta +0.000, 90th percentile of its size 0.113.
+- Why it is small: the roster study measured the depth chart's effect at between a quarter and all of its cost, so it enters at the fitted shares of the chart's figure for hitters: 0.70 / 0.56 / 0.44 in winter (this season, next, the one after) and 0.35 / 0.28 / 0.22 in season (in-season share 0.5); pitchers 0 (the record cannot show a cost of crowding a staff, so a pitcher carries no need term). Need shows mostly on the screen (the club strip, who steps in), and enters the number at its measured size.
 
 ## 7. Other checks
 
@@ -355,15 +362,15 @@ Flags raised: 0.
 | minor leaguer listed on the wrong side of the trade | 4 | 1 |
 | minor leaguer's record: first season under way | 3 | 1 |
 | minor leaguer's record: no line on record | 2 | 1 |
-| minor leaguer's record: no MLB id | 1 | 0 |
 | minor leaguer identified without confirmation | 1 | 0 |
+| minor leaguer's record: no MLB id | 1 | 0 |
 
 ### Why trades are out (all reasons; a trade can have several)
 
 | Reason | Trades |
 |---|---:|
 | no established player in the deal | 2621 |
-| too small | 2574 |
+| too small | 2577 |
 | minor leaguer before the minor-league record begins | 647 |
 | cash | 622 |
 | veteran contract end not on record | 461 |
@@ -374,9 +381,9 @@ Flags raised: 0.
 | other_consid | 86 |
 | odd season (standings not comparable) | 73 |
 | multi_team | 46 |
+| ptbnl_open | 39 |
 | this-season stats cannot be split at the trade date | 39 |
 | too many players | 39 |
-| ptbnl_open | 39 |
 | season cut short by a stoppage that had not happened yet | 25 |
 | minor leaguer's record: this season's line leaves out games for another club | 18 |
 | void | 13 |
@@ -385,31 +392,44 @@ Flags raised: 0.
 | minor leaguer traded back within the season | 7 |
 | minor leaguer listed on the wrong side of the trade | 4 |
 | minor leaguer's record: first season under way | 3 |
-| same player on both sides | 2 |
-| minor leaguer's record: no line on record | 2 |
 | age unknown | 2 |
+| minor leaguer's record: no line on record | 2 |
 | one_sided | 2 |
+| same player on both sides | 2 |
 | minor leaguer identified without confirmation | 1 |
 | minor leaguer's record: no MLB id | 1 |
 
 ### Prospects for veterans: mean net for the club getting the veteran(s), by five-year period
 
-Qualifying trades where one side is only big leaguers and the other only minor leaguers (and at most a player to be named). The pool grades one chair per trade; when that chair is the prospect side, its net is turned round (an approximation: the other club's win values differ). Under the old flat value a veteran side came out ahead in every period; with rated prospects the two sides are close to even.
+Qualifying trades where one side is only big leaguers and the other only minor leaguers (and at most a player to be named). The pool grades one chair per trade; when that chair is the prospect side, its net is turned round (an approximation: the other club's win values differ). Old pool: the veteran side ahead in 8 of 8 periods (+0.71 to +3.16). New grade: ahead in 2 of 6 (-1.07 to +0.32).
 
 | Period | Old pool: trades | Old: mean net | New: trades | New: mean net |
 |---|---:|---:|---:|---:|
 | 1970-1974 | 5 | +3.16 | 0 |  |
 | 1975-1979 | 2 | +1.76 | 0 |  |
-| 1990-1994 | 4 | +0.71 | 7 | +0.31 |
-| 1995-1999 | 7 | +1.60 | 16 | -0.20 |
-| 2000-2004 | 7 | +1.33 | 15 | +0.06 |
-| 2005-2009 | 6 | +1.24 | 17 | -0.26 |
-| 2010-2014 | 6 | +1.76 | 15 | -0.55 |
-| 2015-2019 | 8 | +1.20 | 32 | -1.21 |
+| 1990-1994 | 4 | +0.71 | 7 | +0.32 |
+| 1995-1999 | 7 | +1.60 | 15 | -0.17 |
+| 2000-2004 | 7 | +1.33 | 15 | +0.04 |
+| 2005-2009 | 6 | +1.24 | 17 | -0.27 |
+| 2010-2014 | 6 | +1.76 | 15 | -0.57 |
+| 2015-2019 | 8 | +1.20 | 31 | -1.07 |
+
+Share of those trades graded yes (Do it or Lean yes) for the chair in the question, by which side that chair is on (old pool and new grade):
+
+| Period | Prospect side: trades | old yes | new yes | Veteran side: trades | old yes | new yes |
+|---|---:|---:|---:|---:|---:|---:|
+| 1970-1974 | 5 / 0 | 0% | - | 0 / 0 | - | - |
+| 1975-1979 | 0 / 0 | - | - | 2 / 0 | 100% | - |
+| 1990-1994 | 2 / 4 | 50% | 75% | 2 / 3 | 100% | 67% |
+| 1995-1999 | 2 / 8 | 0% | 88% | 5 / 7 | 100% | 71% |
+| 2000-2004 | 2 / 6 | 0% | 67% | 5 / 9 | 80% | 56% |
+| 2005-2009 | 3 / 7 | 0% | 57% | 3 / 10 | 100% | 60% |
+| 2010-2014 | 3 / 7 | 0% | 71% | 3 / 8 | 100% | 38% |
+| 2015-2019 | 3 / 16 | 0% | 88% | 5 / 15 | 80% | 27% |
 
 ### Season calendar change
 
-`seasons.season_bounds()` now ends a season on the last day a quarter of the clubs played, so a lone tie-break or make-up game no longer stretches it. Seasons whose last day moved: 1973, 1978, 1980, 1981, 1995, 1998, 1999, 2007, 2008, 2009, 2013, 2018. Regrading the 764 qualifying decisions dated in those seasons or the winter after: largest change in net 0.050 wins (a late-July 2008-09 trade: a day's change in 'games left'), mean 0.0007; verdicts changed 0, key reasons changed 0.
+`seasons.season_bounds()` now ends a season on the last day a quarter of the clubs played, so a lone tie-break or make-up game no longer stretches it. Seasons whose last day moved: 1973, 1978, 1980, 1981, 1995, 1998, 1999, 2007, 2008, 2009, 2013, 2018. Regrading the 763 qualifying decisions dated in those seasons or the winter after: largest change in net 0.050 wins (a late-July 2008-09 trade: a day's change in 'games left'), mean 0.0007; verdicts changed 0, key reasons changed 0.
 
 ### Seasons cut short (found from the game logs)
 
@@ -421,5 +441,40 @@ Qualifying trades where one side is only big leaguers and the other only minor l
 
 ### Same-day moves
 
-Qualifying trades where an earlier move of the same club that day (by the file's time field) was applied before drawing the chart: 2. Trades with other same-day moves the file cannot order: 198 (those are left out of the chart, the old behaviour).
+Qualifying trades where an earlier move of the same club that day (by the file's time field) was applied before drawing the chart: 2. Trades with other same-day moves the file cannot order: 198 (when one of them moves a big-league hitter, need is withheld: section 8).
+
+## 8. What the independent review found, and what was changed
+
+An independent reviewer tried to break grade v2. The arithmetic and the wall held. These were fixed; the numbers compare the pool as the review found it with the pool now.
+
+**A newcomer always took the starting job in season.** The chart gave a man arriving in the move the job at his own position whoever was there (a backup catcher 'displacing' Thurman Munson). Now he takes it only if he projects within `newcomer_margin` = 0.0 wins of the man who has been starting there. The margin was fitted on who really started: every in-season trade that brought a hitter, 1970-2019, the chart's first-string man at the newcomer's position against the man who started most there over the club's next thirty games.
+
+| Rule | Cases | Chart right | Newcomer made first string | Newcomer really started most |
+|---|---:|---:|---:|---:|
+| margin -1.0 | 1669 | 53.9% | 2.3% | 27.7% |
+| margin -0.5 | 1669 | 56.7% | 6.8% | 27.7% |
+| margin -0.25 | 1669 | 58.8% | 12.8% | 27.7% |
+| margin 0.0 | 1669 | 59.0% | 27.4% | 27.7% |
+| margin 0.25 | 1669 | 55.5% | 48.4% | 27.7% |
+| margin 0.5 | 1669 | 50.8% | 61.9% | 27.7% |
+| margin 0.75 | 1669 | 48.1% | 69.1% | 27.7% |
+| margin 1.0 | 1669 | 45.0% | 75.2% | 27.7% |
+| margin 1.5 | 1669 | 41.5% | 80.3% | 27.7% |
+| always takes the job (the old rule) | 1669 | 37.0% | 87.5% | 27.7% |
+
+In qualifying trades, big-league hitters added in season and made first string: 138 of 153 before, 76 of 153 now. Added hitters made first string over a man projected 0.25 wins or more better: 46 before, 13 now (any that remain are winter moves where the chart moved the better man to another position, or a newcomer within the margin).
+
+**A hurt or benched regular leaving was booked as 'need'.** A departing hitter who held no regular place on his club's card (idle in season, or no real time last season) is a bench man on any club's chart, so the typical club now gets the same discount for him (`hitter_removed_sidelined`: 0.64 per win of his projection, 196 departures in season and 129 in winter) and the other departures are averaged without him. Trades where such a hitter leaves: 30 before with mean need +0.184 wins (largest +0.935); 30 now with mean +0.006 (largest +0.148). The discount itself stays in the club's net, through FIT.
+
+**Minor leaguers were seated on big-league charts.** A minor leaguer is now off the big-league card until the season his rating expects him to arrive (no place, no value, no fit before then), takes no stay-at-home margin, and is never said to take, or lose, a named big leaguer's job. A man in the move is also off the card after his control ends. Minor leaguers holding a regular place in a stored story: 81 of 510 before, 0 of 510 now.
+
+**Another move by the club the same day.** When the club moved a big-league hitter the same day in a move the file cannot order, its chart may miss the move that matters (Seattle signed a shortstop the day it traded one), so need is now the typical club's and the story is marked withheld: 110 of 716 trades and 130 of 701 signings (other same-day moves at all, ordered or not: 198 trades, 223 signings).
+
+**The key reason is not always the hinge.** The key is the biggest mover; the hinge is an input whose switching-off changes the verdict (`Grade.hinges`). The first key is also a hinge in 475 of 716 trades; no single input changes the verdict in 109. The write-up should say 'take away X and this is a Walk away' only for a hinge.
+
+**Need as a reason.** Need is an accepted key reason in 0 trades before and 0 now, and in the top two in 1 before and 0 now. This follows the rule the owner set (the key reason is the input that moves the verdict most) and the measured size of roster fit; changing it is the owner's decision. Pitchers carry no need term.
+
+**Rule 5.** Every pick is a yes, yet the key reason pushes toward no in 641 of 642 picks, every input offered pushes toward no (or not at all) in 256, and every input does in 256. The words stage needs its own framing for Rule 5 (the standing reason for yes is that a pick is nearly free) and its check that the mix of reasons does not give the answer away must treat Rule 5 separately.
+
+Verdicts that changed between the reviewed pool and now, among trades qualifying in both: 7.
 

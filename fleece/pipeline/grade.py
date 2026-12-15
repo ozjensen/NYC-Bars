@@ -34,15 +34,27 @@ season). Its .fit = blend - old is what my roster adds to or takes from the old 
     net = (generic value in - generic value out) + FIT
 
 Need adjusts value and never replaces it. Pitchers' fit is zero (the record shows no cost of crowding
-a staff), minor leaguers enter the chart as pieces with their rating's expected wins (a hitter without
-a dated position is a bench piece), players to be named are skipped. Rule 5 picks get no FIT.
+a staff), minor leaguers enter the chart as pieces with their rating's expected wins from the season the
+rating expects them to arrive (before it they are off the big-league card; a hitter without a dated
+position is a bench piece), players to be named are skipped. A man in the move is off the card after his
+control ends. In season a newcomer takes the job at a position only if he projects at least as well as
+the man who has been starting there (roster newcomer_margin, fitted on who then started). Rule 5 picks
+get no FIT.
 
 THE TYPICAL CLUB. The old way values a man against a club with nobody at his position, so FIT can only
 take away from a man coming in. The yardstick for "do my needs matter" is the typical club instead:
 FIT_typical = the fit a move of this shape gets on average across clubs (constants roster.typical_fit,
 fitted by roster_fit.typical_fit(): per win of a hitter's own projection, added or removed, winter or in
 season, by season ahead), with the same share applied. A club with a hole comes out above the typical
-club; a club already strong there below it.
+club; a club already strong there below it. A departing hitter who held no regular place on his club's
+card (idle in season: hurt or benched; no real time last season out of it) is a bench man on ANY club's
+chart, so the typical club gets the same discount for him (hitter_removed_sidelined) and his idleness
+does not show as need (review: a hurt regular was booked as "need"). The discount itself stays in net,
+through FIT, on the seller's side.
+
+Same-day moves: the club's moves of the same day that the file orders earlier are applied to the chart
+first. When the club moved a big-league hitter the same day in a move the file cannot order, need is the
+typical club's (see need.withheld).
 
 The inputs a decision turns on. Each is switched off (neutralised) on its own, and its delta is
 net - net with that input neutralised (positive = it pushed toward yes):
@@ -94,6 +106,10 @@ Grade fields (what the next stage reads; every number in wins unless said)
   chips           the 3 or 4 inputs offered to the player, stable shuffled order; when inputs push both
                   ways the set holds at least one pushing toward yes and one toward no
   what_if         {input: the verdict (0-3) with that input neutralised}
+  hinges          the inputs whose switching-off CHANGES the verdict, biggest mover first (empty when none does).
+                  The key input is the biggest mover; it is a hinge only if it is also in hinges. Write "take
+                  away X and this is a Walk away" only for an input in hinges (review: the key is not the hinge
+                  in about a third of trades)
   club            context.Club (standings line, odds, multipliers)
   gets, gives     [AssetValue] (see below); a signing / pick has one entry in gets
   generic         the net without FIT (the old formula with the new minor-league values)
@@ -116,7 +132,17 @@ Grade fields (what the next stage reads; every number in wins unless said)
                                   flag is "strength" | "weakness" | ""; held is why a flag was withheld (a
                                   held flag is no flag); soft is True in season and for DH, RP, bullpen, bench
                     also          the club's same-day moves that the file orders earlier and that were applied
-                                  first: [{pid, way, tid}]; same_day_unordered: how many others it could not order
+                                  first: [{pid, way, tid}]; same_day_unordered: how many others are not ordered
+                                  before it; same_day_hitters: how many of the moves the file cannot order at all
+                                  move a big-league hitter
+                    withheld      "" or SAME_DAY_WITHHELD: the club moved a big-league hitter the same day in a
+                                  move the file cannot order, so its chart may miss the move that matters. Then
+                                  fit = typical (the need input is zero), the chart's own fit is in fit_chart, and
+                                  the next stage must not show the fit story (the BEFORE chart is still true)
+                    added/removed extra fields: on_card (False: a minor leaguer not yet expected in the majors this
+                                  season; slot then reads roster.OFF_CARD); removed.sidelined (he held no regular
+                                  place on the old card: idle in season, or no real time last season). A minor
+                                  leaguer (pid None) never displaces, nor is displaced by, anyone in a story
   extra           trades: tid, other, spread (the 'share of size' measure: root-sum-square of piece values),
                   fit_by_season, typical_by_season (after multiplier and discount); signings: years, aav,
                   paid_wins, commit, tid; Rule 5: future, stick, roster_cost, tid, pedigree, rating_ratio
@@ -143,7 +169,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from . import context, control, market, players, projection, prospect_value, prospects, roster
+from . import context, control, market, players, projection, prospect_value, prospects, roster, seasons
 from .moves import Asset, Trade
 
 DISCOUNT = 0.92           # a win next year is worth 8% less than a win this year (design choice)
@@ -193,6 +219,7 @@ class Grade:
     fit: float = 0.0
     fit_typical: float = 0.0
     need: dict | None = None
+    hinges: list = field(default_factory=list)   # inputs whose switching-off changes the verdict, biggest first
 
 
 # ================================================================ big leaguers
@@ -386,7 +413,10 @@ def _nameless(x):
 def _prospect_piece(av: AssetValue, way: str) -> roster.Piece:
     """A minor leaguer enters the chart as a piece with his rating's expected wins (no id, no name): a pitcher
     as a starter or reliever by his latest line, a hitter at the position his dated games give, and with no
-    dated position a bench piece."""
+    dated position a bench piece. He is OFF the big-league card before the season his rating expects him to
+    arrive (round(rating.years_to)): no place, no value, no fit in those seasons (grade v2 review: prospects
+    were seated in big-league rotations). On the card he takes no stay-at-home margin and is never said to
+    take or lose a named man's job (roster.py)."""
     st = av.prospect
     if st.role == "pitcher":
         line = st.lines[0].total if st.lines else None
@@ -395,7 +425,9 @@ def _prospect_piece(av: AssetValue, way: str) -> roster.Piece:
     else:
         kind = "H"
         pos = st.position if (st.position_source == "fielding" and st.position in roster.FIELD) else None
-    return roster.Piece(pid=None, proj=list(av.proj[:roster.PROJ_SEASONS]), kind=kind, pos=pos, moving=True)
+    arrives = int(min(max(round(float(av.rating.years_to)), 0), roster.PROJ_SEASONS))
+    return roster.Piece(pid=None, proj=list(av.proj[:roster.PROJ_SEASONS]), kind=kind, pos=pos, moving=True,
+                        arrives=arrives, home=False)
 
 
 def _pieces(avs: list, way: str) -> list:
@@ -412,17 +444,59 @@ def _pieces(avs: list, way: str) -> list:
 
 
 def _earlier_same_day(team: str, date: pd.Timestamp, tid) -> tuple:
-    """The club's other moves of the day that the file's time field orders before this one (as also=),
-    and how many other moves of the day could not be ordered."""
+    """The club's other moves of the day that the file's time field orders before this one (as also=), how
+    many other moves of the day are not ordered before it, and those the file cannot order at all (no time on
+    one side): a move the file orders AFTER this one is known to come later and is left out."""
     try:
         rows = roster.same_day(team, date)
     except Exception:
-        return [], 0
+        return [], 0, []
     mine = [r for r in rows if tid is not None and r["tid"] == tid]
     others = [r for r in rows if tid is None or r["tid"] != tid]
     t0 = next((r["time"] for r in mine if r["time"]), "")
     earlier = [r for r in others if t0 and r["time"] and r["time"] < t0]
-    return earlier, len(others) - len(earlier)
+    later = [r for r in others if t0 and r["time"] and r["time"] > t0]
+    rest = [r for r in others if r not in earlier and r not in later]
+    return earlier, len(others) - len(earlier), rest
+
+
+SAME_DAY_WITHHELD = "another move by the club the same day that the file cannot order"
+
+
+def _unordered_hitters(rows: list, date: pd.Timestamp, skip=()) -> int:
+    """How many of the club's other same-day moves (that the file cannot order) move a big-league HITTER in or
+    out. Only hitters matter: pitchers carry no fit. Read from completed seasons only."""
+    book = players.book()
+    # hitter or pitcher, from COMPLETED seasons only: in season a non-mover's line of the season in progress is a
+    # season total that runs past the day (the no-leak test caught this), so read him as of 1 January
+    as_of = pd.Timestamp(year=date.year, month=1, day=1) if seasons.locate(date).in_season else date
+    n = 0
+    for r in rows:
+        pid = r.get("pid")
+        if not pid or pid in skip:
+            continue
+        try:
+            st = book.state(pid, as_of, None, None)
+        except Exception:
+            continue
+        n += bool(st.debuted and st.kind == "H")
+    return n
+
+
+def _withhold_same_day(story: dict, rows: list, date: pd.Timestamp, skip=()) -> dict:
+    """When the club moved a big-league hitter the same day in a move the file cannot order, its chart that
+    morning may be missing the move that matters (Seattle, 8 January 2004: a shortstop traded and a shortstop
+    signed on one day). Then need is the typical club's (FIT = FIT_typical, so the need input is zero) and the
+    story is marked withheld; the chart's own figure stays in fit_chart for the record."""
+    k = _unordered_hitters(rows, date, skip)
+    story["same_day_hitters"] = int(k)
+    if k and story.get("ok"):
+        story["withheld"] = SAME_DAY_WITHHELD
+        story["fit_chart"] = list(story["fit"])
+        story["fit"] = list(story["typical"])
+    else:
+        story["withheld"] = ""
+    return story
 
 
 def typical_vec(m, rc: dict) -> list:
@@ -433,11 +507,15 @@ def typical_vec(m, rc: dict) -> list:
         return [0.0] * len(m.fit)
     when = "in_season" if m.in_season_share < 1.0 else "winter"
     out = []
+    side = tf.get("hitter_removed_sidelined", tf["hitter_removed"])
     for h in range(len(m.fit)):
-        add = sum(a["proj"][h] for a in m.added if a["pos"] not in ("SP", "RP"))
-        rem = sum(a["proj"][h] for a in m.removed if a["pos"] not in ("SP", "RP"))
+        hit = lambda a: a["pos"] not in ("SP", "RP")
+        add = sum(a["proj"][h] for a in m.added if hit(a))
+        rem = sum(a["proj"][h] for a in m.removed if hit(a) and not a.get("sidelined"))
+        sid = sum(a["proj"][h] for a in m.removed if hit(a) and a.get("sidelined"))
         share = m.share[h]["lineup"]
-        out.append(float(share * (tf["hitter_added"][when][h] * add + tf["hitter_removed"][when][h] * rem)))
+        out.append(float(share * (tf["hitter_added"][when][h] * add + tf["hitter_removed"][when][h] * rem
+                                  + side[when][h] * sid)))
     return out
 
 
@@ -448,20 +526,21 @@ def club_need(team: str, date: pd.Timestamp, gets: list, gives: list, consts: di
     if not add and not remove:
         return {"ok": False, "error": "nobody in the move can be placed on a chart", "fit": [0.0] * 3,
                 "typical": [0.0] * 3}
-    also, unordered = _earlier_same_day(team, date, tid)
+    also, unordered, rest = _earlier_same_day(team, date, tid)
     try:
         m = roster.marginal(team, date, add=add, remove=remove, consts=consts,
                             also=[dict(r) for r in also])
     except Exception as exc:          # an unknown club code, a bare id in season, ...
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}", "fit": [0.0] * 3, "typical": [0.0] * 3}
     rc = consts.get("roster") or {}
-    return {"ok": True, "fit": [float(x) for x in m.fit], "typical": typical_vec(m, rc),
-            "share": [dict(s) for s in m.share], "fade": [dict(f) for f in m.fade],
-            "in_season_share": float(m.in_season_share), "units": m.units,
-            "added": _nameless(m.added), "removed": _nameless(m.removed), "skipped": len(m.skipped),
-            "before": chart_summary(m.before), "after": chart_summary(m.after),
-            "also": [{"pid": r["pid"], "way": r["way"], "tid": r["tid"]} for r in also],
-            "same_day_unordered": int(unordered), "seasons": list(m.seasons)}
+    story = {"ok": True, "fit": [float(x) for x in m.fit], "typical": typical_vec(m, rc),
+             "share": [dict(s) for s in m.share], "fade": [dict(f) for f in m.fade],
+             "in_season_share": float(m.in_season_share), "units": m.units,
+             "added": _nameless(m.added), "removed": _nameless(m.removed), "skipped": len(m.skipped),
+             "before": chart_summary(m.before), "after": chart_summary(m.after),
+             "also": [{"pid": r["pid"], "way": r["way"], "tid": r["tid"]} for r in also],
+             "same_day_unordered": int(unordered), "seasons": list(m.seasons)}
+    return _withhold_same_day(story, rest, date)
 
 
 def fit_term(need: dict | None, club: context.Club, neutral: frozenset, seasons: int | None = None) -> float:
@@ -529,9 +608,11 @@ def pick_chips(deltas: dict, keys: list, pool: tuple, seed: int, n: int = 4) -> 
 def _finish(kind, team, date, net, scale, spread, deltas, factors, seed, club, consts, **kw) -> Grade:
     keys = key_factors(deltas)
     what_if = {f: verdict_from(net - d, spread, consts, kind) for f, d in deltas.items()}
+    verdict = verdict_from(net, spread, consts, kind)
+    hinges = [f for f, _ in sorted(deltas.items(), key=lambda kv: -abs(kv[1])) if what_if[f] != verdict]
     return Grade(kind=kind, team=team, date=date, net=float(net), scale=float(scale),
-                 verdict=verdict_from(net, spread, consts, kind), deltas=deltas, key=keys,
-                 chips=pick_chips(deltas, keys, factors, seed=seed), club=club, what_if=what_if, **kw)
+                 verdict=verdict, deltas=deltas, key=keys,
+                 chips=pick_chips(deltas, keys, factors, seed=seed), club=club, what_if=what_if, hinges=hinges, **kw)
 
 
 # ================================================================ trades
@@ -623,20 +704,21 @@ def grade_fa(deal: dict, consts: dict, need: bool = True) -> Grade:
 
 def club_need_signing(team: str, date: pd.Timestamp, pid: str, years: int, consts: dict, tid=None) -> dict:
     """club_need() for a free agent: one man added, read from completed seasons (he has no club to leave)."""
-    also, unordered = _earlier_same_day(team, date, tid)
+    also, unordered, rest = _earlier_same_day(team, date, tid)
     try:
         m = roster.marginal(team, date, add=[roster.Piece(pid=pid, to_team=team, moving=False, control=years)],
                             consts=consts, also=[dict(r) for r in also if r["pid"] != pid])
     except Exception as exc:
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}", "fit": [0.0] * 3, "typical": [0.0] * 3}
     rc = consts.get("roster") or {}
-    return {"ok": True, "fit": [float(x) for x in m.fit], "typical": typical_vec(m, rc),
-            "share": [dict(s) for s in m.share], "fade": [dict(f) for f in m.fade],
-            "in_season_share": float(m.in_season_share), "units": m.units,
-            "added": _nameless(m.added), "removed": [], "skipped": len(m.skipped),
-            "before": chart_summary(m.before), "after": chart_summary(m.after),
-            "also": [{"pid": r["pid"], "way": r["way"], "tid": r["tid"]} for r in also if r["pid"] != pid],
-            "same_day_unordered": int(unordered), "seasons": list(m.seasons)}
+    story = {"ok": True, "fit": [float(x) for x in m.fit], "typical": typical_vec(m, rc),
+             "share": [dict(s) for s in m.share], "fade": [dict(f) for f in m.fade],
+             "in_season_share": float(m.in_season_share), "units": m.units,
+             "added": _nameless(m.added), "removed": [], "skipped": len(m.skipped),
+             "before": chart_summary(m.before), "after": chart_summary(m.after),
+             "also": [{"pid": r["pid"], "way": r["way"], "tid": r["tid"]} for r in also if r["pid"] != pid],
+             "same_day_unordered": int(unordered), "seasons": list(m.seasons)}
+    return _withhold_same_day(story, rest, date, skip=(pid,))
 
 
 # ================================================================ Rule 5

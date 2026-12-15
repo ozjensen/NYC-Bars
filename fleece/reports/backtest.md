@@ -6,24 +6,24 @@
 
 ## Trades (each trade scored from both clubs' chairs)
 
-1,425 decisions. Correlation between process grade and real result: 0.28 (rank correlation 0.21).
+1,422 decisions. Correlation between process grade and real result: 0.28 (rank correlation 0.21).
 
 | Process verdict | Decisions | Avg process grade (wins) | Avg real result (wins) | Worked | Burned |
 |---|---:|---:|---:|---:|---:|
-| Do it | 365 | +2.91 | +2.03 | 56% | 33% |
-| Lean yes | 362 | +1.17 | +0.26 | 44% | 44% |
-| Lean no | 361 | -1.10 | -0.39 | 42% | 44% |
-| Walk away | 337 | -3.09 | -2.09 | 37% | 56% |
+| Do it | 367 | +2.91 | +2.00 | 56% | 33% |
+| Lean yes | 357 | +1.14 | +0.30 | 44% | 44% |
+| Lean no | 364 | -1.09 | -0.42 | 42% | 44% |
+| Walk away | 334 | -3.08 | -2.10 | 37% | 56% |
 
-Following the grader (yes on the top two verdicts, no on the bottom two): the deals it said yes to returned +1.15 wins on average; the ones it said no to returned -1.21.
+Following the grader (yes on the top two verdicts, no on the bottom two): the deals it said yes to returned +1.16 wins on average; the ones it said no to returned -1.23.
 
 | Era | Decisions | Correlation | 'Do it' avg result | 'Walk away' avg result |
 |---|---:|---:|---:|---:|
-| 1969-76 (reserve clause) | 339 | 0.23 | +1.75 | -2.31 |
-| 1977-85 | 51 | -0.16 | -0.64 | -0.37 |
-| 1986-95 | 197 | 0.26 | +1.80 | -1.36 |
-| 1996-2005 | 338 | 0.31 | +1.93 | -1.81 |
-| 2006-20 | 500 | 0.37 | +2.58 | -2.62 |
+| 1969-76 (reserve clause) | 339 | 0.23 | +1.69 | -2.24 |
+| 1977-85 | 51 | -0.15 | -0.64 | -0.37 |
+| 1986-95 | 197 | 0.26 | +1.73 | -1.36 |
+| 1996-2005 | 338 | 0.31 | +1.86 | -1.83 |
+| 2006-20 | 497 | 0.37 | +2.62 | -2.67 |
 
 ## Free-agent signings
 
@@ -31,9 +31,9 @@ Following the grader (yes on the top two verdicts, no on the bottom two): the de
 
 | Process verdict | Decisions | Avg process grade (wins) | Avg real result (wins) | Worked | Burned |
 |---|---:|---:|---:|---:|---:|
-| Do it | 141 | +2.22 | +2.35 | 65% | 26% |
-| Lean yes | 149 | +0.46 | +0.89 | 55% | 28% |
-| Lean no | 202 | -0.53 | +0.30 | 39% | 46% |
+| Do it | 141 | +2.19 | +2.35 | 65% | 26% |
+| Lean yes | 148 | +0.46 | +0.85 | 55% | 28% |
+| Lean no | 203 | -0.53 | +0.33 | 39% | 46% |
 | Walk away | 209 | -2.13 | -0.31 | 32% | 54% |
 
 | Era | Decisions | Correlation | 'Do it' avg result | 'Walk away' avg result |
@@ -70,13 +70,13 @@ Share of qualifying decisions where each factor is the key factor:
 
 | Factor | Trades | Signings | Rule 5 |
 |---|---:|---:|---:|
-| the talent changing hands | 31% |  |  |
+| the talent changing hands | 25% |  |  |
 | the club's needs |  |  |  |
 | the club's place in the race | 0% | 8% | 3% |
-| years of control | 15% |  |  |
-| the money | 12% |  |  |
-| age | 23% | 11% | 18% |
-| risk | 19% | 19% | 70% |
+| years of control | 16% |  |  |
+| the money | 13% |  |  |
+| age | 25% | 11% | 18% |
+| risk | 21% | 19% | 70% |
 | the price |  | 38% |  |
 | contract length |  | 25% |  |
 | the roster spot |  |  | 9% |

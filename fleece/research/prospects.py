@@ -521,11 +521,12 @@ def _example(w: Work, i: int, title: str) -> list:
     score = float(np.log(p / (1 - p)))
     pt = 1.0 / (1.0 + np.exp(-(tr["reach"][0] + tr["reach"][1] * score)))
     line = float(np.exp(tr["value"][0] + tr["value"][1] * np.log(v)))
-    vt = min(line, tr["cap"])
+    vt = min(line, tr["cap"] / pt)
     steps.append(f"read as a traded player: chance score {tr['reach'][0]:.3f} + {tr['reach'][1]:.3f} x {score:.3f} = "
                  f"{tr['reach'][0] + tr['reach'][1] * score:.3f}, chance {pt:.3f}; value e^({tr['value'][0]:.3f} + "
                  f"{tr['value'][1]:.3f} x ln {v:.2f}) = {line:.2f}"
-                 + (f", above the cap for traded players, so {vt:.2f}" if line > tr["cap"] else ""))
+                 + (f"; {pt:.3f} x {line:.2f} is above the cap for traded players ({tr['cap']:.2f}), so the value is "
+                    f"{tr['cap']:.2f} / {pt:.3f} = {vt:.2f}" if pt * line > tr["cap"] else ""))
     steps.append(f"war6 = {pt:.3f} x {vt:.2f} = **{pt * vt:.2f}**")
     ok = abs(pt * vt - got.war6) < 1e-6 * max(1.0, got.war6) and abs(p * v - league.war6) < 1e-6 * max(1.0, league.war6)
     steps.append(f"`rate()` returns war6 {got.war6:.2f}, chance {got.p_reach:.3f}, value if he arrives "
@@ -590,12 +591,16 @@ def s_model(w: Work) -> tuple:
         "",
         f"    chance score' = {c['traded']['stats']['reach'][0]:.3f} + {c['traded']['stats']['reach'][1]:.3f} x chance score"
         "          (chance score = ln(chance / (1 - chance)))",
-        f"    value' = e^({c['traded']['stats']['value'][0]:.3f} + {c['traded']['stats']['value'][1]:.3f} x ln(value)), "
-        f"and never more than {c['traded']['stats']['cap']:.2f}",
+        f"    value' = e^({c['traded']['stats']['value'][0]:.3f} + {c['traded']['stats']['value'][1]:.3f} x ln(value))"
         "",
-        f"The {c['traded']['stats']['cap']:.2f} is what the best tenth of traded minor leaguers who arrived went on to deliver "
-        f"({n(c['traded']['stats']['cap_players'])} men, those with a league-wide value of {c['traded']['stats']['cap_from_value']:.1f} "
-        "or more on the day). `rate(..., traded=False)` gives the league-wide rating without this step: for a Rule 5 "
+        f"    war6 = chance' x value', never more than {c['traded']['stats']['cap']:.2f} (where it would be, value' is "
+        "lowered to the cap / chance')",
+        "",
+        f"The {c['traded']['stats']['cap']:.2f} is what the tenth of traded minor leaguers rated highest that way went on to "
+        f"deliver on average, the ones who never arrived counted as zero ({n(c['traded']['stats']['cap_players'])} men, "
+        f"those rated {c['traded']['stats']['cap_from_rating']:.1f} or more on the day). The cap is on the rating, not on "
+        "the value if he arrives: capping the value let the chance alone order the very top, and the twenty traded "
+        "prospects so ordered delivered far less than rated. `rate(..., traded=False)` gives the league-wide rating without this step: for a Rule 5 "
         "pick, or anyone who is not in a trade.",
         "",
         "**Which rule rates a player** (it depends on the date and on what is on record, nothing else):",
@@ -812,10 +817,20 @@ def s_calib(w: Work) -> tuple:
 
 
 # ================================================================== 5. in season
+def _close(a, b, tol: float = 2.5e-4) -> bool:
+    if isinstance(a, dict):
+        return isinstance(b, dict) and set(a) == set(b) and all(_close(a[k], b[k], tol) for k in a)
+    if isinstance(a, (list, tuple)):
+        return isinstance(b, (list, tuple)) and len(a) == len(b) and all(_close(x, y, tol) for x, y in zip(a, b))
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return abs(a - b) <= tol
+    return a == b
+
+
 def s_in_season(w: Work) -> tuple:
     base = F.in_season_base(w.table, w.shape, w.c["stats"], w.c["calibration"]["stats"])
     lift, rep = F.fit_in_season(base)
-    same = lift == w.c["in_season"]
+    same = _close(lift, w.c["in_season"])     # refitted from the rounded model: equal to the stored 4th decimal
     days = [f"{pd.Timestamp(2001, m, d).strftime('%-d %B')}" for m, d in F.IN_SEASON_DATES]
     out = ["## 5. A decision during a season", "",
            "The model is fitted on records as they stand in the winter. About half the trades of minor leaguers happen "
@@ -905,9 +920,7 @@ CAL_HEAD = ["players", "n", "average rating", "average war6", "war6 / rating", "
 
 
 def _read(t: dict, p: np.ndarray, value: np.ndarray) -> tuple:
-    p = np.clip(p, 1e-6, 1 - 1e-6)
-    return (1.0 / (1.0 + np.exp(-(t["reach"][0] + t["reach"][1] * np.log(p / (1 - p))))),
-            np.exp(t["value"][0] + t["value"][1] * np.log(np.maximum(value, 1e-6))))
+    return pv.read_traded(p, value, t)          # the shipped reading, cap included
 
 
 def s_traded(w: Work) -> tuple:
@@ -1000,7 +1013,7 @@ def s_traded(w: Work) -> tuple:
     flat = np.full(len(S), w.flat)
     body = [row("the league-wide rating as it is", S.p.values, S.value.values),
             row("one level shift for traded players (chance and value each moved by one number)", p_shift, v_shift),
-            row("the two-number reading: level and spread (`as_traded()`)", p_read, v_read),
+            row("the two-number reading: level and spread, with its cap (`rate(..., traded=True)`)", p_read, v_read),
             [f"the flat value, {w.flat:.2f} for everyone", f(w.flat, 3), "--", f(float(((war6 - flat) ** 2).sum()), 0),
              f(poisson_loss(flat, war6), 4), "0"]]
     t_all = w.c["traded"]["stats"]
@@ -1045,14 +1058,37 @@ def s_traded(w: Work) -> tuple:
         "makes the total worse.",
         f"2. *The two-number reading: the evidence supports it.* The four numbers are stable from block to block, the "
         f"chance becomes right across the range (log loss {f(F.log_loss(S.p.values, reached), 3)} to "
-        f"{f(F.log_loss(p_read, reached), 3)}) and the squared error falls by {pct(1 - sse2 / sse0, 1)}, in every block. "
-        "It is shipped as a separate function, `prospect_value.as_traded(value, consts)`, and **`rate()` does not apply "
-        "it**: it is the one thing in this work fitted on the traded players themselves (four numbers from "
-        f"{n(t_all['trades'])} trades, so no single trade moves it), and rule 2 says the traded players are whom the "
-        "rating is applied to, not whom it is fitted on. Recommendation: use `as_traded()` for traded minor leaguers "
-        "when the grade is wired, and show its chance on the card; it is the lead's call. It should not be used for "
-        "Rule 5 picks (6d).",
+        f"{f(F.log_loss(p_read, reached), 3)}) and the squared error falls by {pct(1 - sse2 / sse0, 1)} (the correlation barely moves: the order is the "
+        "league-wide rating's; what changes is the level and the spread). "
+        "It is the one thing in this work fitted on the traded players themselves (four numbers and a cap from "
+        f"{n(t_all['trades'])} trades, so no single trade moves it: section 8), and every check above and below rates a "
+        "trade with numbers fitted WITHOUT its block of seasons. `rate(state, consts)` applies it by default "
+        "(`traded=True`); `rate(..., traded=False)` is the league-wide rating, for Rule 5 picks (6d) and anyone not in a trade.",
+        f"3. *The cap.* Read that way, no traded minor leaguer's war6 is above {f(t_all['cap'], 2)} WAR: what the tenth of "
+        "traded players rated highest really delivered on average (out of fold, each block's cap is fitted on the others), "
+        "so nobody is rated above what the best band of them produced.",
         ""]
+    rep_t = w.consts.get("_prospects_report", {}).get("traded", {})
+    if "traded_reading" in rep_t:
+        def bt(bs):
+            return [[band_name(b), n(b["n"]), f(b["rating"], 2), f(b["war6"], 2), f(b.get("se_pooled", b["se"]), 2),
+                     f"{b.get('z_pooled', b['z']):+.1f}", pct(b["chance"]), pct(b["reached"])] for b in bs]
+        out += ["**By band of the rating, the top especially, on the traded players** (out of fold; bands of traded "
+                "players, top 0.1% first; \"+/-\" is the standard error of what the band delivered, pooled with the next band "
+                "where it holds fewer than a hundred trades; \"off by\" is in those standard errors).", "",
+                "The league-wide rating, as it is:", ""]
+        out += table(["band", "trades", "rated", "delivered", "+/-", "off by", "chance", "reached"],
+                     bt(rep_t["league_reading"]["bands"]))
+        out += ["Read as traded (what `rate()` returns for a trade):", ""]
+        out += table(["band", "trades", "rated", "delivered", "+/-", "off by", "chance", "reached"],
+                     bt(rep_t["traded_reading"]["bands"]))
+        zl = max(abs(b.get("z_pooled", b["z"])) for b in rep_t["league_reading"]["bands"])
+        zt = max(abs(b.get("z_pooled", b["z"])) for b in rep_t["traded_reading"]["bands"])
+        b1 = rep_t["traded_reading"]["bands"][1]
+        out += [f"The league-wide rating is off by up to {zl:.1f} standard errors in some band; read as traded, by at most "
+                f"{zt:.1f}. The top 1% of traded players ({n(b1['n'])} trades) are still rated {f(b1['rating'], 2)} against "
+                f"{f(b1['war6'], 2)} delivered: on so few trades that is within the noise, but it leans high, and the "
+                "grade should not lean on the precise size of a top prospect's number.", ""]
 
     # ---- against the flat value
     order = S.sort_values("rating", ascending=False)
@@ -1118,7 +1154,7 @@ def s_traded(w: Work) -> tuple:
 # ================================================================== 7. the pedigree model
 def s_pedigree(w: Work, tried: dict) -> tuple:
     prow, c = w.prow, w.c
-    p, v, _ = F.pedigree_out_of_fold(prow, w.shape, prow.key.values)
+    p, v = w.pp, w.pvv          # out of fold by blocks, read through tables fitted on the other blocks
     acc = F.accuracy(p * v, prow.war6.values)
     auc = F.auc(p, prow.reached.values)
     out = ["## 7. Decisions before the stats era: the pedigree model", "",
@@ -1185,7 +1221,7 @@ def s_pedigree(w: Work, tried: dict) -> tuple:
         f"Traded minor leaguers of the pedigree era delivered {f(d.war6.mean() / d.rating.mean(), 1)} times their pedigree "
         "rating. The reason is the same as in 6b and much stronger here: the register is full of men who never got out "
         "of the low minors, a traded player was picked out by a club, and with no lines the model cannot see why. "
-        f"`as_traded()` carries the correction for this model too (chance: a {t['reach'][0]:.2f}, b {t['reach'][1]:.2f}; value: "
+        f"The traded reading carries the correction for this model too (chance: a {t['reach'][0]:.2f}, b {t['reach'][1]:.2f}; value: "
         f"c {t['value'][0]:.2f}, d {t['value'][1]:.2f}; from {n(t['trades'])} trades): with b that small it says a traded player "
         "of that era was close to a coin toss whatever his pedigree. If pre-1990 trades ever come back into the pool, "
         "their minor leaguers should be read that way. For the Rule 5 picks the value-if-he-arrives is about right on "
@@ -1250,12 +1286,10 @@ def s_faces(w: Work) -> list:
     def lines(d: pd.DataFrame) -> list:
         body = []
         for i, r in d.iterrows():
-            got = pv.rate(w.states[i], _fold_consts(w, r))
-            read = pv.as_traded(got, w.consts)
             level = pv.LEVEL_LABEL[pv.LEVEL_KEY[int(r.level)]] if r.rule == "stats" and not np.isnan(r.level) else "--"
             body.append([r["name"], r.date.strftime("%-d %b %Y"), f"{r.from_team} to {r.to_team}", level,
                          f(r.age_last, 0), f(r.rating, 2), pct(r.p), f"top {max(100 * (1 - rank[i]), 0.1):.0f}%" if rank[i] > 0.5
-                         else f"bottom {100 * rank[i]:.0f}%", f(read.war6, 2),
+                         else f"bottom {100 * rank[i]:.0f}%", f(r.rating_traded, 2),
                          _followed(r.reached, r.debut_season, r.war6, r.season <= F.TRAIN_LAST + 1)])
         return table(["player", "traded", "clubs", "level", "age last season", "rating on the day", "chance",
                       "among traded minor leaguers", "read as traded", "what followed"], body)
@@ -1275,7 +1309,16 @@ def s_faces(w: Work) -> list:
     done = top[top.season <= F.TRAIN_LAST + 1]
     out += [f"Of the {len(done)} whose six seasons are complete, {n((done.reached > 0).sum())} reached the majors and "
             f"{n((done.war6 >= pv.REGULAR_WAR6).sum())} were worth {pv.REGULAR_WAR6:.0f} WAR or more; they averaged "
-            f"{f(done.war6.mean(), 1)} WAR against an average rating of {f(done.rating.mean(), 1)}.", ""]
+            f"{f(done.war6.mean(), 1)} WAR against an average league-wide rating of {f(done.rating.mean(), 1)} and an "
+            f"average rating read as traded (what the game uses for a trade) of {f(done.rating_traded.mean(), 1)}.", ""]
+    topt = S.sort_values("rating_traded", ascending=False).head(20)
+    donet = topt[topt.season <= F.TRAIN_LAST + 1]
+    out += ["### 10d. The twenty highest-rated by the traded reading (the number the grade will use)", ""]
+    out += lines(topt)
+    out += [f"Of the {len(donet)} whose six seasons are complete, {n((donet.reached > 0).sum())} reached the majors and "
+            f"{n((donet.war6 >= pv.REGULAR_WAR6).sum())} were worth {pv.REGULAR_WAR6:.0f} WAR or more; they averaged "
+            f"{f(donet.war6.mean(), 1)} WAR against an average traded rating of {f(donet.rating_traded.mean(), 1)} "
+            f"(the highest any traded minor leaguer is rated is {f(S.rating_traded.max(), 1)}).", ""]
     return out
 
 
@@ -1300,10 +1343,12 @@ def s_limits(w: Work, cal: dict, traded: dict) -> list:
     return ["## 9. Limits", "",
             f"1. **No era term.** A {first} prospect is rated about {pct(1 / ratio[first] - 1)} too high and a {last} one about "
             f"{pct(1 - 1 / ratio[last])} too low on average (section 4). Deliberate; the ranking within a season is unaffected.",
-            f"2. **The very top is a little too high out of fold**: the top-rated tenth is rated {f(top['rating'], 2)} and delivered "
-            f"{f(top['war6'], 2)}. Much of that is the era again (the held-out block is always a different era from the four it is fitted on).",
-            "3. **Traded players are more alike than their ratings** (section 6b). `rate()` is the league-wide rating; "
-            "`as_traded()` is the reading that fits traded players, off unless the grade calls it.",
+            (f"2. **The very top rests on few players.** Out of fold the top-rated tenth is rated {f(top['rating'], 2)} and "
+             f"delivered {f(top['war6'], 2)}, and the top 1% {f(cal['bands'][1]['rating'], 2)} against "
+             f"{f(cal['bands'][1]['war6'], 2)} (section 4); but the value table is fitted on a few hundred men at its top, "
+             "each held-out block has its own top row, and on traded players the top 1% is eighteen trades (section 6b)."),
+            "3. **Traded players are more alike than their ratings** (section 6b). `rate(..., traded=True)` (the default) "
+            "reads the rating the way traded players turned out; `traded=False` is the league-wide rating (Rule 5 picks).",
             "4. **Indexes are against his league, not his park** (the data layer's limit): a hitter in a hitters' park at "
             "altitude is over-rated, and the model cannot know.",
             f"5. **Position is known only from {prospects.FIRST_FIELDING}.** Before that a shortstop and a first baseman with the same line "
@@ -1311,7 +1356,7 @@ def s_limits(w: Work, cal: dict, traded: dict) -> list:
             f"6. **A decision during a season before {prospects.FIRST_GAMELOG} sees nothing of that season** (the data layer shows no "
             "undated line). The rating then rests on last winter's record and the move in section 5(b), which is large "
             f"for Triple-A players (odds {times(b['reach']['triple_a'][i])}, value {times(b['value']['triple_a'][i])} on "
-            f"{pd.Timestamp(2001, *F.DEADLINE).strftime('%-d %B')}). If the owner switches `prospects.UNDATED_TO_DATE` on, those "
+            f"{pd.Timestamp(2001, *F.DEADLINE).strftime('%-d %B')}). If the owner switches `prospects.UNDATED_TODATE` on, those "
             "records become kind (a) and need no change here.",
             "7. **The in-season moves are measured on stand-ins.** For (a) the stand-in is rated on his whole season's line, "
             "the real record holds only the part before the day; the playing-time pace uses three fixed calendar windows.",
@@ -1356,7 +1401,7 @@ def main() -> None:
     g = r2["gbm"]
     rep = w.consts["_prospects_report"]
     checks = (f"the constants in `pipeline/constants.json` (key `prospects`) are "
-              + ("exactly the ones fitted in this run" if w.same and lift_same else "**NOT the ones fitted in this run: rerun the fit**")
+              + ("the ones fitted in this run (the in-season moves to the fourth decimal)" if w.same and lift_same else "**NOT the ones fitted in this run: rerun the fit**")
               + "; the two players rated by hand in section 3 "
               + ("come out the same as `rate()`" if hand_ok else "**DO NOT match `rate()`**") + ".")
     head = [
@@ -1395,9 +1440,9 @@ def main() -> None:
         f"top quarter {pct(tr['top_quarter'])} (the flat value: 10% and 25% by construction).",
         "4. *One real finding about traded players*: they are more alike than their records say. The low-rated ones "
         f"reach the majors far more often than rated, the top ones deliver less (their chance averages {pct(tr['p'])}, "
-        f"{pct(tr['reached'])} arrived). A two-number reading fixes it out of sample and is shipped as `as_traded()`, "
-        "separate from `rate()` because it is fitted on the traded players; whether the grade uses it is the lead's call "
-        "(section 6b; recommended).",
+        f"{pct(tr['reached'])} arrived). A two-number reading with a cap fixes it out of sample "
+        "(each trade read with numbers fitted without his block of seasons); `rate()` applies it to trades by default "
+        "(section 6b).",
         f"5. *Before the stats era* only age, experience and draft slot exist. That model's top tenth holds "
         f"{pct(pd_['acc']['top_tenth_share_of_war6'])} of the value against {pct(ship['top_tenth_share_of_war6'])}: much weaker, "
         "and said so (section 7).", "",

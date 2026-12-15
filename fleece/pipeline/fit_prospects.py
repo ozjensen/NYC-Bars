@@ -278,8 +278,8 @@ CAL_MIN_PLAYERS = 75
 A band with fewer than CAL_MIN_PLAYERS different players joins the one below it, so the last
 row of the value table (the cap) always rests on at least that many."""
 TRADED_CAP_SHARE = 0.10
-"""No traded minor leaguer is rated above what the best tenth of them delivered: of the traded
-players who arrived, the tenth with the highest value on the day (fit_traded_one)."""
+"""No traded minor leaguer is rated above what the best tenth of them delivered: the tenth of
+traded players rated highest on the day, and their average war6 (fit_traded_one)."""
 TRADED_COMP_EDGES = (0.0, 0.2, 0.35, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0)
 PEDIGREE_TRADED_COMP_EDGES = (0.0, 0.2, 0.35, 0.5, 0.75, 1.0)
 BAND_CUTS = ((0, 0.001), (0, 0.01), (0, 0.05), (0, 0.10), (0.01, 0.05), (0.05, 0.10), (0.10, 0.25), (0.25, 0.50), (0.50, 1.0))
@@ -830,21 +830,26 @@ def fit_traded_one(p: np.ndarray, value: np.ndarray, reached: np.ndarray, war6: 
 
       chance   score' = a + b x score (score = log of the odds). b below 1: traded players are
                more alike than their records say
-      cap      of the traded players who arrived, the tenth with the highest value on the day
-               (TRADED_CAP_SHARE): what they delivered on average. Nobody is rated above it
-      value    log value' = c + d x log value, fitted on the arrived players BELOW that tenth
-               (the cap speaks for the rest)"""
+      value    log value' = c + d x log value, fitted on the traded players who arrived
+      cap      the tenth of traded players rated highest by that reading (TRADED_CAP_SHARE):
+               what they delivered on average (war6, zeros included). Nobody's war6 is rated
+               above it (read_traded lowers the value to cap / chance where it binds).
+               A cap on war6 rather than on the value: a cap on the value made the chance alone
+               decide the order at the top, and the top twenty so ordered delivered far less."""
     p = np.clip(p, 1e-6, 1 - 1e-6)
     lp = np.log(p / (1 - p))
     a = glm(np.column_stack([np.ones(len(p)), lp]), reached, "logit", ridge=1e-9)
     got = reached > 0
     v, w = value[got], war6[got]
-    k = max(int(round(TRADED_CAP_SHARE * len(v))), 1)
-    order = np.argsort(-v, kind="stable")
-    top, rest = order[:k], order[k:]
-    b = glm(np.column_stack([np.ones(len(rest)), np.log(np.maximum(v[rest], 1e-6))]), w[rest], "log", ridge=1e-9)
-    return {"reach": [round(float(a[0]), 4), round(float(a[1]), 4)], "value": [round(float(b[0]), 4), round(float(b[1]), 4)],
-            "cap": round(float(w[top].mean()), 4), "cap_players": int(k), "cap_from_value": round(float(v[top].min()), 4)}
+    b = glm(np.column_stack([np.ones(len(v)), np.log(np.maximum(v, 1e-6))]), w, "log", ridge=1e-9)
+    t = {"reach": [round(float(a[0]), 4), round(float(a[1]), 4)], "value": [round(float(b[0]), 4), round(float(b[1]), 4)],
+         "cap": np.inf}
+    p2, v2 = pv.read_traded(p, value, t)
+    rating = p2 * v2
+    k = max(int(round(TRADED_CAP_SHARE * len(rating))), 1)
+    top = np.argsort(-rating, kind="stable")[:k]
+    t.update(cap=round(float(war6[top].mean()), 4), cap_players=int(k), cap_from_rating=round(float(rating[top].min()), 4))
+    return t
 
 
 def fit_traded(rated: pd.DataFrame) -> dict:
@@ -1101,7 +1106,7 @@ def fit_all(rebuild: bool = False, say=lambda *a: None) -> dict:
         "pedigree": fit_comps(SP.rating_traded.values, SP.reached.values, SP.war6.values, PEDIGREE_TRADED_COMP_EDGES)}
     one_trade = traded_influence(S)
     t = consts["traded"]["stats"]
-    say(f"  traded players: {t['trades']:,} stats-era trades (nobody above {t['cap']:.1f} WAR if he arrives), "
+    say(f"  traded players: {t['trades']:,} stats-era trades (nobody rated above {t['cap']:.1f} WAR), "
         f"{consts['traded']['pedigree']['trades']:,} on the pedigree model; one trade removed at a time moves no "
         f"traded rating by more than {100 * one_trade['largest_change_any_rating']:.1f}%")
     got = reached > 0

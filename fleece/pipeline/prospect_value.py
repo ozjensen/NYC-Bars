@@ -41,8 +41,8 @@ Those two curves are RAW SCORES, and two more steps turn them into the rating:
                is too spread out for them: the low-rated ones reach the majors far more often
                than their records say, and the very best deliver no more than the best tenth
                does. traded=True (the default: the game's minor leaguers are in trades) reads
-               the rating that way: two numbers for the chance, two and a cap for the value
-               (consts["prospects"]["traded"]). traded=False is the league-wide rating: use it
+               the rating that way: two numbers for the chance, two for the value, and a cap
+               on the rating itself, war6 (consts["prospects"]["traded"]). traded=False is the league-wide rating: use it
                for a Rule 5 pick, and for anyone who is not in a trade.
 
 Three cases beside the main one:
@@ -363,12 +363,15 @@ def read_traded(p, value, t: dict) -> tuple:
     model in consts["prospects"]["traded"]:
         chance   score' = a + b x score          (score = log of the odds; b below 1 pulls
                                                   the chances together)
-        value    log value' = c + d x log value, and never more than `cap` (what the best tenth
-                                                  of traded players who arrived delivered)"""
+        value    log value' = c + d x log value
+        cap      chance' x value' is never more than `cap`: what the top-rated tenth of traded
+                 players really delivered (zeros included). Where it binds, the value is
+                 lowered to cap / chance', so war6 = chance x value still holds. Capping the
+                 product, not the value, keeps the league-wide order at the top."""
     p = np.clip(np.asarray(p, dtype=float), 1e-9, 1.0 - 1e-9)
     value = np.maximum(np.asarray(value, dtype=float), 1e-9)
-    return (_logistic(t["reach"][0] + t["reach"][1] * np.log(p / (1.0 - p))),
-            np.minimum(_exp(t["value"][0] + t["value"][1] * np.log(value)), t["cap"]))
+    p2 = _logistic(t["reach"][0] + t["reach"][1] * np.log(p / (1.0 - p)))
+    return p2, np.minimum(_exp(t["value"][0] + t["value"][1] * np.log(value)), t["cap"] / p2)
 
 
 def lift_in_season(p, value, years, level, table: dict, day_of_year: float, to_date: bool) -> tuple:

@@ -103,6 +103,12 @@ def test_the_constants_are_there(consts):
 
 
 # ================================================================== 2. direction
+def _capped(v: pv.ProspectValue, consts: dict) -> bool:
+    """The traded reading's cap on war6 binds (read_traded)."""
+    return (v.comps.get("reading") == "traded" and v.comps.get("rule") != "unknown"
+            and v.war6 >= consts["prospects"]["traded"][v.model]["cap"] - 1e-9)
+
+
 def _younger(s: prospects.ProspectState, years: int = 1) -> prospects.ProspectState:
     return dataclasses.replace(s, season_age=s.season_age - years, age=None if s.age is None else s.age - years)
 
@@ -119,11 +125,13 @@ def test_younger_at_the_same_level_and_record_is_never_worse(consts, league, uni
             continue
         base, young = pv.rate(s, consts), pv.rate(_younger(s), consts)
         assert young.war6 >= base.war6 - 1e-12, (s.name, s.date, base.war6, young.war6)
-        assert young.p_reach >= base.p_reach - 1e-12 and young.war6_if_reached >= base.war6_if_reached - 1e-12
+        assert young.p_reach >= base.p_reach - 1e-12
+        if not _capped(young, consts):         # at the traded cap the value is cap / chance (see read_traded)
+            assert young.war6_if_reached >= base.war6_if_reached - 1e-12
         checked += 1
-        strictly += young.war6 > base.war6
+        strictly += young.war6 > base.war6 or _capped(base, consts)
     assert checked > 500
-    assert strictly > 0.9 * checked            # equal only where the age line is at its limit
+    assert strictly > 0.9 * checked            # equal only where the age line is at its limit, or at the cap
 
 
 def test_a_better_draft_slot_is_never_worse(consts, league, universe):
@@ -159,7 +167,8 @@ def test_a_better_record_is_rated_higher(consts, league):
         else:
             continue
         better = dataclasses.replace(s, lines=(dataclasses.replace(line, total=up),) + s.lines[1:])
-        assert pv.rate(better, consts).war6 > pv.rate(s, consts).war6, (s.name, s.season)
+        a, b = pv.rate(better, consts), pv.rate(s, consts)
+        assert a.war6 > b.war6 or (_capped(b, consts) and a.war6 >= b.war6 - 1e-12), (s.name, s.season)
         checked += 1
     assert checked > 200
 
@@ -250,7 +259,7 @@ def test_every_player_in_the_universe_gets_a_sound_rating(consts, universe):
         if v.comps["rule"] != "unknown":
             # nobody is rated above what the best band of players like him really delivered
             assert v.comps["reading"] == "traded" and league.comps["reading"] == "league"
-            assert v.war6_if_reached <= c["traded"][v.model]["cap"] + 1e-9
+            assert v.war6 <= c["traded"][v.model]["cap"] + 1e-9
             assert league.war6_if_reached <= c["calibration"][v.model]["value"]["cap"] + 1e-9
         rules[v.comps["rule"]] += 1
         assert (v.model == "stats") == (v.comps["rule"] == "stats")
@@ -301,8 +310,9 @@ def test_the_traded_reading_keeps_the_order(consts, universe):
     assert len(pairs) > 100
     by_p = np.argsort([a.p_reach for a, _ in pairs], kind="stable")
     assert np.all(np.diff([pairs[i][1].p_reach for i in by_p]) >= -1e-12)
-    by_v = np.argsort([a.war6_if_reached for a, _ in pairs], kind="stable")
-    assert np.all(np.diff([pairs[i][1].war6_if_reached for i in by_v]) >= -1e-12)
+    free = [(a, b) for a, b in pairs if not _capped(b, consts)]       # below the cap on war6
+    by_v = np.argsort([a.war6_if_reached for a, _ in free], kind="stable")
+    assert np.all(np.diff([free[i][1].war6_if_reached for i in by_v]) >= -1e-12)
     low = [b.p_reach - a.p_reach for a, b in pairs if a.p_reach < 0.10]
     assert low and min(low) > 0            # a traded long shot arrives more often than his record says
 

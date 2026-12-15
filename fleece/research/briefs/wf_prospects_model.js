@@ -265,13 +265,47 @@ research/prospects.md once, and return the report. Do not redo finished items.
 `
 const built = await agent(STUDY + RESUME + RESUME2, { label: 'study:prospect-rating', phase: 'Study', schema: BUILT, model: 'opus' })
 if (!built) return { error: 'the study returned nothing' }
-if (args && args.only_study) return { built }
+// (the early return used on 15 December to get the study's report first has been removed)
 
 phase('Verify')
-const review = await agent(VERIFY(built), { label: 'verify:prospect-rating', phase: 'Verify', schema: REVIEW })
+const FOCUS = `
+BUDGET AND FOCUS (from the project lead). About 60 tool calls. The grade stage is building on this module WHILE YOU
+WORK: you edit nothing in the repo. Spend your effort, in this order, on:
+ 1. THE FUTURE. rate() for a decision on day D must not change when everything after D is destroyed. Use the
+    record layer's own wrecking helpers (tests/test_prospects.py: wrecked_tables, Wrecked) with your own sample of
+    60 traded minor leaguers across 1991-2019 (half in season, some from 2005 on with a to-date line), and prove
+    the test bites with a control.
+ 2. CALIBRATION, REBUILT BY YOU, out of sample by cohort: league-wide by band (top 0.1%, 1%, 5%, 10%, by tenth), and
+    the traded reading by band. The finisher says the top 1% of traded prospects are rated 3.54 against 2.86
+    delivered (18 trades) and the cap on war6 is 3.22. Is the cap honest out of sample, or tuned on the cases it is
+    judged on? Is the traded reading (fitted on the 1,784 stats-era trades themselves) consistent with the rule
+    "a move's own future must not grade it"? Measure how far ONE trade can move its own rating (leave it out and
+    refit) and say whether that is negligible.
+ 3. ERA DRIFT. The finisher reports no era term: 1990-94 prospects rated about 31% high, 2010-13 about 23% low,
+    league-wide. Check it on the traded reading by five-year period. Would it make prospect-for-veteran trades of
+    one era look systematically better than another's? If a correction is needed, it must be something knowable on
+    the day (for example the trailing ten seasons' arrival rate), not a fit on that cohort's own future.
+ 4. THE IN-SEASON MOVE ("measured on stand-ins"): what exactly is it, and is a July rating of the same man
+    sensibly related to his rating the winter before and after?
+ 5. FACE VALIDITY: rate 25 well-known traded prospects ON THE DAY (hits and busts; pick by rule, say the rule) and
+    read the output as a baseball person would. Anything absurd?
+ 6. HAZARDS FOR THE GRADE: by_year (does it add up, is timing sensible for a Rookie-level teenager against a
+    Triple-A 24-year-old), typical_war6, the neutral switches, the cap region, speed and determinism.
+Do not rerun the 31-minute full time machine.
+`
+const review = await agent(FOCUS + VERIFY(built), { label: 'verify:prospect-rating', phase: 'Verify', schema: REVIEW })
 if (!review) return { built, review: null, note: 'the verifier returned nothing: the rating is UNVERIFIED' }
 if (review.verdict === 'pass' && review.defects.length === 0) return { built, review, fixed: null }
 
 phase('Fix')
-const fixed = await agent(FIX(built, review), { label: 'fix:prospect-rating', phase: 'Fix', schema: FIXED })
+const FIXNOTE = `
+
+FROM THE PROJECT LEAD. The grade stage is building on this module WHILE YOU WORK. Keep rate() and ProspectValue
+exactly as they are (names, fields, meaning); keep the module importable at every save. Constants may be refitted.
+Keep a progress note at ${SCRATCH}/prospect_model/PROGRESS_FIX.md (one line per finished item); if it exists when
+you start, an earlier fixer was cut off: read it and continue. When you finish, write
+${SCRATCH}/grade_v2/RATING_CHANGES.md : exactly what changed in behaviour and in numbers, for the grade stage.
+About 60 tool calls.
+`
+const fixed = await agent(FIX(built, review) + FIXNOTE, { label: 'fix:prospect-rating', phase: 'Fix', schema: FIXED, model: 'opus' })
 return { built, review, fixed }

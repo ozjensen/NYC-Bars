@@ -389,6 +389,9 @@ return the FINAL grade_fields and pool_counts in full (the next team reads only 
 phase('Build')
 const PROGRESS = `
 
+THE RATING IS UNDER INDEPENDENT REVIEW WHILE YOU WORK. If ${SCRATCH}/grade_v2/RATING_CHANGES.md exists (look when you
+start and again before your final fit, pool and reports), read it and rerun whatever it affects, once.
+
 IF YOU ARE CUT OFF, A SUCCESSOR MUST BE ABLE TO PICK UP. Keep a progress note at
 ${SCRATCH}/grade_v2/PROGRESS.md : one line per finished item (what changed, which test or check covers it, what is
 still open). If that file already exists when you start, an earlier worker on this same job was cut off: read it and

@@ -70,16 +70,16 @@ Share of qualifying decisions where each factor is the key factor:
 
 | Factor | Trades | Signings | Rule 5 |
 |---|---:|---:|---:|
-| the talent changing hands | 25% |  |  |
-| the club's needs |  |  |  |
-| the club's place in the race | 0% | 8% | 3% |
+| the talent changing hands | 27% |  |  |
+| the club's needs | 0% |  |  |
+| the club's place in the race | 3% | 9% | 24% |
 | years of control | 16% |  |  |
-| the money | 13% |  |  |
-| age | 25% | 11% | 18% |
-| risk | 21% | 19% | 70% |
-| the price |  | 38% |  |
+| the money | 9% |  |  |
+| age | 34% | 10% | 30% |
+| risk | 11% | 11% | 41% |
+| the price |  | 46% |  |
 | contract length |  | 25% |  |
-| the roster spot |  |  | 9% |
+| the roster spot |  |  | 4% |
 
 ## Honest limits
 

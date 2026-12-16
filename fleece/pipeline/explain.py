@@ -1976,8 +1976,9 @@ def _tm_one(D):
     # the top man; when his pay is not on record, the second man of a pair
     for p in F["pieces"]:
         if p.av.kind == "minor":
-            r = _named_forms(D, p, lambda who: f"{who} is a minor leaguer, paid near the minimum.",
-                             lambda who: f"{who}: paid near the minimum.", lambda who: f"{who}: minimum pay.")
+            # no pay is printed on a minor leaguer's card: say only what the card shows (pass 5, truth 5)
+            r = _named_forms(D, p, lambda who: f"{who} has no big-league pay yet.",
+                             lambda who: f"{who}: no big-league pay yet.")
         elif p.av.kind == "mlb" and _pay_phrase(p.av, D.consts):
             ph = _pay_phrase(p.av, D.consts)
             short = {"paid near the minimum": "minimum pay", "paid below his market": "below-market pay"}.get(
@@ -2430,17 +2431,36 @@ def signed(x: float, nd: int = 1) -> str:
     return f"{v:+.{nd}f}"
 
 
+def tenths(p) -> int | None:
+    """A chance as the page prints it, in tenths (0.46 -> 5), or None outside 'about 1 in 10' to 'about 9 in 10'."""
+    if p is None or p < 0.05 or p >= 0.95:
+        return None
+    return int(math.floor(float(p) * 10 + 0.5))
+
+
 def one_in(p) -> str:
-    """0.23 -> 'about 1 in 4' (the reveal's wording)."""
+    """0.23 -> 'about 2 in 10': every chance in tenths, one scale for every man (pass 5, truth 6: 'about 1 in 2'
+    covered 0.41 to 0.66)."""
     if p is None or p <= 0:
         return "none"
     if p < 0.01:
         return "fewer than 1 in 100"
+    if p < 0.05:
+        return "fewer than 1 in 20"
     if p >= 0.95:
         return "nearly all"           # not "about 10 in 10"
-    if p >= 0.67:
-        return f"about {round(p * 10)} in 10"
-    return f"about 1 in {max(2, round(1 / p))}"
+    return f"about {tenths(p)} in 10"
+
+
+def odds_pct(p) -> str:
+    """A club's playoff odds, said one way everywhere after the answer (the stance line, the race sentence, the
+    memo points; pass 5, fan 13: 'under 3%' in one line and 'under 5%' in the next)."""
+    p = float(p)
+    if p < 0.01:
+        return "under 1%"
+    if p > 0.99:
+        return "over 99%"
+    return f"about {round(p * 100)}%"
 
 
 def pulls_against(g, f: str) -> bool:
@@ -2600,7 +2620,7 @@ def _prospect_odds(D, side: str):
     p = float(best.rating.p_reach)
     who = ("Your prospect" if len(mn) == 1 else "Your best prospect") if side == "in" else \
         ("The prospect you give up" if len(mn) == 1 else "The best prospect you give up")
-    return f"{who} had {one_in(p)} odds of reaching the majors, by his record"
+    return f"{who} had odds of {one_in(p)} of reaching the majors, by his record"
 
 
 def _minor_level(av) -> str | None:
@@ -3092,10 +3112,10 @@ def _b_race(g, consts):
         return None
     p = c.odds_now
     when = "this season" if c.in_season else "the coming season"
-    odds = "under 5%" if p < 0.05 else f"about {round(p * 100)}%"
+    odds = odds_pct(p)
     more, adds = e.split("+")
     if p > 0.9 and more == "more" and adds == "adds":
-        return f"You were all but in; what he adds counts in October ({round(p * 100)}% playoff odds)."
+        return f"You were all but in; what he adds counts in October (playoff odds {odds})."
     w = "counted for more than usual" if more == "more" else "counted for less than usual"
     tail = f"and this deal adds wins {when}" if adds == "adds" else f"and this deal gives up wins {when}"
     return f"Playoff odds {when} {odds}: a win {w}, {tail}."
@@ -3578,13 +3598,25 @@ def _story_risk(g, consts) -> str | None:
         return None
     av = p.av
     if av.kind == "minor" and av.rating is not None:
-        odds = one_in(float(av.rating.p_reach))
+        pr = float(av.rating.p_reach)
+        odds = one_in(pr)
+        k = tenths(pr)
+        # the words follow the odds AS PRINTED (pass 5, truth 6): never two wordings for one printed figure, and
+        # never "no sure thing" of a man at 8 in 10 or better
+        if k is None:
+            doubt = "is a long shot" if pr < 0.5 else "is all but sure to arrive"
+        elif k <= 4:
+            doubt = "may never arrive"
+        elif k == 5:
+            doubt = "is a coin flip to arrive"
+        elif k <= 7:
+            doubt = "is no sure thing"
+        else:
+            doubt = "is a good bet, not a sure one"
         if (p.side == "in") == (p.c < 0):
-            if float(av.rating.p_reach) < 0.5:
-                return f"{mname(g, av)} may never arrive: {odds} like him reach the majors, by his record"
-            # "may never arrive" of a man 8 in 10 like whom arrive read as doubt the numbers do not carry
-            return f"{mname(g, av)} is no sure thing: {odds} like him reach the majors, by his record"
-        return f"{mname(g, av)} was no sure thing: {odds} like him reach the majors, by his record"
+            return f"{mname(g, av)} {doubt}: {odds} like him reach the majors, by his record"
+        was = doubt.replace("is ", "was ", 1).replace("may never", "might never")
+        return f"{mname(g, av)} {was}: {odds} like him reach the majors, by his record"
     if av.kind != "mlb":
         return None
     x, f = full_war(av), face_full_war(av, consts)
@@ -3664,11 +3696,18 @@ def _story_age(g, consts) -> str | None:
     n = len(av.proj)
     end = age + n - 1
     lowers = (p.side == "in") == (p.c < 0)      # aging lowers his value over the seasons in question
+    # under the reserve clause the grade holds a man seven seasons: at 35 or more that runs into his forties, so say
+    # "for as long as he plays" rather than an age he would likely never play at (pass 5, truth 5)
+    long_old = is_reserve(av) and age >= 35 and n > 1
     if lowers and p.side == "in" and end > PEAK_AGE:
+        if long_old:
+            return f"{nm} is {age}, and you would hold him for as long as he plays, past the usual peak near {PEAK_AGE}"
         if n > 1:
             return f"{nm} is {age}, and you would hold him to {end}, past the usual peak near {PEAK_AGE}"
         return f"{nm} is {age}, past the usual peak near {PEAK_AGE}" if age > PEAK_AGE else None
     if lowers and p.side == "out" and end > PEAK_AGE:
+        if long_old:
+            return f"{nm} is {age}: you move him before the decline"
         if n > 1:
             return f"{nm} is {age}: you move him before the decline (his seasons with you would run to {end})"
         return f"{nm} is {age}: you move him past the usual peak near {PEAK_AGE}" if age > PEAK_AGE else None
@@ -3744,21 +3783,23 @@ def _story_money(g, consts) -> str | None:
     n = len(av.proj)
     pay = sum(av.cost[:n]) / n
     x = sum(av.proj[:n]) / n
-    span = plural(n, "season")
+    # one season: no "a season for 1 season" (pass 5, truth 5)
+    a_season = "" if n == 1 else " a season"
+    span = ("for the rest of this season" if av.state.in_season else "for his one season") if n == 1 else \
+        f"a season for {plural(n, 'season')}"
     if round(x, 1) > round(pay, 1):
         # a bargain (projected above his pay, as printed): say so, then that the pay still counts (pass 4 check:
         # "You take on Abbott's pay, about 2.1 wins a season ..., for 3.8 WAR a season projected; that decides it"
         # read as if the pay were too high)
         act = "taking it on" if p.side == "in" else "shedding it"
-        return (f"{nm} earns his pay ({w1(x)} WAR a season projected, for about {w1(pay)} wins), "
+        return (f"{nm} earns his pay ({w1(x)} WAR{a_season} projected, for about {w1(pay)} wins), "
                 f"but {act} still counts")
-    return (f"{verb} {_poss(nm)} pay, about {w1(pay)} wins a season for {span}, "
-            f"for {w1(x)} WAR a season projected")
+    return (f"{verb} {_poss(nm)} pay, about {w1(pay)} wins {span}, "
+            f"for {w1(x)} WAR{a_season} projected")
 
 
 def _odds_words(c) -> str:
-    p = c.odds_now
-    return "under 5%" if p < 0.05 else f"about {round(p * 100)}%"
+    return odds_pct(c.odds_now)
 
 
 def odds_band(p: float) -> str:
@@ -3777,7 +3818,7 @@ def _story_race(g, consts, short: bool = False) -> str | None:
     when = "this season" if c.in_season else "next season"
     p = c.odds_now
     if p > 0.9 and more == "more" and adds == "adds":
-        return f"You were all but in; what he adds counts in October ({round(p * 100)}% playoff odds)"
+        return f"You were all but in; what he adds counts in October (playoff odds {_odds_words(c)})"
     if c.in_season and c.sit is not None:
         lead = _sit_text(c) if short else f"{_sit_text(c)} (playoff odds {_odds_words(c)})"
     else:

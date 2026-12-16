@@ -308,8 +308,7 @@ def stance(g) -> str:
     """The club's stance, said only after the answer (reading the standings is part of the test)."""
     p = g.club.odds_now
     band = explain.odds_band(p)          # the same words as the memo's race sentence
-    odds = "under 3%" if p < 0.03 else f"about {round(p * 100)}%"
-    return f"{band[0].upper()}{band[1:]}: playoff odds {odds}."
+    return f"{band[0].upper()}{band[1:]}: playoff odds {explain.odds_pct(p)}."
 
 
 def answer(d, consts: dict) -> dict:

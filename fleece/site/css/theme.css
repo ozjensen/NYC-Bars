@@ -152,3 +152,13 @@ dialog h3 { font-size: 1rem; margin-top: 1rem; }
 /* pass 4: each table row on its two lines at 390 px (name line, detail line) */
 .ledger .lg-label, .ledger .lg-detail { font-size: .8125rem; }
 .ledger .lg-note { margin: .35rem 0 0; color: #555; font-size: .8125rem; }
+
+/* ---- pass 5 ---- */
+.grace-bar { background: var(--ink); }
+.call.is-trying { outline: 2px dashed var(--ink); outline-offset: 2px; }
+.lock-hint, .reasons-ask, .reasons-coach, .next-rung { font-size: .85rem; color: var(--muted); }
+.extra-sub { color: var(--muted); font-weight: 400; }
+.strip-sum { font-size: .85rem; }
+.cl-pull { font-size: .85rem; }
+.about-short { padding-inline-start: 1.2rem; }
+.about-more > summary { font-weight: 700; }

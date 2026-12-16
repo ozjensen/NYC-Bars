@@ -123,3 +123,46 @@ dialog ul { list-style: disc; padding-inline-start: 1.2rem; }
 .ledger .lg-detail { margin: 0; overflow-wrap: anywhere; }
 .ledger .lg-name, .ledger .lg-label { overflow-wrap: anywhere; min-width: 0; }
 .ledger { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .6rem; }
+
+/* ---- pass 5 (structure): the lock grace, the hint before the tap, the folded strip, the score line ---- */
+/* lock 5: the Locked mark is never smaller than 12px */
+.locked-mark { font-size: max(.75rem, .78em); }
+.lock-hint { margin: 0; }
+/* the grace (config lock_grace_ms): a bar fills along the foot of the tapped call while it waits to lock */
+.call { position: relative; }
+.grace-bar { position: absolute; inset: auto 0 0 0; height: 4px; transform-origin: left center; pointer-events: none; animation: grace-fill var(--grace, 1.2s) linear forwards; }
+@keyframes grace-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* reason_delay_ms: for a moment after they appear the reasons take no tap (app.js also ignores it) */
+.reasons.is-arming .reason { pointer-events: none; }
+.reasons.is-arming .reason-list { opacity: .6; }
+.reason-list { transition: opacity .2s ease-out; }
+.reasons-ask, .reasons-coach { margin: 0; }
+/* fan 12: on the question the club strip is one line until tapped */
+.club > .strip-fold { grid-column: 1 / -1; }
+.strip-fold > summary { list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .6rem; min-height: 2.75rem; padding-block: .35rem; cursor: pointer; }
+.strip-fold > summary::-webkit-details-marker { display: none; }
+.strip-sum-text { flex: 1 1 12rem; min-width: 0; }
+.strip-sum-more { margin-inline-start: auto; white-space: nowrap; text-decoration: underline; text-underline-offset: .2em; }
+.strip-fold[open] .strip-sum-more { display: none; }
+.strip-fold > .strip { margin-top: 0; }
+/* lock 9d: the points keep the right end of the score line's first row */
+.call-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; align-items: baseline; }
+.cl-calls { display: flex; flex-wrap: wrap; gap: .25rem .75rem; min-width: 0; }
+.cl-points { margin-inline-start: 0; white-space: nowrap; }
+.cl-pull { grid-column: 1 / -1; }
+/* lock 8: in the memo the club strip keeps its eleven cells on one row at 360 and 375 px */
+.memo .strip-cells { grid-template-columns: repeat(auto-fit, minmax(24px, 1fr)); }
+.memo .cell { min-width: 24px; }
+/* lock 8: a table row keeps its worth on the name line; the role text gives way first */
+.ledger .lg-line { flex-wrap: nowrap; }
+.ledger .lg-name { flex: 0 1 auto; overflow-wrap: normal; }
+.ledger .lg-label { flex: 0 10 auto; min-width: 0; overflow-wrap: normal; }
+.ledger .lg-worth { flex: none; }
+/* end screen: the Extra innings button carries "not counted" as a small second line (lock 7) */
+.btn-extra { flex-direction: column; gap: .2rem; }
+.extra-sub { font-size: .75rem; }
+.next-rung { margin: 0; }
+/* How it works: one screen, then "More" */
+.about-short { display: flex; flex-direction: column; gap: .45rem; }
+.about-more > summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; }
+.about-more[open] > * + * { margin-block-start: .6rem; }

@@ -30,6 +30,12 @@ was verified, and never present a number that did not come from the data.
 
 ## What the owner cares about most (said more than once)
 
+- **16 December: the owner is unhappy with the reasons and wants them redesigned** before anything else.
+  Reasons must be front-office trade-off sentences weighing what is given against what is got ("Even
+  though we're giving up two good prospects, the cost-controlled right fielder's surplus value is more in
+  line with what we need"), with the same voice in the other direction. Brief and the owner's open choices:
+  `research/briefs/NEXT_SESSION_PROMPT.md`. Do not start until the owner prompts it.
+
 - **"Try to make sure the game is something people will want to play"** (15 December) and "as
   fun / as good a baseball IQ tester as humanly possible". When rigour and fun pull apart on a
   screen, keep the rigour in the grade and make the screen fun: short to read, quick to answer,
